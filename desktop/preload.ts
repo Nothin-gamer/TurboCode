@@ -15,6 +15,8 @@ const bridge: DesktopBridge = {
   listConnections: () => ipcRenderer.invoke('connections:list'),
   addConnection: (input) => ipcRenderer.invoke('connections:add', input),
   removeConnection: (input) => ipcRenderer.invoke('connections:remove', input),
+  updateConnection: (input) => ipcRenderer.invoke('connections:update', input),
+  reasoningEfforts: (input) => ipcRenderer.invoke('connections:efforts', input),
   validateConnection: (input) => ipcRenderer.invoke('connections:validate', input),
 
   listThreads: () => ipcRenderer.invoke('threads:list'),

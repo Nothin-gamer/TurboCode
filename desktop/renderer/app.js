@@ -17,6 +17,7 @@ const state = {
   running: false,
   live: null,
   frame: 0,
+  editing: null,
 }
 
 /* ---------------------------------------------------------------- helpers */
@@ -217,6 +218,84 @@ const selectConnection = () => {
     select.value = previous
   }
   select.disabled = state.connections.length === 0
+  void refreshEfforts()
+}
+
+const EFFORT_LABELS = {
+  low: 'Low effort',
+  medium: 'Medium effort',
+  high: 'High effort',
+  xhigh: 'Extra high effort',
+  max: 'Max effort',
+  ultra: 'Ultra effort',
+}
+
+const effortKey = (connectionId) => `turbocode.effort.${connectionId}`
+
+/**
+ * Reasoning rungs are per provider, and an empty choice means "whatever the
+ * provider defaults to" — the only safe answer for a model we cannot inspect.
+ */
+const refreshEfforts = async () => {
+  const select = el('effort-select')
+  const connection = state.connections.find(
+    (entry) => entry.id === el('connection-select').value,
+  )
+  select.innerHTML = ''
+  if (!connection) {
+    select.disabled = true
+    return
+  }
+
+  const rungs = await api
+    .reasoningEfforts({ provider: connection.provider })
+    .catch(() => [])
+
+  const automatic = document.createElement('option')
+  automatic.value = ''
+  automatic.textContent = 'Default effort'
+  select.append(automatic)
+
+  for (const rung of rungs) {
+    const option = document.createElement('option')
+    option.value = rung
+    option.textContent = EFFORT_LABELS[rung] ?? rung
+    select.append(option)
+  }
+
+  const saved = localStorage.getItem(effortKey(connection.id)) ?? ''
+  select.value = rungs.includes(saved) ? saved : ''
+  select.disabled = rungs.length === 0
+}
+
+const syncProviderFields = () => {
+  const isOpenRouter = el('field-provider').value === 'openrouter'
+  el('field-base-url').disabled = isOpenRouter
+  // A saved entry keeps its provider: moving one to another endpoint needs the
+  // credential again, which is a new entry, not an edit.
+  el('field-provider').disabled = Boolean(state.editing)
+  if (isOpenRouter && !state.editing) el('field-base-url').value = ''
+}
+
+const fillForm = (connection) => {
+  state.editing = connection
+    ? { id: connection.id, revision: connection.revision }
+    : null
+  el('field-name').value = connection?.name ?? ''
+  el('field-provider').value = connection?.provider ?? 'openai-compatible'
+  el('field-model').value = connection?.model ?? ''
+  el('field-base-url').value = connection?.baseUrl ?? ''
+  el('field-key').value = ''
+  el('field-key').placeholder = connection
+    ? 'Leave blank to keep the saved key'
+    : 'sk-…'
+  el('field-context').value = connection?.contextWindow ?? ''
+  el('field-max-output').value = connection?.maxOutputTokens ?? ''
+  el('connection-submit').textContent = connection ? 'Save changes' : 'Add provider'
+  el('cancel-edit').hidden = !connection
+  syncProviderFields()
+  el('connection-error').hidden = true
+  if (el('settings').open) el('field-name').focus()
 }
 
 const renderConnections = () => {
@@ -241,6 +320,11 @@ const renderConnections = () => {
     detail.textContent = `${connection.provider} · ${connection.model}`
     meta.append(name, detail)
 
+    const edit = document.createElement('button')
+    edit.className = 'ghost'
+    edit.textContent = 'Edit'
+    edit.onclick = () => fillForm(connection)
+
     const test = document.createElement('button')
     test.className = 'ghost'
     test.textContent = 'Test'
@@ -254,6 +338,30 @@ const renderConnections = () => {
         })
         test.textContent = result.ok ? 'Reachable' : 'Failed'
         if (result.message) detail.textContent = result.message
+        if (Array.isArray(result.availableModels) && result.availableModels.length) {
+          const suggestions = document.createElement('div')
+          suggestions.className = 'model-suggestions'
+          for (const model of result.availableModels.slice(0, 8)) {
+            const chip = document.createElement('button')
+            chip.className = 'chip-small'
+            chip.textContent = model
+            chip.title = 'Use this model id'
+            chip.onclick = async () => {
+              try {
+                await api.updateConnection({
+                  id: connection.id,
+                  revision: connection.revision,
+                  patch: { model },
+                })
+                await refreshConnections()
+              } catch (error) {
+                detail.textContent = String(error?.message ?? error)
+              }
+            }
+            suggestions.append(chip)
+          }
+          item.append(suggestions)
+        }
       } catch (error) {
         test.textContent = 'Failed'
         detail.textContent = String(error?.message ?? error)
@@ -273,7 +381,7 @@ const renderConnections = () => {
       await refreshConnections()
     }
 
-    item.append(meta, test, remove)
+    item.append(meta, edit, test, remove)
     list.append(item)
   }
 
@@ -497,6 +605,7 @@ const sendPrompt = async (event) => {
       prompt,
       connectionId,
       cwd: state.cwd,
+      reasoningEffort: el('effort-select').value || undefined,
     })
     state.threadId = result.threadId
     finishTurn()
@@ -677,6 +786,11 @@ el('connection-form').addEventListener('submit', async (event) => {
 
   const provider = el('field-provider').value
   const baseUrl = el('field-base-url').value.trim()
+  const name = el('field-name').value.trim() || 'My provider'
+  const model = el('field-model').value.trim()
+  const apiKey = el('field-key').value
+  const contextWindow = Number(el('field-context').value) || undefined
+  const maxOutputTokens = Number(el('field-max-output').value) || undefined
 
   if (provider === 'openai-compatible' && !baseUrl) {
     errorLine.textContent = 'An OpenAI-compatible endpoint needs a base URL.'
@@ -685,16 +799,24 @@ el('connection-form').addEventListener('submit', async (event) => {
   }
 
   try {
-    await api.addConnection({
-      name: el('field-name').value.trim() || 'My provider',
-      provider,
-      model: el('field-model').value.trim(),
-      baseUrl: baseUrl || undefined,
-      apiKey: el('field-key').value,
-    })
-    el('field-key').value = ''
-    el('field-name').value = ''
-    el('field-model').value = ''
+    if (state.editing) {
+      // A blank key keeps the stored one; an explicit key rotates it.
+      const patch = { name, model, contextWindow, maxOutputTokens }
+      if (baseUrl) patch.baseUrl = baseUrl
+      if (apiKey) patch.apiKey = apiKey
+      await api.updateConnection({ ...state.editing, patch })
+    } else {
+      await api.addConnection({
+        name,
+        provider,
+        model,
+        baseUrl: baseUrl || undefined,
+        apiKey,
+        contextWindow,
+        maxOutputTokens,
+      })
+    }
+    fillForm(null)
     await refreshConnections()
     el('settings').close()
   } catch (error) {
@@ -703,10 +825,20 @@ el('connection-form').addEventListener('submit', async (event) => {
   }
 })
 
-el('field-provider').addEventListener('change', () => {
-  const isOpenRouter = el('field-provider').value === 'openrouter'
-  el('field-base-url').disabled = isOpenRouter
-  if (isOpenRouter) el('field-base-url').value = ''
+el('field-provider').addEventListener('change', syncProviderFields)
+
+el('cancel-edit').onclick = () => fillForm(null)
+
+el('settings').addEventListener('close', () => fillForm(null))
+
+el('connection-select').addEventListener('change', () => void refreshEfforts())
+
+el('effort-select').addEventListener('change', () => {
+  const connectionId = el('connection-select').value
+  if (!connectionId) return
+  const effort = el('effort-select').value
+  if (effort) localStorage.setItem(effortKey(connectionId), effort)
+  else localStorage.removeItem(effortKey(connectionId))
 })
 
 const boot = async () => {

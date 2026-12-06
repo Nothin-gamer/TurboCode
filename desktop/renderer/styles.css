@@ -837,3 +837,66 @@ kbd {
     display: none;
   }
 }
+
+.effort-select {
+  max-width: 170px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 12.5px;
+  outline: none;
+}
+
+.effort-select:hover {
+  color: var(--text);
+}
+
+.effort-select:disabled {
+  opacity: 0.4;
+}
+
+.connection-form .form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+.connection-form .form-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.connection-form .form-actions .send:not(:first-child) {
+  margin-left: auto;
+}
+
+.model-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 0 4px;
+  width: 100%;
+}
+
+.chip-small {
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-family: var(--mono);
+  cursor: pointer;
+}
+
+.chip-small:hover {
+  color: var(--text);
+  border-color: #33405a;
+}
+
+.connection-list li {
+  flex-wrap: wrap;
+}

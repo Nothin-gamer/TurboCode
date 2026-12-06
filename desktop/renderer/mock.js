@@ -46,7 +46,24 @@
       if (index >= 0) connections.splice(index, 1)
     },
 
-    validateConnection: async () => ({ ok: true, message: 'Reachable (preview)' }),
+    updateConnection: async ({ id, patch }) => {
+      const connection = connections.find((entry) => entry.id === id)
+      if (!connection) throw new Error('No such provider')
+      Object.assign(connection, patch, {
+        revision: connection.revision + 1,
+        updatedAt: new Date().toISOString(),
+      })
+      return { ...connection }
+    },
+
+    reasoningEfforts: async () => ['low', 'medium', 'high'],
+
+    validateConnection: async () => ({
+      ok: true,
+      modelListed: false,
+      message: 'Reachable (preview) · the model id is not listed by this endpoint',
+      availableModels: ['qwen2.5-coder:32b', 'llama3.1:8b'],
+    }),
 
     listThreads: async () => threads,
 

@@ -4,11 +4,14 @@ import './env'
 
 import path from 'node:path'
 
+import { byokReasoningEfforts } from '../../common/src/constants/reasoning-effort'
 import { TurboCodeClient } from '../../sdk/src/index'
-import type {
-  ByokConnection,
-  ByokConnectionStore,
-  ByokSecretStore,
+import {
+  withByokReasoningEffort,
+  type ByokConnection,
+  type ByokConnectionPatch,
+  type ByokConnectionStore,
+  type ByokSecretStore,
 } from '../../sdk/src/byok'
 import type { RunState } from '../../sdk/src/run-state'
 
@@ -21,6 +24,8 @@ import type {
   RunTurnInput,
   RunTurnResult,
   ThreadView,
+  UpdateConnectionInput,
+  ValidateConnectionResult,
 } from './protocol'
 import { createVaultSecretStore } from './secure-store'
 import { ThreadStore } from './sessions'
@@ -103,15 +108,39 @@ export class HarnessHost {
     await this.connections.remove(input)
   }
 
+  async updateConnection(input: UpdateConnectionInput): Promise<ConnectionView> {
+    // Only the fields that were actually sent reach the store: an explicit
+    // `undefined` would overwrite a saved limit instead of leaving it alone.
+    const patch: ByokConnectionPatch = {}
+    const incoming = input.patch ?? {}
+    if (incoming.name !== undefined) patch.name = incoming.name
+    if (incoming.model !== undefined) patch.model = incoming.model
+    if (incoming.baseUrl !== undefined) patch.baseUrl = incoming.baseUrl
+    if (incoming.apiKey) patch.apiKey = incoming.apiKey
+    if (incoming.contextWindow !== undefined) patch.contextWindow = incoming.contextWindow
+    if (incoming.maxOutputTokens !== undefined) patch.maxOutputTokens = incoming.maxOutputTokens
+    const updated = await this.connections.update({
+      id: input.id,
+      revision: input.revision,
+      patch,
+    })
+    return toConnectionView(updated)
+  }
+
+  reasoningEfforts(input: { provider: string }): Promise<string[]> {
+    return Promise.resolve([...byokReasoningEfforts(input.provider ?? '')])
+  }
+
   async validateConnection(input: {
     id: string
     revision: number
-  }): Promise<{ ok: boolean; message?: string; modelListed?: boolean }> {
+  }): Promise<ValidateConnectionResult> {
     const result = await this.connections.validate(input)
     if (result.ok) {
       return {
         ok: true,
         modelListed: result.modelListed,
+        availableModels: result.availableModels,
         message: result.modelListed === false
           ? 'The endpoint answered, but it does not list this model. This still works when the endpoint routes model ids it does not list.'
           : undefined,
@@ -186,10 +215,13 @@ export class HarnessHost {
       threadId = record.id
     }
 
-    const resolved = await this.connections.resolve({
-      id: selected.id,
-      revision: selected.revision,
-    })
+    const resolved = withByokReasoningEffort(
+      await this.connections.resolve({
+        id: selected.id,
+        revision: selected.revision,
+      }),
+      input.reasoningEffort,
+    )
 
     const controller = new AbortController()
     this.running.set(threadId, controller)
