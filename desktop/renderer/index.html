@@ -2,110 +2,70 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta
-      http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'"
-    />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:" />
     <title>TurboCode</title>
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <div class="shell">
+    <div class="app">
+      <header class="titlebar">
+        <div class="brand"><span class="mark"></span><span class="brand-name">TurboCode</span></div>
+        <button id="project-chip" class="chip" title="Choose the folder to work in">
+          <span class="chip-dot"></span><span id="project-name">Choose a folder</span>
+        </button>
+        <div class="titlebar-spacer"></div>
+        <span id="status" class="status">Ready</span>
+        <button id="open-settings" class="icon-button" title="Providers and settings" aria-label="Settings">⚙</button>
+      </header>
+
       <aside class="sidebar">
-        <div class="brand">
-          <span class="mark">T</span>
-          <span class="brand-name">TurboCode</span>
-        </div>
-
-        <button id="new-thread" class="primary">New conversation</button>
-
-        <div class="section-title">Conversations</div>
+        <button id="new-thread" class="new-thread"><span>New chat</span><kbd>Ctrl N</kbd></button>
+        <div class="sidebar-label">History</div>
         <ul id="thread-list" class="thread-list"></ul>
-
         <div class="sidebar-foot">
-          <button id="open-settings" class="ghost">Providers</button>
-          <button id="choose-folder" class="ghost">Folder</button>
-          <div id="folder-label" class="folder-label">No folder chosen</div>
+          <span id="usage" class="usage"></span>
         </div>
       </aside>
 
       <main class="main">
-        <header class="topbar">
-          <div id="active-title" class="active-title">New conversation</div>
-          <div class="topbar-right">
-            <span id="status" class="status">Ready</span>
-            <button id="stop" class="danger" hidden>Stop</button>
-          </div>
-        </header>
-
-        <section id="transcript" class="transcript">
-          <div class="empty">
-            <h1>TurboCode</h1>
-            <p>
-              Your own key, your own machine. Choose a folder, pick a provider,
-              then ask for a change.
-            </p>
-          </div>
-        </section>
-
+        <div id="transcript" class="transcript" aria-live="polite"></div>
         <form id="composer" class="composer">
-          <textarea
-            id="prompt"
-            rows="3"
-            placeholder="Describe the change you want…"
-          ></textarea>
-          <div class="composer-row">
-            <select id="connection-select" class="connection-select"></select>
-            <button type="submit" id="send" class="primary">Send</button>
+          <textarea id="prompt" rows="1" placeholder="Ask for a change, a fix, or an explanation…" spellcheck="false"></textarea>
+          <div class="composer-bar">
+            <select id="connection-select" class="model-select" title="Provider connection"></select>
+            <div class="composer-hint"><kbd>Enter</kbd> to send · <kbd>Shift Enter</kbd> for a new line</div>
+            <button id="stop" type="button" class="stop" hidden>Stop</button>
+            <button id="send" type="submit" class="send">Send</button>
           </div>
         </form>
       </main>
     </div>
 
-    <div id="settings" class="overlay" hidden>
-      <div class="panel">
-        <header class="panel-head">
-          <h2>Provider connections</h2>
-          <button id="close-settings" class="ghost">Close</button>
-        </header>
+    <dialog id="settings" class="settings">
+      <header class="settings-head">
+        <h2>Providers</h2>
+        <button id="close-settings" class="icon-button" aria-label="Close">✕</button>
+      </header>
+      <p class="settings-note">Keys stay on this computer, in the operating system's keychain. They are never sent anywhere except the provider you choose.</p>
+      <ul id="connection-list" class="connection-list"></ul>
+      <form id="connection-form" class="connection-form">
+        <label>Name<input id="field-name" placeholder="My provider" /></label>
+        <label>Provider
+          <select id="field-provider">
+            <option value="openai-compatible">OpenAI-compatible</option>
+            <option value="openrouter">OpenRouter</option>
+          </select>
+        </label>
+        <label>Model<input id="field-model" placeholder="qwen2.5-coder:32b" /></label>
+        <label id="base-url-field">Base URL<input id="field-base-url" placeholder="http://127.0.0.1:11434/v1" /></label>
+        <label>API key<input id="field-key" type="password" placeholder="sk-…" /></label>
+        <div id="connection-error" class="form-error" hidden></div>
+        <button type="submit" class="send">Add provider</button>
+      </form>
+    </dialog>
 
-        <ul id="connection-list" class="connection-list"></ul>
-
-        <form id="connection-form" class="connection-form">
-          <label>
-            Name
-            <input id="field-name" value="My provider" required />
-          </label>
-          <label>
-            Provider
-            <select id="field-provider">
-              <option value="openai-compatible">OpenAI-compatible endpoint</option>
-              <option value="openrouter">OpenRouter</option>
-            </select>
-          </label>
-          <label>
-            Base URL
-            <input id="field-base-url" placeholder="http://127.0.0.1:11434/v1" />
-          </label>
-          <label>
-            Model
-            <input id="field-model" placeholder="gpt-4.1-mini" required />
-          </label>
-          <label>
-            API key
-            <input id="field-key" type="password" placeholder="sk-…" required />
-          </label>
-          <p class="hint">
-            Keys are encrypted by this computer before they are written to disk.
-          </p>
-          <div class="panel-actions">
-            <button type="submit" class="primary">Save connection</button>
-          </div>
-          <p id="connection-error" class="error" hidden></p>
-        </form>
-      </div>
-    </div>
-
-    <script src="app.js"></script>
+    <script src="./mock.js"></script>
+    <script src="./markdown.js"></script>
+    <script src="./app.js"></script>
   </body>
 </html>

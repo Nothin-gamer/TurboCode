@@ -32,6 +32,14 @@ const emitToWindow = (event: HarnessEvent) => {
   }
 }
 
+/**
+ * Everything this app ships lives in `dist/`. `__dirname` cannot be used here:
+ * the bundler resolves it at build time, so it would carry this machine's
+ * checkout path into the bundle and break on any other computer.
+ */
+const distPath = (...parts: string[]): string =>
+  path.join(app.getAppPath(), 'dist', ...parts)
+
 const requireString = (value: unknown, label: string): string => {
   if (typeof value !== 'string' || value.trim() === '') {
     throw new Error(`${label} is required.`)
@@ -50,7 +58,7 @@ const createWindow = (): BrowserWindow => {
     title: 'TurboCode',
     autoHideMenuBar: true,
     webPreferences: {
-      preload: path.join(__dirname, 'preload.cjs'),
+      preload: distPath('preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -58,12 +66,16 @@ const createWindow = (): BrowserWindow => {
     },
   })
 
+  window.webContents.on('preload-error', (_event, file, error) => {
+    console.error('[preload]', file, error?.message ?? error)
+  })
+
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) void shell.openExternal(url)
     return { action: 'deny' }
   })
 
-  void window.loadFile(path.join(__dirname, 'renderer', 'index.html'))
+  void window.loadFile(distPath('renderer', 'index.html'))
   return window
 }
 
@@ -167,11 +179,27 @@ if (!isSmokeTest && !app.requestSingleInstanceLock()) {
 
     if (isSmokeTest) {
       const fail = setTimeout(() => app.exit(1), 20_000)
-      mainWindow.webContents.once('did-finish-load', () => {
+      const window = mainWindow
+      window.webContents.once('did-finish-load', () => {
         clearTimeout(fail)
-        // One paint, then a clean exit: a pass means the window, the preload
-        // bridge and the interface all came up.
-        setTimeout(() => app.exit(0), 600)
+        // A pass means the window, the preload bridge AND the interface came
+        // up: the page has to have drawn a turn or the empty state, which only
+        // happens once the renderer scripts have run.
+        setTimeout(async () => {
+          const probe = await window.webContents
+            .executeJavaScript(
+              `JSON.stringify({
+                bridge: typeof window.turbocode?.runTurn === 'function',
+                drawn: Boolean(document.querySelector('.empty, .turn')),
+                scripts: document.scripts.length,
+              })`,
+            )
+            .catch(() => '{}')
+          const result = JSON.parse(probe || '{}')
+          const ok = result.bridge === true && result.drawn === true && result.scripts === 3
+          console.log('[smoke]', JSON.stringify(result))
+          app.exit(ok ? 0 : 1)
+        }, 800)
       })
     }
   })

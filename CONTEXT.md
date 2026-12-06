@@ -242,14 +242,13 @@ Risk to watch: the harness is large; bundling may pull Node-only or native deps
 `before-build.cjs` normally handles the packing side).
 
 ### M2 — Key vault and provider settings
-- [ ] `safeStorage`-backed `ByokSecretStore` (`get`/`set`/`delete`), service string
-      `com.turbocode.byok.v1` to stay compatible with the CLI's connections.
-- [ ] Pass it into `createBunByokConnectionStore({ secretStore })` from main.
-- [ ] Settings IPC: list / create / update / remove / validate connections.
-- [ ] Reuse built-in validation (`validate()`) — endpoint probe, `modelListed` warning for
-      OpenAI-compatible endpoints, `availableModels` suggestions.
-- [ ] Model picker populated from validation results where the endpoint lists models, with a
-      free-text fallback.
+- [x] `safeStorage`-backed `ByokSecretStore` (`get`/`set`/`delete`) in
+      `harness/secure-store.ts`, with no plaintext fallback: a vault failure is an error.
+- [x] Injected into `createBunByokConnectionStore({ secretStore })` from `harness/connections.ts`.
+- [x] Settings IPC: list / create / remove / validate (no in-place update yet).
+- [x] Built-in validation drives the settings *Test* button.
+- [x] Model entry is free text, with validation results shown after a probe; there is no
+      `availableModels` suggestion list yet.
 - [ ] Decide on the ChatGPT plan sign-in flow: keep or hide (see §11).
 
 Acceptance: create a connection, restart the app, run without re-entering the key; key
@@ -257,16 +256,16 @@ material is absent from the settings/metadata files and from renderer memory.
 
 ### M3 — Renderer UI
 The largest item. Build in this order so the app is usable early:
-- [ ] Shell: window chrome, sidebar, composer, message list.
-- [ ] Streaming message rendering with markdown and code blocks.
-- [ ] Tool-call cards: name, collapsible input, status, result summary; file edits render as
-      diffs with accept/reject where the harness supports it.
+- [x] Shell: title bar with the project chip, sidebar with history, composer, message list.
+- [x] Streaming message rendering with a small DOM-building markdown renderer and code blocks.
+- [x] Tool-call cards: name, target, status dot, collapsible input and result body.
+- [ ] File edits render as diffs with accept/reject (cards show raw input for now).
 - [ ] File tree + file viewer, read-only first.
 - [ ] Terminal pane bound to the harness's command execution.
-- [ ] Session history: list, resume, rename, delete.
-- [ ] Settings screen: providers, model, context window, output cap, reasoning effort.
-- [ ] Local usage display: tokens and estimated cost per session from provider responses —
-      local-only, no wallet.
+- [x] Session history: list, resume, rename, delete.
+- [x] Settings screen for providers, with reachability check and model entry.
+- [ ] Context window, output cap and reasoning effort are not exposed yet.
+- [ ] Local usage display: tokens only when the provider reports them; no cost estimate.
 
 Acceptance: a full task (read → edit → run a command → explain) is doable without touching
 the terminal.
@@ -395,6 +394,16 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
 ---
 
 ## 10. Verification log
+
+- 2026-12-06 — M3: the interface was built and reviewed in a browser against a stand-in
+  bridge (no console errors, streaming text, markdown, code block and tool cards all drew at
+  430px and 1200px). The smoke test now *asserts* the interface instead of only loading the
+  window: it fails unless the preload bridge is live and the page has drawn a turn or the
+  empty state. That assertion caught a real packaging bug — the bundler had frozen
+  `__dirname` to this machine's checkout, so the app loaded a preload path that does not
+  exist and silently fell back to demo data. `main.ts` now resolves everything through
+  `app.getAppPath()`. Still unverified: a turn against a real endpoint, and reopening a
+  saved conversation (the history renderer is written but has only seen scripted state).
 
 - 2026-12-06 — M1: the app bundles (main + preload, harness inlined) and the
   smoke test exited 0 with the window, preload bridge, keychain store and
