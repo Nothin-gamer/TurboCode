@@ -262,8 +262,13 @@ The largest item. Build in this order so the app is usable early:
 - [x] Shell: title bar with the project chip, sidebar with history, composer, message list.
 - [x] Streaming message rendering with a small DOM-building markdown renderer and code blocks.
 - [x] Tool-call cards: name, target, status dot, collapsible input and result body.
-- [ ] File edits render as diffs with accept/reject (cards show raw input for now).
-- [ ] File tree + file viewer, read-only first.
+- [x] File edits render as diffs (`renderer/diff.js`): changed lines with two lines of
+      boundary context, a `+n −m` count in the header, and the tool's own result kept below the
+      diff. Edits are applied by the tool before it returns, so there is no accept/reject step;
+      reverting would need pre-write snapshots, which the harness does not keep.
+- [x] File tree + read-only file viewer: `harness/workspace.ts` lists the project (depth and
+      entry capped, noise folders skipped) and reads one file at a time after resolving the path
+      against the working folder, so `..` cannot escape it. The panel refreshes when a turn ends.
 - [ ] Terminal pane bound to the harness's command execution.
 - [x] Session history: list, resume, rename, delete.
 - [x] Settings screen for providers, with reachability check and model entry.

@@ -20,15 +20,18 @@ import { createConnectionStore } from './connections'
 import type {
   AddConnectionInput,
   ConnectionView,
+  FileEntry,
   HarnessEvent,
   RunTurnInput,
   RunTurnResult,
   ThreadView,
   UpdateConnectionInput,
   ValidateConnectionResult,
+  WorkspaceFile,
 } from './protocol'
 import { createVaultSecretStore } from './secure-store'
 import { ThreadStore } from './sessions'
+import { listWorkspaceFiles, readWorkspaceFile } from './workspace'
 
 /**
  * The desktop host for the TurboCode agent harness.
@@ -147,6 +150,14 @@ export class HarnessHost {
       }
     }
     return { ok: false, message: result.message }
+  }
+
+  async listFiles(input: { cwd: string }): Promise<FileEntry[]> {
+    return listWorkspaceFiles(input.cwd)
+  }
+
+  async readFile(input: { cwd: string; path: string }): Promise<WorkspaceFile> {
+    return readWorkspaceFile(input.cwd, input.path)
   }
 
   async listThreads(): Promise<ThreadView[]> {

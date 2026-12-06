@@ -15,6 +15,7 @@
         </button>
         <div class="titlebar-spacer"></div>
         <span id="status" class="status">Ready</span>
+        <button id="toggle-files" class="icon-button" title="Project files" aria-label="Project files">▤</button>
         <button id="open-settings" class="icon-button" title="Providers and settings" aria-label="Settings">⚙</button>
       </header>
 
@@ -40,7 +41,24 @@
           </div>
         </form>
       </main>
+      <aside id="explorer" class="explorer" hidden>
+        <header class="explorer-head">
+          <span id="explorer-title">Files</span>
+          <button id="refresh-files" class="icon-button" title="Refresh" aria-label="Refresh">⟳</button>
+          <button id="close-files" class="icon-button" title="Close" aria-label="Close">✕</button>
+        </header>
+        <ul id="file-list" class="file-list"></ul>
+      </aside>
     </div>
+
+    <dialog id="viewer" class="viewer">
+      <header class="settings-head">
+        <h2 id="viewer-title">File</h2>
+        <button id="close-viewer" class="icon-button" aria-label="Close">✕</button>
+      </header>
+      <p id="viewer-note" class="viewer-note" hidden></p>
+      <pre id="viewer-body" class="viewer-body"></pre>
+    </dialog>
 
     <dialog id="settings" class="settings">
       <header class="settings-head">
@@ -73,6 +91,7 @@
     </dialog>
 
     <script src="./mock.js"></script>
+    <script src="./diff.js"></script>
     <script src="./markdown.js"></script>
     <script src="./app.js"></script>
   </body>

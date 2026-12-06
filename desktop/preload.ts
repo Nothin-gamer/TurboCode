@@ -19,6 +19,9 @@ const bridge: DesktopBridge = {
   reasoningEfforts: (input) => ipcRenderer.invoke('connections:efforts', input),
   validateConnection: (input) => ipcRenderer.invoke('connections:validate', input),
 
+  listFiles: (input) => ipcRenderer.invoke('files:list', input),
+  readFile: (input) => ipcRenderer.invoke('files:read', input),
+
   listThreads: () => ipcRenderer.invoke('threads:list'),
   loadThread: (input) => ipcRenderer.invoke('threads:load', input),
   renameThread: (input) => ipcRenderer.invoke('threads:rename', input),
