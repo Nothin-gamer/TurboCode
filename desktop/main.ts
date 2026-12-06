@@ -196,7 +196,21 @@ if (!isSmokeTest && !app.requestSingleInstanceLock()) {
             )
             .catch(() => '{}')
           const result = JSON.parse(probe || '{}')
-          const ok = result.bridge === true && result.drawn === true && result.scripts === 3
+          // The parser ships as a wasm file beside the executable, which is the
+          // part of packaging that is easiest to get wrong, so the smoke test
+          // loads it for real instead of trusting the file list.
+          const parser = await import('@turbocode/code-map/init-node')
+            .then((module) => module.initTreeSitterForNode())
+            .then(() => true)
+            .catch((error: Error) => {
+              console.error('[smoke] parser failed:', error?.message ?? error)
+              return false
+            })
+          const ok =
+            result.bridge === true &&
+            result.drawn === true &&
+            result.scripts === 3 &&
+            parser
           console.log('[smoke]', JSON.stringify(result))
           app.exit(ok ? 0 : 1)
         }, 800)

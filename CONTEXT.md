@@ -271,7 +271,11 @@ Acceptance: a full task (read → edit → run a command → explain) is doable 
 the terminal.
 
 ### M4 — Packaging and updates
-- [ ] `electron-builder` nsis + portable with the existing turbo icon.
+- [x] `electron-builder` nsis + portable with the existing turbo icon. The packaged exe now
+      passes the smoke test, which asserts the preload bridge, the drawn interface and a real
+      `tree-sitter` parse.
+- [x] `tree-sitter.wasm` ships beside the executable through `extraFiles`; the parser looks for
+      it at `dirname(process.execPath)`, so a packaged app must not rely on `node_modules`.
 - [ ] Sign or accept SmartScreen warnings; document the warning in the release notes.
 - [ ] Auto-update channel (optional; must not phone home with identifying data).
 - [ ] Release assets + checksums.

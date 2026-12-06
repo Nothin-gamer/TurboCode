@@ -33,10 +33,24 @@
       "dist/**/*",
       "package.json"
     ],
+    "extraFiles": [
+      {
+        "from": "../node_modules/web-tree-sitter/tree-sitter.wasm",
+        "to": "tree-sitter.wasm"
+      }
+    ],
     "extraResources": [
       {
         "from": "../assets/turbocode-icon.ico",
         "to": "icon.ico"
+      },
+      {
+        "from": "../LICENSE",
+        "to": "LICENSE.txt"
+      },
+      {
+        "from": "../NOTICE",
+        "to": "NOTICE.txt"
       }
     ],
     "win": {
