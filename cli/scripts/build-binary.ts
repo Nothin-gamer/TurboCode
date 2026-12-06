@@ -135,6 +135,7 @@ async function main() {
 
   const targetInfo = getTargetInfo()
   const binDir = join(cliRoot, 'bin')
+  const windowsIconPath = join(cliRoot, '..', 'assets', 'turbocode-icon.ico')
 
   if (!existsSync(binDir)) {
     mkdirSync(binDir, { recursive: true })
@@ -195,6 +196,9 @@ async function main() {
     // is still honoured; only the project file is no longer read.
     '--no-compile-autoload-dotenv',
     `--target=${targetInfo.bunTarget}`,
+    ...(targetInfo.platform === 'win32' && existsSync(windowsIconPath)
+      ? [`--windows-icon=${windowsIconPath}`]
+      : []),
     ...(OVERRIDE_COMPILE_EXECUTABLE_PATH
       ? [`--compile-executable-path=${OVERRIDE_COMPILE_EXECUTABLE_PATH}`]
       : []),
