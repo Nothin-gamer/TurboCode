@@ -1,0 +1,39 @@
+import { contextBridge, ipcRenderer } from 'electron'
+
+import type { DesktopBridge, HarnessEvent } from './harness/protocol'
+
+/**
+ * The only surface the renderer can reach.
+ *
+ * No filesystem, no shell, no provider key: every privileged action is a named
+ * call the main process validates. Keys travel one way only — a key is handed to
+ * main to be stored and is never read back into this process.
+ */
+const bridge: DesktopBridge = {
+  platform: process.platform,
+
+  listConnections: () => ipcRenderer.invoke('connections:list'),
+  addConnection: (input) => ipcRenderer.invoke('connections:add', input),
+  removeConnection: (input) => ipcRenderer.invoke('connections:remove', input),
+  validateConnection: (input) => ipcRenderer.invoke('connections:validate', input),
+
+  listThreads: () => ipcRenderer.invoke('threads:list'),
+  loadThread: (input) => ipcRenderer.invoke('threads:load', input),
+  renameThread: (input) => ipcRenderer.invoke('threads:rename', input),
+  removeThread: (input) => ipcRenderer.invoke('threads:remove', input),
+
+  runTurn: (input) => ipcRenderer.invoke('harness:run', input),
+  abort: (threadId) => ipcRenderer.invoke('harness:abort', threadId),
+
+  chooseDirectory: () => ipcRenderer.invoke('app:choose-directory'),
+
+  onEvent: (listener) => {
+    const handler = (_event: unknown, payload: HarnessEvent) => listener(payload)
+    ipcRenderer.on('harness:event', handler)
+    return () => {
+      ipcRenderer.removeListener('harness:event', handler)
+    }
+  },
+}
+
+contextBridge.exposeInMainWorld('turbocode', bridge)

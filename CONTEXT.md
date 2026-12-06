@@ -219,7 +219,7 @@ Invariants:
 ### M0 — Recon ✅ COMPLETE
 Deliverable: this file. Findings in §3.
 
-### M1 — Electron host for the real harness (NEXT)
+### M1 — Electron host for the real harness (BUILT — see §10)
 Replace the URL-loading shell with a process that actually runs the agent.
 
 Tasks:
@@ -393,6 +393,10 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
 ---
 
 ## 10. Verification log
+
+- 2026-12-06 — M1: the app bundles (main + preload, harness inlined) and the
+  smoke test exited 0 with the window, preload bridge, keychain store and
+  renderer loaded. An actual prompt against a live provider was NOT run.
 
 - 2026-12-06 — M0 recon: harness located, BYOK confirmed auth-free, secret store confirmed
   injectable, Node-compatibility confirmed, renderer absence confirmed. No source files were
