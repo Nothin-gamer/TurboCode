@@ -1,0 +1,296 @@
+// Must come first: the runtime validates its public configuration when it is
+// evaluated, so these defaults have to exist before the import below.
+import './env'
+
+import path from 'node:path'
+
+import { TurboCodeClient } from '../../sdk/src/index'
+import type {
+  ByokConnection,
+  ByokConnectionStore,
+  ByokSecretStore,
+} from '../../sdk/src/byok'
+import type { RunState } from '../../sdk/src/run-state'
+
+import { loadAgentDefinitions, resolveAgentId } from './agents'
+import { createConnectionStore } from './connections'
+import type {
+  AddConnectionInput,
+  ConnectionView,
+  HarnessEvent,
+  RunTurnInput,
+  RunTurnResult,
+  ThreadView,
+} from './protocol'
+import { createVaultSecretStore } from './secure-store'
+import { ThreadStore } from './sessions'
+
+/**
+ * The desktop host for the TurboCode agent harness.
+ *
+ * Everything runs in this process, against the user's own provider endpoint.
+ * There is no server, no account and no key of ours: a run either reaches the
+ * endpoint the user configured or it does not run at all.
+ */
+
+const titleFrom = (prompt: string) => {
+  const firstLine = prompt.trim().split('\n')[0]?.trim() ?? ''
+  if (!firstLine) return 'New conversation'
+  return firstLine.length > 70 ? `${firstLine.slice(0, 70)}…` : firstLine
+}
+
+const toConnectionView = (connection: ByokConnection): ConnectionView => ({
+  id: connection.id,
+  revision: connection.revision,
+  name: connection.name,
+  provider: connection.provider,
+  model: connection.model,
+  baseUrl: connection.baseUrl,
+  contextWindow: connection.contextWindow,
+  maxOutputTokens: connection.maxOutputTokens,
+  updatedAt: connection.updatedAt,
+})
+
+export class HarnessHost {
+  private readonly connections: ByokConnectionStore
+  private readonly threads: ThreadStore
+  private readonly emit: (event: HarnessEvent) => void
+  private readonly agentDefinitions = loadAgentDefinitions()
+  private readonly agentId = resolveAgentId()
+  private readonly running = new Map<string, AbortController>()
+
+  constructor(options: {
+    dataDir: string
+    emit: (event: HarnessEvent) => void
+    /** Overridden by harness checks that run outside a window. */
+    secretStore?: ByokSecretStore
+  }) {
+    this.emit = options.emit
+    const secrets: ByokSecretStore =
+      options.secretStore ??
+      createVaultSecretStore(path.join(options.dataDir, 'vault'))
+    this.connections = createConnectionStore({
+      directory: path.join(options.dataDir, 'connections'),
+      secretStore: secrets,
+    })
+    this.threads = new ThreadStore(path.join(options.dataDir, 'sessions'))
+  }
+
+  /** True while a turn is in flight for this conversation. */
+  isRunning(threadId: string): boolean {
+    return this.running.has(threadId)
+  }
+
+  async listConnections(): Promise<ConnectionView[]> {
+    const saved = await this.connections.list()
+    return saved.map(toConnectionView)
+  }
+
+  async addConnection(input: AddConnectionInput): Promise<ConnectionView> {
+    const created = await this.connections.create({
+      name: input.name,
+      provider: input.provider,
+      model: input.model,
+      baseUrl: input.baseUrl,
+      apiKey: input.apiKey,
+      contextWindow: input.contextWindow,
+      maxOutputTokens: input.maxOutputTokens,
+    })
+    return toConnectionView(created)
+  }
+
+  async removeConnection(input: { id: string; revision: number }): Promise<void> {
+    await this.connections.remove(input)
+  }
+
+  async validateConnection(input: {
+    id: string
+    revision: number
+  }): Promise<{ ok: boolean; message?: string; modelListed?: boolean }> {
+    const result = await this.connections.validate(input)
+    if (result.ok) {
+      return {
+        ok: true,
+        modelListed: result.modelListed,
+        message: result.modelListed === false
+          ? 'The endpoint answered, but it does not list this model. This still works when the endpoint routes model ids it does not list.'
+          : undefined,
+      }
+    }
+    return { ok: false, message: result.message }
+  }
+
+  async listThreads(): Promise<ThreadView[]> {
+    const records = await this.threads.list()
+    const views: ThreadView[] = []
+    for (const record of records) {
+      const state = await this.threads.get(record.id)
+      views.push({
+        id: record.id,
+        title: record.title,
+        createdAt: record.createdAt,
+        updatedAt: record.updatedAt,
+        messageCount: ThreadStore.messageCount(state),
+      })
+    }
+    return views
+  }
+
+  async loadThread(input: { threadId: string }): Promise<RunState | null> {
+    return this.threads.get(input.threadId)
+  }
+
+  async renameThread(input: { threadId: string; title: string }): Promise<void> {
+    await this.threads.rename(input.threadId, input.title)
+  }
+
+  async removeThread(input: { threadId: string }): Promise<void> {
+    this.running.get(input.threadId)?.abort(new Error('Conversation closed.'))
+    await this.threads.remove(input.threadId)
+  }
+
+  stop(threadId: string): void {
+    this.running
+      .get(threadId)
+      ?.abort(new Error('Stopped by the user.'))
+  }
+
+  /**
+   * One prompt, one turn.
+   *
+   * The history is pinned to the provider connection that produced it. A user
+   * picking a connection for this turn is an explicit choice, so the history may
+   * move with them; the harness refuses to move for any other reason.
+   */
+  async runTurn(input: RunTurnInput): Promise<RunTurnResult> {
+    const prompt = input.prompt.trim()
+    if (!prompt) throw new Error('A turn needs a prompt.')
+
+    const saved = await this.connections.list()
+    const selected = saved.find(
+      (connection) => connection.id === input.connectionId,
+    )
+    if (!selected) {
+      throw new Error('Select a provider connection before sending a prompt.')
+    }
+
+    let threadId = input.threadId
+    let previousRun: RunState | null = null
+    if (threadId) {
+      previousRun = await this.threads.get(threadId)
+    } else {
+      const record = await this.threads.create({
+        title: titleFrom(prompt),
+        cwd: input.cwd,
+      })
+      threadId = record.id
+    }
+
+    const resolved = await this.connections.resolve({
+      id: selected.id,
+      revision: selected.revision,
+    })
+
+    const controller = new AbortController()
+    this.running.set(threadId, controller)
+
+    // A checkpoint is written periodically while the turn runs so a crash or a
+    // closed window does not lose the in-flight work.
+    const checkpoint = (snapshot: RunState) => {
+      void this.threads
+        .save(threadId!, snapshot, { cwd: input.cwd })
+        .catch(() => {})
+    }
+
+    const client = new TurboCodeClient({
+      cwd: input.cwd,
+      // A direct run never reaches a remote agent registry; the definitions are
+      // the ones bundled in this app.
+      agentDefinitions: this.agentDefinitions,
+      disableAgentRegistry: true,
+      byok: resolved,
+      handleEvent: (event) => {
+        this.emit({ type: 'event', event })
+      },
+      handleStreamChunk: (chunk) => {
+        if (typeof chunk === 'string') {
+          this.emit({ type: 'text-delta', text: chunk })
+          return
+        }
+        if (chunk.type === 'reasoning_chunk') {
+          this.emit({
+            type: 'reasoning-delta',
+            text: chunk.chunk,
+            agentId: chunk.agentId,
+          })
+          return
+        }
+        this.emit({
+          type: 'subagent-text-delta',
+          text: chunk.chunk,
+          agentId: chunk.agentId,
+          agentType: chunk.agentType,
+        })
+      },
+      handleToolInput: (event) => {
+        this.emit({
+          type: 'tool-input-delta',
+          inputId: event.inputId,
+          toolName: event.toolName,
+          delta: event.delta,
+          done: event.done === true,
+        })
+      },
+      onUsage: (usage) => {
+        this.emit({ type: 'usage', usage })
+      },
+      onCompactionStart: (data) => {
+        this.emit({ type: 'compaction-start', trigger: String(data.trigger) })
+      },
+      onCompaction: (data) => {
+        this.emit({ type: 'compaction', data })
+      },
+      onCompactionEnd: () => {
+        this.emit({ type: 'compaction-end' })
+      },
+      onStateSnapshot: checkpoint,
+    })
+
+    this.emit({ type: 'turn-start', threadId, agentId: this.agentId })
+
+    try {
+      const result = await client.run({
+        agent: this.agentId,
+        prompt,
+        previousRun: previousRun ?? undefined,
+        cwd: input.cwd,
+        signal: controller.signal,
+        allowInferenceSourceChange: input.allowConnectionChange ?? true,
+      })
+
+      await this.threads.save(threadId, result, { cwd: input.cwd })
+
+      if (result.output.type === 'error') {
+        this.emit({
+          type: 'turn-error',
+          threadId,
+          message: result.output.message,
+        })
+      }
+      this.emit({ type: 'turn-end', threadId, output: result.output })
+      return { threadId, output: result.output }
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'The turn could not run.'
+      this.emit({ type: 'turn-error', threadId, message })
+      this.emit({
+        type: 'turn-end',
+        threadId,
+        output: { type: 'error', message },
+      })
+      return { threadId, output: { type: 'error', message } }
+    } finally {
+      this.running.delete(threadId)
+    }
+  }
+}

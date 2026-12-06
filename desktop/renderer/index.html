@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'"
+    />
+    <title>TurboCode</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="mark">T</span>
+          <span class="brand-name">TurboCode</span>
+        </div>
+
+        <button id="new-thread" class="primary">New conversation</button>
+
+        <div class="section-title">Conversations</div>
+        <ul id="thread-list" class="thread-list"></ul>
+
+        <div class="sidebar-foot">
+          <button id="open-settings" class="ghost">Providers</button>
+          <button id="choose-folder" class="ghost">Folder</button>
+          <div id="folder-label" class="folder-label">No folder chosen</div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div id="active-title" class="active-title">New conversation</div>
+          <div class="topbar-right">
+            <span id="status" class="status">Ready</span>
+            <button id="stop" class="danger" hidden>Stop</button>
+          </div>
+        </header>
+
+        <section id="transcript" class="transcript">
+          <div class="empty">
+            <h1>TurboCode</h1>
+            <p>
+              Your own key, your own machine. Choose a folder, pick a provider,
+              then ask for a change.
+            </p>
+          </div>
+        </section>
+
+        <form id="composer" class="composer">
+          <textarea
+            id="prompt"
+            rows="3"
+            placeholder="Describe the change you want…"
+          ></textarea>
+          <div class="composer-row">
+            <select id="connection-select" class="connection-select"></select>
+            <button type="submit" id="send" class="primary">Send</button>
+          </div>
+        </form>
+      </main>
+    </div>
+
+    <div id="settings" class="overlay" hidden>
+      <div class="panel">
+        <header class="panel-head">
+          <h2>Provider connections</h2>
+          <button id="close-settings" class="ghost">Close</button>
+        </header>
+
+        <ul id="connection-list" class="connection-list"></ul>
+
+        <form id="connection-form" class="connection-form">
+          <label>
+            Name
+            <input id="field-name" value="My provider" required />
+          </label>
+          <label>
+            Provider
+            <select id="field-provider">
+              <option value="openai-compatible">OpenAI-compatible endpoint</option>
+              <option value="openrouter">OpenRouter</option>
+            </select>
+          </label>
+          <label>
+            Base URL
+            <input id="field-base-url" placeholder="http://127.0.0.1:11434/v1" />
+          </label>
+          <label>
+            Model
+            <input id="field-model" placeholder="gpt-4.1-mini" required />
+          </label>
+          <label>
+            API key
+            <input id="field-key" type="password" placeholder="sk-…" required />
+          </label>
+          <p class="hint">
+            Keys are encrypted by this computer before they are written to disk.
+          </p>
+          <div class="panel-actions">
+            <button type="submit" class="primary">Save connection</button>
+          </div>
+          <p id="connection-error" class="error" hidden></p>
+        </form>
+      </div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>

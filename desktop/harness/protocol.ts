@@ -1,0 +1,101 @@
+import type { RunState } from '../../sdk/src/run-state'
+import type { PrintModeEvent } from '../../common/src/types/print-mode'
+
+/**
+ * The wire contract between the harness (main process) and any renderer.
+ *
+ * Everything here is plain JSON so it survives structured cloning over IPC.
+ * Model keys never appear in it: the renderer only ever sees connection
+ * metadata, and a key is write-only from the settings screen inward.
+ */
+
+export type TurnOutput = RunState['output']
+
+/** One turn is a single prompt and everything the harness does for it. */
+export type HarnessEvent =
+  | { type: 'turn-start'; threadId: string; agentId: string }
+  /** Streaming text of the root agent, token by token. */
+  | { type: 'text-delta'; text: string }
+  /** Streaming text of a subagent, attributed to the agent that produced it. */
+  | { type: 'subagent-text-delta'; text: string; agentId: string; agentType: string }
+  | { type: 'reasoning-delta'; text: string; agentId: string }
+  /** A tool call's arguments while the model writes them. Display only. */
+  | {
+      type: 'tool-input-delta'
+      inputId: string
+      toolName: string
+      delta: string
+      done: boolean
+    }
+  /** Every discrete harness event: tool calls, results, text blocks, errors. */
+  | { type: 'event'; event: PrintModeEvent }
+  | { type: 'usage'; usage: unknown }
+  | { type: 'compaction-start'; trigger: string }
+  | { type: 'compaction'; data: unknown }
+  | { type: 'compaction-end' }
+  | { type: 'turn-end'; threadId: string; output: TurnOutput }
+  | { type: 'turn-error'; threadId: string; message: string }
+
+/** A saved provider entry, as the settings screen may see it. */
+export type ConnectionView = {
+  id: string
+  revision: number
+  name: string
+  provider: string
+  model: string
+  baseUrl?: string
+  contextWindow?: number
+  maxOutputTokens?: number
+  updatedAt: string
+}
+
+export type ThreadView = {
+  id: string
+  title: string
+  createdAt: string
+  updatedAt: string
+  messageCount: number
+}
+
+export type AddConnectionInput = {
+  name: string
+  provider: 'openrouter' | 'openai-compatible'
+  model: string
+  baseUrl?: string
+  apiKey: string
+  contextWindow?: number
+  maxOutputTokens?: number
+}
+
+export type RunTurnInput = {
+  threadId?: string
+  prompt: string
+  connectionId: string
+  cwd: string
+  allowConnectionChange?: boolean
+}
+
+export type RunTurnResult = {
+  threadId: string
+  output: TurnOutput
+}
+
+/** Exposed on `window.turbocode` by the preload bridge. */
+export type DesktopBridge = {
+  platform: string
+  listConnections(): Promise<ConnectionView[]>
+  addConnection(input: AddConnectionInput): Promise<ConnectionView>
+  removeConnection(input: { id: string; revision: number }): Promise<void>
+  validateConnection(input: {
+    id: string
+    revision: number
+  }): Promise<{ ok: boolean; message?: string; modelListed?: boolean }>
+  listThreads(): Promise<ThreadView[]>
+  loadThread(input: { threadId: string }): Promise<RunState | null>
+  renameThread(input: { threadId: string; title: string }): Promise<void>
+  removeThread(input: { threadId: string }): Promise<void>
+  runTurn(input: RunTurnInput): Promise<RunTurnResult>
+  abort(threadId: string): Promise<void>
+  onEvent(listener: (event: HarnessEvent) => void): () => void
+  chooseDirectory(): Promise<string | null>
+}
