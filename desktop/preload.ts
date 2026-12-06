@@ -19,6 +19,10 @@ const bridge: DesktopBridge = {
   reasoningEfforts: (input) => ipcRenderer.invoke('connections:efforts', input),
   validateConnection: (input) => ipcRenderer.invoke('connections:validate', input),
 
+  listMcpServers: () => ipcRenderer.invoke('mcp:list'),
+  addMcpServer: (input) => ipcRenderer.invoke('mcp:add', input),
+  removeMcpServer: (input) => ipcRenderer.invoke('mcp:remove', input),
+
   listFiles: (input) => ipcRenderer.invoke('files:list', input),
   readFile: (input) => ipcRenderer.invoke('files:read', input),
 

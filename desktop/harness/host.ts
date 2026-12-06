@@ -5,6 +5,7 @@ import './env'
 import path from 'node:path'
 
 import { byokReasoningEfforts } from '../../common/src/constants/reasoning-effort'
+import type { MCPConfig } from '../../common/src/types/mcp'
 import { TurboCodeClient } from '../../sdk/src/index'
 import {
   withByokReasoningEffort,
@@ -16,6 +17,15 @@ import {
 import type { RunState } from '../../sdk/src/run-state'
 
 import { loadAgentDefinitions, resolveAgentId } from './agents'
+import { describeErrorLine } from './errors'
+import {
+  addMcpServer as writeMcpServer,
+  loadMcpServers,
+  removeMcpServer as eraseMcpServer,
+  toView as toMcpView,
+  type McpServerInput,
+  type McpServerView,
+} from './mcp'
 import { createConnectionStore } from './connections'
 import type {
   AddConnectionInput,
@@ -61,6 +71,7 @@ const toConnectionView = (connection: ByokConnection): ConnectionView => ({
 })
 
 export class HarnessHost {
+  private readonly dataDir: string
   private readonly connections: ByokConnectionStore
   private readonly threads: ThreadStore
   private readonly emit: (event: HarnessEvent) => void
@@ -68,6 +79,8 @@ export class HarnessHost {
   private readonly agentId = resolveAgentId()
   private readonly running = new Map<string, AbortController>()
   private readonly terminal: TerminalRunner
+  private mcpServers: Record<string, MCPConfig> = {}
+  private readonly mcpReady: Promise<void>
 
   constructor(options: {
     dataDir: string
@@ -76,6 +89,7 @@ export class HarnessHost {
     secretStore?: ByokSecretStore
   }) {
     this.emit = options.emit
+    this.dataDir = options.dataDir
     const secrets: ByokSecretStore =
       options.secretStore ??
       createVaultSecretStore(path.join(options.dataDir, 'vault'))
@@ -85,6 +99,29 @@ export class HarnessHost {
     })
     this.threads = new ThreadStore(path.join(options.dataDir, 'sessions'))
     this.terminal = new TerminalRunner((event) => this.emit(event))
+    // A broken or missing file means "no servers", never a failed start.
+    this.mcpReady = loadMcpServers(this.dataDir)
+      .then((servers) => {
+        this.mcpServers = servers
+      })
+      .catch(() => {})
+  }
+
+  async listMcpServers(): Promise<McpServerView[]> {
+    await this.mcpReady
+    return Object.entries(this.mcpServers).map(([name, config]) => toMcpView(name, config))
+  }
+
+  async addMcpServer(input: McpServerInput): Promise<McpServerView[]> {
+    await this.mcpReady
+    this.mcpServers = await writeMcpServer(this.dataDir, input)
+    return this.listMcpServers()
+  }
+
+  async removeMcpServer(name: string): Promise<McpServerView[]> {
+    await this.mcpReady
+    this.mcpServers = await eraseMcpServer(this.dataDir, name)
+    return this.listMcpServers()
   }
 
   /** Stop anything the app started before it closes. */
@@ -165,7 +202,7 @@ export class HarnessHost {
           : undefined,
       }
     }
-    return { ok: false, message: result.message }
+    return { ok: false, message: describeErrorLine(result.message) }
   }
 
   async listFiles(input: { cwd: string }): Promise<FileEntry[]> {
@@ -261,11 +298,25 @@ export class HarnessHost {
         .catch(() => {})
     }
 
+    // Saved MCP servers belong to the agent this app runs; a subagent's own
+    // list stays exactly as it was bundled.
+    await this.mcpReady
+    const definitions = Object.keys(this.mcpServers).length
+      ? this.agentDefinitions.map((definition) =>
+          definition.id === this.agentId
+            ? {
+                ...definition,
+                mcpServers: { ...definition.mcpServers, ...this.mcpServers },
+              }
+            : definition,
+        )
+      : this.agentDefinitions
+
     const client = new TurboCodeClient({
       cwd: input.cwd,
       // A direct run never reaches a remote agent registry; the definitions are
       // the ones bundled in this app.
-      agentDefinitions: this.agentDefinitions,
+      agentDefinitions: definitions,
       disableAgentRegistry: true,
       byok: resolved,
       handleEvent: (event) => {
@@ -333,14 +384,13 @@ export class HarnessHost {
         this.emit({
           type: 'turn-error',
           threadId,
-          message: result.output.message,
+          message: describeErrorLine(result.output.message),
         })
       }
       this.emit({ type: 'turn-end', threadId, output: result.output })
       return { threadId, output: result.output }
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'The turn could not run.'
+      const message = describeErrorLine(error)
       this.emit({ type: 'turn-error', threadId, message })
       this.emit({
         type: 'turn-end',

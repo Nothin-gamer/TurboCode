@@ -18,6 +18,7 @@ const state = {
   live: null,
   frame: 0,
   editing: null,
+  mcp: [],
 }
 
 /* ---------------------------------------------------------------- helpers */
@@ -51,7 +52,18 @@ const notice = (text) => {
   node.className = 'turn'
   const line = document.createElement('div')
   line.className = 'error-line'
-  line.textContent = text
+
+  // A described error arrives as a summary line followed by the provider's own
+  // words; keeping them apart reads far better than one long run-on line.
+  const [summary, ...rest] = String(text ?? '').split('\n')
+  line.textContent = summary
+  if (rest.length) {
+    const detail = document.createElement('div')
+    detail.className = 'error-detail'
+    detail.textContent = rest.join('\n')
+    line.append(detail)
+  }
+
   node.append(line)
   transcript().append(node)
   scrollToEnd(true)
@@ -447,6 +459,52 @@ const renderConnections = () => {
   }
 
   selectConnection()
+}
+
+/* ------------------------------------------------------------------- mcp */
+
+const renderMcp = () => {
+  const list = el('mcp-list')
+  list.innerHTML = ''
+
+  if (!state.mcp.length) {
+    const empty = document.createElement('li')
+    empty.className = 'notice'
+    empty.textContent = 'No servers added — the agent runs with its bundled tools.'
+    list.append(empty)
+    return
+  }
+
+  for (const server of state.mcp) {
+    const item = document.createElement('li')
+
+    const meta = document.createElement('div')
+    meta.className = 'connection-meta'
+    const name = document.createElement('span')
+    name.textContent = server.name
+    const detail = document.createElement('small')
+    detail.textContent =
+      server.type === 'stdio'
+        ? [server.command, ...(server.args ?? [])].filter(Boolean).join(' ')
+        : `${server.type.toUpperCase()} ${server.url ?? ''}`
+    meta.append(name, detail)
+
+    const remove = document.createElement('button')
+    remove.className = 'ghost'
+    remove.textContent = 'Remove'
+    remove.onclick = async () => {
+      state.mcp = await api.removeMcpServer({ name: server.name }).catch(() => state.mcp)
+      renderMcp()
+    }
+
+    item.append(meta, remove)
+    list.append(item)
+  }
+}
+
+const refreshMcp = async () => {
+  state.mcp = await api.listMcpServers().catch(() => [])
+  renderMcp()
 }
 
 /* ---------------------------------------------------------------- threads */
@@ -1078,6 +1136,42 @@ el('connection-form').addEventListener('submit', async (event) => {
   }
 })
 
+el('mcp-form').addEventListener('submit', async (event) => {
+  event.preventDefault()
+  const errorLine = el('mcp-error')
+  errorLine.hidden = true
+
+  const type = el('mcp-type').value
+  try {
+    const input = { name: el('mcp-name').value.trim(), type }
+    if (type === 'stdio') {
+      // One field for the whole command line: the first word is the program and
+      // the rest are its arguments.
+      const parts = el('mcp-command').value.trim().split(/\s+/).filter(Boolean)
+      if (!parts.length) throw new Error('A local server needs a command to run.')
+      input.command = parts[0]
+      input.args = parts.slice(1)
+    } else {
+      input.url = el('mcp-url').value.trim()
+    }
+
+    state.mcp = await api.addMcpServer(input)
+    renderMcp()
+    el('mcp-name').value = ''
+    el('mcp-command').value = ''
+    el('mcp-url').value = ''
+  } catch (error) {
+    errorLine.textContent = String(error?.message ?? error)
+    errorLine.hidden = false
+  }
+})
+
+el('mcp-type').addEventListener('change', () => {
+  const stdio = el('mcp-type').value === 'stdio'
+  el('mcp-command-field').hidden = !stdio
+  el('mcp-url-field').hidden = stdio
+})
+
 el('field-provider').addEventListener('change', syncProviderFields)
 
 el('cancel-edit').onclick = () => fillForm(null)
@@ -1096,6 +1190,7 @@ el('effort-select').addEventListener('change', () => {
 
 const boot = async () => {
   renderProject()
+  await refreshMcp()
   await refreshConnections()
   await refreshThreads()
   startThread()

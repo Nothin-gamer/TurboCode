@@ -1,6 +1,8 @@
 import type { RunState } from '../../sdk/src/run-state'
 import type { PrintModeEvent } from '../../common/src/types/print-mode'
 
+export type { McpServerInput, McpServerView } from './mcp'
+
 /**
  * The wire contract between the harness (main process) and any renderer.
  *
@@ -132,6 +134,11 @@ export type DesktopBridge = {
     id: string
     revision: number
   }): Promise<ValidateConnectionResult>
+  /** MCP servers saved for this app, added to the root agent on each run. */
+  listMcpServers(): Promise<import('./mcp').McpServerView[]>
+  addMcpServer(input: import('./mcp').McpServerInput): Promise<import('./mcp').McpServerView[]>
+  removeMcpServer(input: { name: string }): Promise<import('./mcp').McpServerView[]>
+
   /** Read-only view of the working folder, for the file panel. */
   listFiles(input: { cwd: string }): Promise<FileEntry[]>
   readFile(input: { cwd: string; path: string }): Promise<WorkspaceFile>

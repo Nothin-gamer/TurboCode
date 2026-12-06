@@ -1156,3 +1156,34 @@ kbd {
 .terminal-input::placeholder {
   color: var(--faint);
 }
+
+.error-detail {
+  margin-top: 4px;
+  font: 11.5px/1.5 var(--mono);
+  color: var(--faint);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* MCP servers in settings */
+
+.mcp {
+  padding: 0 18px 18px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.mcp h3 {
+  margin: 14px 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.mcp .settings-note {
+  margin: 0 0 8px;
+}
+
+.mcp .connection-form {
+  padding: 8px 0 0;
+  border-top: none;
+}

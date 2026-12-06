@@ -6,6 +6,7 @@ import { HarnessHost } from './harness/host'
 import type {
   AddConnectionInput,
   HarnessEvent,
+  McpServerInput,
   RunTurnInput,
   UpdateConnectionInput,
 } from './harness/protocol'
@@ -124,6 +125,22 @@ const registerHandlers = () => {
       id: requireString(raw?.id, 'A connection'),
       revision: Number(raw?.revision),
     }),
+  )
+
+  ipcMain.handle('mcp:list', () => host.listMcpServers())
+
+  ipcMain.handle('mcp:add', (_event, raw: McpServerInput) =>
+    host.addMcpServer({
+      name: requireString(raw?.name, 'A name'),
+      type: raw?.type === 'http' || raw?.type === 'sse' ? raw.type : 'stdio',
+      command: raw?.command,
+      args: Array.isArray(raw?.args) ? raw.args : undefined,
+      url: raw?.url,
+    }),
+  )
+
+  ipcMain.handle('mcp:remove', (_event, raw: { name: string }) =>
+    host.removeMcpServer(requireString(raw?.name, 'A server')),
   )
 
   ipcMain.handle(
