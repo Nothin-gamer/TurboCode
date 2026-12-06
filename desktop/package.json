@@ -13,7 +13,9 @@
     "start": "bun run build && electron .",
     "smoke": "bun run build && electron . --smoke-test",
     "test": "bun test harness",
-    "dist": "bun run build && electron-builder --win nsis portable"
+    "dist": "bun run build && electron-builder --win nsis portable",
+    "checksums": "bun scripts/checksums.ts",
+    "release": "bun run dist && bun run checksums"
   },
   "devDependencies": {
     "electron": "45.6.1",
@@ -31,7 +33,9 @@
     },
     "files": [
       "dist/**/*",
-      "package.json"
+      "package.json",
+      "RELEASE.md",
+      "PROVIDERS.md"
     ],
     "extraFiles": [
       {
