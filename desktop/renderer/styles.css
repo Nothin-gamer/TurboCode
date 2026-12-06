@@ -1085,3 +1085,74 @@ kbd {
   white-space: pre;
   tab-size: 2;
 }
+
+/* Terminal pane */
+
+.terminal {
+  display: flex;
+  flex-direction: column;
+  height: 220px;
+  min-height: 120px;
+  border-top: 1px solid var(--line-soft);
+  background: #0b0e13;
+}
+
+.terminal[hidden] {
+  display: none;
+}
+
+.terminal-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px 4px 14px;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.terminal-status {
+  flex: 1;
+  margin-left: 4px;
+  font-size: 11px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.terminal-output {
+  flex: 1;
+  margin: 0;
+  padding: 8px 14px;
+  overflow: auto;
+  font: 12px/1.5 var(--mono);
+  color: #c3ccdb;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.terminal-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 10px;
+}
+
+.terminal-prompt {
+  font: 12px var(--mono);
+  color: #59c07f;
+}
+
+.terminal-input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font: 12px var(--mono);
+  outline: none;
+}
+
+.terminal-input::placeholder {
+  color: var(--faint);
+}

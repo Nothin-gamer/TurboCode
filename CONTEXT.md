@@ -269,7 +269,10 @@ The largest item. Build in this order so the app is usable early:
 - [x] File tree + read-only file viewer: `harness/workspace.ts` lists the project (depth and
       entry capped, noise folders skipped) and reads one file at a time after resolving the path
       against the working folder, so `..` cannot escape it. The panel refreshes when a turn ends.
-- [ ] Terminal pane bound to the harness's command execution.
+- [x] Terminal pane: `harness/terminal.ts` runs one command at a time in the conversation's
+      folder (cmd.exe on Windows, /bin/sh elsewhere), streams stdout and stderr as events, caps
+      output at 300 KB and reports the exit code. The pane keeps a command history, stops a
+      running command on Ctrl C, and every child is killed when the app quits.
 - [x] Session history: list, resume, rename, delete.
 - [x] Settings screen for providers, with reachability check and model entry.
 - [x] Context window and output cap are editable per connection; reasoning effort is chosen in

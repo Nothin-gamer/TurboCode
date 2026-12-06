@@ -31,6 +31,7 @@ import type {
 } from './protocol'
 import { createVaultSecretStore } from './secure-store'
 import { ThreadStore } from './sessions'
+import { TerminalRunner } from './terminal'
 import { listWorkspaceFiles, readWorkspaceFile } from './workspace'
 
 /**
@@ -66,6 +67,7 @@ export class HarnessHost {
   private readonly agentDefinitions = loadAgentDefinitions()
   private readonly agentId = resolveAgentId()
   private readonly running = new Map<string, AbortController>()
+  private readonly terminal: TerminalRunner
 
   constructor(options: {
     dataDir: string
@@ -82,6 +84,20 @@ export class HarnessHost {
       secretStore: secrets,
     })
     this.threads = new ThreadStore(path.join(options.dataDir, 'sessions'))
+    this.terminal = new TerminalRunner((event) => this.emit(event))
+  }
+
+  /** Stop anything the app started before it closes. */
+  dispose(): void {
+    this.terminal.killAll()
+  }
+
+  runCommand(input: { id: string; cwd: string; command: string }): { started: boolean } {
+    return this.terminal.run(input)
+  }
+
+  killCommand(id: string): void {
+    this.terminal.kill(id)
   }
 
   /** True while a turn is in flight for this conversation. */

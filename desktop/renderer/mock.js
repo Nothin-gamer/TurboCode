@@ -95,6 +95,20 @@
 
     abort: async () => {},
 
+    runCommand: async ({ id, command }) => {
+      setTimeout(async () => {
+        const lines = ['preview output line 1', 'preview output line 2']
+        for (const line of lines) {
+          emit({ type: 'terminal-output', id, chunk: `${line}\n` })
+          await wait(120)
+        }
+        emit({ type: 'terminal-exit', id, exitCode: 0 })
+      }, 60)
+      return { started: true }
+    },
+
+    killCommand: async () => {},
+
     chooseDirectory: async () => 'C:/projects/preview-app',
 
     onEvent: (listener) => {

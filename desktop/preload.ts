@@ -30,6 +30,9 @@ const bridge: DesktopBridge = {
   runTurn: (input) => ipcRenderer.invoke('harness:run', input),
   abort: (threadId) => ipcRenderer.invoke('harness:abort', threadId),
 
+  runCommand: (input) => ipcRenderer.invoke('terminal:run', input),
+  killCommand: (id) => ipcRenderer.invoke('terminal:kill', id),
+
   chooseDirectory: () => ipcRenderer.invoke('app:choose-directory'),
 
   onEvent: (listener) => {

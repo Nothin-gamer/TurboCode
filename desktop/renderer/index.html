@@ -15,6 +15,7 @@
         </button>
         <div class="titlebar-spacer"></div>
         <span id="status" class="status">Ready</span>
+        <button id="toggle-terminal" class="icon-button" title="Terminal" aria-label="Terminal">&gt;_</button>
         <button id="toggle-files" class="icon-button" title="Project files" aria-label="Project files">▤</button>
         <button id="open-settings" class="icon-button" title="Providers and settings" aria-label="Settings">⚙</button>
       </header>
@@ -40,6 +41,20 @@
             <button id="send" type="submit" class="send">Send</button>
           </div>
         </form>
+
+        <section id="terminal" class="terminal" hidden>
+          <header class="terminal-head">
+            <span class="terminal-title">Terminal</span>
+            <span id="terminal-status" class="terminal-status"></span>
+            <button id="clear-terminal" class="icon-button" title="Clear" aria-label="Clear">⌫</button>
+            <button id="close-terminal" class="icon-button" title="Close" aria-label="Close">✕</button>
+          </header>
+          <pre id="terminal-output" class="terminal-output"></pre>
+          <form id="terminal-form" class="terminal-form">
+            <span class="terminal-prompt">$</span>
+            <input id="terminal-input" class="terminal-input" spellcheck="false" autocomplete="off" placeholder="Run a command here…" />
+          </form>
+        </section>
       </main>
       <aside id="explorer" class="explorer" hidden>
         <header class="explorer-head">
