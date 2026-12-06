@@ -1,0 +1,117 @@
+'use strict'
+
+/**
+ * A stand-in for the IPC bridge, used only when this page is opened outside
+ * Electron. Inside the app `window.turbocode` always exists, so this file does
+ * nothing. It exists so the interface can be reviewed in a browser without a
+ * provider key or a folder on disk.
+ */
+;(() => {
+  if (window.turbocode || location.protocol === 'file:') return
+
+  const listeners = new Set()
+  const emit = (event) => listeners.forEach((listener) => listener(event))
+  const connections = []
+  const threads = []
+  let sequence = 0
+
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+  const reply = [
+    'Here is the plan.\n\n',
+    '1. Read `src/server.ts` to find the handler.\n',
+    '2. Add the missing guard.\n\n',
+    '```ts\nif (!session) return new Response("Unauthorized", { status: 401 })\n```\n\n',
+    'Then the failing test should pass.\n',
+  ]
+
+  window.turbocodeMock = {
+    platform: 'browser',
+
+    listConnections: async () => connections.map(({ apiKey, ...rest }) => rest),
+
+    addConnection: async (input) => {
+      const connection = {
+        ...input,
+        id: `local-${++sequence}`,
+        revision: 1,
+        updatedAt: new Date().toISOString(),
+      }
+      connections.push(connection)
+      return connection
+    },
+
+    removeConnection: async ({ id }) => {
+      const index = connections.findIndex((entry) => entry.id === id)
+      if (index >= 0) connections.splice(index, 1)
+    },
+
+    validateConnection: async () => ({ ok: true, message: 'Reachable (preview)' }),
+
+    listThreads: async () => threads,
+
+    loadThread: async () => null,
+
+    renameThread: async ({ threadId, title }) => {
+      const thread = threads.find((entry) => entry.id === threadId)
+      if (thread) thread.title = title
+    },
+
+    removeThread: async ({ threadId }) => {
+      const index = threads.findIndex((entry) => entry.id === threadId)
+      if (index >= 0) threads.splice(index, 1)
+    },
+
+    abort: async () => {},
+
+    chooseDirectory: async () => 'C:/projects/preview-app',
+
+    onEvent: (listener) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+
+    runTurn: async ({ threadId, prompt }) => {
+      const id = threadId ?? `thread-${++sequence}`
+      if (!threads.some((entry) => entry.id === id)) {
+        threads.unshift({
+          id,
+          title: prompt.slice(0, 48),
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          messageCount: 1,
+        })
+      }
+
+      setTimeout(async () => {
+        emit({ type: 'turn-start', threadId: id, agentId: 'base3' })
+        for (const piece of reply) {
+          emit({ type: 'text-delta', text: piece })
+          await wait(90)
+        }
+        emit({
+          type: 'event',
+          event: {
+            type: 'tool_call',
+            toolCallId: 'call-1',
+            toolName: 'read_files',
+            input: { paths: ['src/server.ts'] },
+          },
+        })
+        await wait(220)
+        emit({
+          type: 'event',
+          event: {
+            type: 'tool_result',
+            toolCallId: 'call-1',
+            output: [{ type: 'json', value: { files: 1, lines: 84 } }],
+          },
+        })
+        emit({ type: 'usage', usage: { totalTokens: 4831 } })
+        emit({ type: 'turn-end', threadId: id, output: { type: 'lastMessage', value: '' } })
+      }, 40)
+
+      return { threadId: id, output: { type: 'lastMessage', value: '' } }
+    },
+  }
+})()

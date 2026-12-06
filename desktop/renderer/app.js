@@ -1,7 +1,13 @@
 'use strict'
 
-const api = window.turbocode
+const api = window.turbocode ?? window.turbocodeMock
+
+if (!api) {
+  document.body.textContent = 'The app bridge did not load. Restart TurboCode.'
+  throw new Error('The preload bridge is unavailable.')
+}
 const el = (id) => document.getElementById(id)
+const transcript = () => el('transcript')
 
 const state = {
   connections: [],
@@ -9,129 +15,221 @@ const state = {
   threadId: null,
   cwd: localStorage.getItem('turbocode.cwd') || '',
   running: false,
-  agentBlock: null,
-  agentText: '',
-  subagentBlocks: new Map(),
-  tools: new Map(),
-  sawDelta: false,
+  live: null,
+  frame: 0,
 }
 
 /* ---------------------------------------------------------------- helpers */
-
-const scrollToEnd = () => {
-  const transcript = el('transcript')
-  transcript.scrollTop = transcript.scrollHeight
-}
 
 const setStatus = (text) => {
   el('status').textContent = text
 }
 
+const scrollToEnd = (force) => {
+  const node = transcript()
+  const near = node.scrollHeight - node.scrollTop - node.clientHeight < 160
+  if (force || near) node.scrollTop = node.scrollHeight
+}
+
 const setRunning = (running) => {
   state.running = running
   el('send').disabled = running
-  el('prompt').disabled = running
   el('stop').hidden = !running
 }
 
-const clearTranscript = () => {
-  el('transcript').innerHTML = ''
-  state.agentBlock = null
-  state.agentText = ''
-  state.subagentBlocks.clear()
-  state.tools.clear()
-  state.sawDelta = false
+const autosize = () => {
+  const box = el('prompt')
+  box.style.height = 'auto'
+  box.style.height = `${Math.min(box.scrollHeight, 220)}px`
 }
 
-const appendAgentText = (text) => {
-  if (!state.agentBlock) {
-    state.agentBlock = document.createElement('div')
-    state.agentBlock.className = 'agent-text'
-    const turn = document.createElement('div')
-    turn.className = 'turn assistant'
-    turn.appendChild(state.agentBlock)
-    el('transcript').appendChild(turn)
-  }
-  state.agentText += text
-  state.agentBlock.textContent = state.agentText
-  scrollToEnd()
-}
+const focusPrompt = () => el('prompt').focus()
 
-const appendSubagentText = (agentId, agentType, text) => {
-  let block = state.subagentBlocks.get(agentId)
-  if (!block) {
-    block = document.createElement('pre')
-    block.className = 'tool-body'
-    block.dataset.agent = agentType
-    const turn = document.createElement('div')
-    turn.className = 'turn'
-    turn.appendChild(block)
-    el('transcript').appendChild(turn)
-    state.subagentBlocks.set(agentId, block)
-  }
-  block.textContent += text
-  scrollToEnd()
-}
-
-const addToolCard = (toolName, input) => {
-  const card = document.createElement('div')
-  card.className = 'tool'
-
-  const head = document.createElement('div')
-  head.className = 'tool-head'
-  head.textContent = toolName
-
-  const body = document.createElement('pre')
-  body.className = 'tool-body'
-  body.textContent = JSON.stringify(input ?? {}, null, 2)
-
-  card.appendChild(head)
-  card.appendChild(body)
-
-  const turn = document.createElement('div')
-  turn.className = 'turn'
-  turn.appendChild(card)
-  el('transcript').appendChild(turn)
-  scrollToEnd()
-  return card
-}
-
-const addErrorLine = (message) => {
+const notice = (text) => {
+  const node = document.createElement('div')
+  node.className = 'turn'
   const line = document.createElement('div')
   line.className = 'error-line'
-  line.textContent = message
-  const turn = document.createElement('div')
-  turn.className = 'turn'
-  turn.appendChild(line)
-  el('transcript').appendChild(turn)
-  scrollToEnd()
+  line.textContent = text
+  node.append(line)
+  transcript().append(node)
+  scrollToEnd(true)
 }
 
-const addUserBubble = (text) => {
+const addUserMessage = (text) => {
   const turn = document.createElement('div')
   turn.className = 'turn user'
   const bubble = document.createElement('div')
   bubble.className = 'bubble'
   bubble.textContent = text
-  turn.appendChild(bubble)
-  el('transcript').appendChild(turn)
+  turn.append(bubble)
+  transcript().append(turn)
+  scrollToEnd(true)
+}
+
+/* ------------------------------------------------------------- turn frame */
+
+const ensureLive = () => {
+  if (state.live) return state.live
+  const turn = document.createElement('div')
+  turn.className = 'turn'
+  const body = document.createElement('div')
+  body.className = 'turn-body'
+  turn.append(body)
+  transcript().append(turn)
+  state.live = { body, text: '', textNode: null, cursor: null, tools: new Map() }
+  return state.live
+}
+
+const paintText = (live) => {
+  if (!live.textNode) return
+  live.textNode.textContent = ''
+  live.textNode.append(window.renderMarkdown(live.text))
+  if (live.cursor) live.textNode.append(live.cursor)
   scrollToEnd()
 }
 
-/* -------------------------------------------------------------- rendering */
+const schedulePaint = () => {
+  if (state.frame) return
+  state.frame = requestAnimationFrame(() => {
+    state.frame = 0
+    if (state.live) paintText(state.live)
+  })
+}
 
-const renderFolder = () => {
-  el('folder-label').textContent = state.cwd || 'No folder chosen'
+const appendText = (text) => {
+  const live = ensureLive()
+  if (!live.textNode) {
+    const node = document.createElement('div')
+    node.className = 'agent-text'
+    live.textNode = node
+    live.cursor = document.createElement('span')
+    live.cursor.className = 'cursor'
+    live.body.append(node)
+    live.text = ''
+  }
+  live.text += text
+  schedulePaint()
+}
+
+const endTextBlock = () => {
+  if (!state.live) return
+  state.live.textNode = null
+  state.live.cursor = null
+  state.live.text = ''
+}
+
+const iconFor = (name) => {
+  if (/^(write|edit|create|delete|move|copy)/.test(name)) return '◧'
+  if (/^(read|list|glob|grep|code_search)/.test(name)) return '☰'
+  if (/^(bash|run|exec)/.test(name)) return '▶'
+  return '⌘'
+}
+
+const targetFor = (input) => {
+  if (!input || typeof input !== 'object') return ''
+  return (
+    input.path ||
+    input.file ||
+    input.command ||
+    input.query ||
+    input.pattern ||
+    input.url ||
+    ''
+  )
+}
+
+const addToolCard = (toolName, input) => {
+  const live = ensureLive()
+  endTextBlock()
+
+  const card = document.createElement('div')
+  card.className = 'tool'
+
+  const head = document.createElement('div')
+  head.className = 'tool-head'
+
+  const icon = document.createElement('span')
+  icon.className = 'tool-icon'
+  icon.textContent = iconFor(toolName)
+
+  const name = document.createElement('span')
+  name.className = 'tool-name'
+  name.textContent = toolName
+
+  const target = document.createElement('span')
+  target.className = 'tool-target'
+  target.textContent = targetFor(input)
+
+  const dot = document.createElement('span')
+  dot.className = 'tool-state'
+
+  const chevron = document.createElement('span')
+  chevron.className = 'tool-chevron'
+  chevron.textContent = '▶'
+
+  head.append(icon, name, target, dot, chevron)
+  head.onclick = () => card.classList.toggle('open')
+
+  const body = document.createElement('pre')
+  body.className = 'tool-body'
+  body.textContent = JSON.stringify(input ?? {}, null, 2)
+
+  card.append(head, body)
+  live.body.append(card)
+  scrollToEnd()
+  return card
+}
+
+const addReasoning = () => {
+  const live = ensureLive()
+  endTextBlock()
+  const details = document.createElement('details')
+  details.className = 'reasoning'
+  const summary = document.createElement('summary')
+  summary.textContent = 'Thinking'
+  const body = document.createElement('div')
+  body.className = 'reasoning-body'
+  details.append(summary, body)
+  live.body.append(details)
+  return body
+}
+
+/* ------------------------------------------------------------ connections */
+
+const selectConnection = () => {
+  const select = el('connection-select')
+  const previous = select.value
+  select.innerHTML = ''
+  for (const connection of state.connections) {
+    const option = document.createElement('option')
+    option.value = connection.id
+    option.textContent = connection.model || connection.name
+    select.append(option)
+  }
+  if (!state.connections.length) {
+    const placeholder = document.createElement('option')
+    placeholder.textContent = 'Add a provider…'
+    placeholder.value = ''
+    select.append(placeholder)
+  }
+  if (previous && state.connections.some((entry) => entry.id === previous)) {
+    select.value = previous
+  }
+  select.disabled = state.connections.length === 0
 }
 
 const renderConnections = () => {
   const list = el('connection-list')
   list.innerHTML = ''
-  if (state.connections.length === 0) {
+
+  if (!state.connections.length) {
     const empty = document.createElement('li')
-    empty.textContent = 'No connections yet. Add one below.'
-    list.appendChild(empty)
+    empty.className = 'notice'
+    empty.textContent = 'No providers yet — add one below.'
+    list.append(empty)
   }
+
   for (const connection of state.connections) {
     const item = document.createElement('li')
 
@@ -141,8 +239,7 @@ const renderConnections = () => {
     name.textContent = connection.name
     const detail = document.createElement('small')
     detail.textContent = `${connection.provider} · ${connection.model}`
-    meta.appendChild(name)
-    meta.appendChild(detail)
+    meta.append(name, detail)
 
     const test = document.createElement('button')
     test.className = 'ghost'
@@ -156,12 +253,15 @@ const renderConnections = () => {
           revision: connection.revision,
         })
         test.textContent = result.ok ? 'Reachable' : 'Failed'
-        detail.textContent = result.message ?? detail.textContent
+        if (result.message) detail.textContent = result.message
       } catch (error) {
         test.textContent = 'Failed'
         detail.textContent = String(error?.message ?? error)
       } finally {
-        test.disabled = false
+        setTimeout(() => {
+          test.disabled = false
+          test.textContent = 'Test'
+        }, 2200)
       }
     }
 
@@ -169,47 +269,344 @@ const renderConnections = () => {
     remove.className = 'ghost'
     remove.textContent = 'Remove'
     remove.onclick = async () => {
-      await api.removeConnection({
-        id: connection.id,
-        revision: connection.revision,
-      })
+      await api.removeConnection({ id: connection.id, revision: connection.revision })
       await refreshConnections()
     }
 
-    item.appendChild(meta)
-    item.appendChild(test)
-    item.appendChild(remove)
-    list.appendChild(item)
+    item.append(meta, test, remove)
+    list.append(item)
   }
 
-  const select = el('connection-select')
-  const previous = select.value
-  select.innerHTML = ''
-  for (const connection of state.connections) {
-    const option = document.createElement('option')
-    option.value = connection.id
-    option.textContent = `${connection.name} — ${connection.model}`
-    select.appendChild(option)
-  }
-  if (previous && state.connections.some((c) => c.id === previous)) {
-    select.value = previous
-  }
-  select.disabled = state.connections.length === 0
+  selectConnection()
 }
+
+/* ---------------------------------------------------------------- threads */
 
 const renderThreads = () => {
   const list = el('thread-list')
   list.innerHTML = ''
+
   for (const thread of state.threads) {
     const item = document.createElement('li')
-    item.textContent = thread.title
     if (thread.id === state.threadId) item.classList.add('active')
-    item.onclick = () => openThread(thread.id)
-    list.appendChild(item)
+
+    const title = document.createElement('span')
+    title.className = 'thread-title'
+    title.textContent = thread.title
+    title.onclick = () => openThread(thread.id)
+
+    const actions = document.createElement('div')
+    actions.className = 'thread-actions'
+
+    const rename = document.createElement('button')
+    rename.textContent = '✎'
+    rename.title = 'Rename'
+    rename.onclick = async (event) => {
+      event.stopPropagation()
+      const next = window.prompt('Rename conversation', thread.title)
+      if (!next || next === thread.title) return
+      await api.renameThread({ threadId: thread.id, title: next })
+      await refreshThreads()
+    }
+
+    const remove = document.createElement('button')
+    remove.textContent = '✕'
+    remove.title = 'Delete'
+    remove.onclick = async (event) => {
+      event.stopPropagation()
+      if (!window.confirm(`Delete "${thread.title}"?`)) return
+      await api.removeThread({ threadId: thread.id })
+      if (state.threadId === thread.id) startThread()
+      await refreshThreads()
+    }
+
+    actions.append(rename, remove)
+    item.append(title, actions)
+    list.append(item)
   }
 }
 
-/* ------------------------------------------------------------------ data */
+/* ---------------------------------------------------------------- history */
+
+const partsText = (content) => {
+  if (typeof content === 'string') return content
+  if (!Array.isArray(content)) return ''
+  return content
+    .filter((part) => part && part.type === 'text' && typeof part.text === 'string')
+    .map((part) => part.text)
+    .join('\n')
+}
+
+const finishTurn = () => {
+  if (state.live) endTextBlock()
+  state.live = null
+  state.reasoningBody = null
+}
+
+const renderSaved = (runState) => {
+  const messages = runState?.sessionState?.mainAgentState?.messageHistory ?? []
+  let drawn = 0
+
+  for (const message of messages) {
+    if (message.role === 'user') {
+      const text = partsText(message.content)
+      if (text.trim()) {
+        addUserMessage(text)
+        drawn += 1
+      }
+      continue
+    }
+
+    if (message.role !== 'assistant') continue
+
+    const text = partsText(message.content)
+    if (text.trim()) {
+      ensureLive()
+      appendText(text)
+      if (state.live) paintText(state.live)
+      finishTurn()
+      drawn += 1
+    }
+
+    if (!Array.isArray(message.content)) continue
+    for (const part of message.content) {
+      if (part?.type !== 'tool-call') continue
+      let input = part.input ?? part.args ?? {}
+      if (typeof input === 'string') {
+        try {
+          input = JSON.parse(input)
+        } catch {
+          input = { input }
+        }
+      }
+      const card = addToolCard(part.toolName ?? part.name ?? 'tool', input)
+      card.classList.add('ok')
+      finishTurn()
+      drawn += 1
+    }
+  }
+
+  if (drawn === 0) {
+    const output = runState?.output
+    if (output?.type === 'lastMessage' || output?.type === 'text') {
+      const value = output.value ?? output.message ?? ''
+      if (value) {
+        ensureLive()
+        appendText(String(value))
+        if (state.live) paintText(state.live)
+        finishTurn()
+      }
+    } else if (output?.type === 'error') {
+      notice(output.message ?? 'The last turn ended with an error.')
+    }
+  }
+}
+
+/* ------------------------------------------------------------ empty state */
+
+const startThread = () => {
+  state.threadId = null
+  state.live = null
+  transcript().innerHTML = ''
+  renderThreads()
+
+  const empty = document.createElement('div')
+  empty.className = 'empty'
+
+  const title = document.createElement('h1')
+  title.textContent = 'What should we build?'
+
+  const hint = document.createElement('p')
+  hint.textContent = state.cwd
+    ? 'Describe a change, paste an error, or ask how something works.'
+    : 'Choose a folder first, then describe a change, paste an error, or ask how something works.'
+
+  const grid = document.createElement('div')
+  grid.className = 'suggestions'
+  const prompts = [
+    'Explain this codebase and where to start.',
+    'Find and fix the failing tests.',
+    'Add a feature, with tests and a commit.',
+    'Review my last change for bugs.',
+  ]
+  for (const text of prompts) {
+    const button = document.createElement('button')
+    button.className = 'suggestion'
+    button.textContent = text
+    button.onclick = () => {
+      el('prompt').value = text
+      autosize()
+      focusPrompt()
+    }
+    grid.append(button)
+  }
+
+  empty.append(title, hint, grid)
+  transcript().append(empty)
+  setStatus('Ready')
+}
+
+const openThread = async (threadId) => {
+  const saved = await api.loadThread({ threadId })
+  state.threadId = threadId
+  state.live = null
+  transcript().innerHTML = ''
+  renderSaved(saved)
+  renderThreads()
+  if (!transcript().childElementCount) startThread()
+  setStatus('Ready')
+}
+
+/* ------------------------------------------------------------------ send */
+
+const openSettings = () => el('settings').showModal()
+
+const sendPrompt = async (event) => {
+  event.preventDefault()
+  if (state.running) return
+
+  const prompt = el('prompt').value.trim()
+  if (!prompt) return
+
+  if (!state.cwd) {
+    notice('Choose a folder to work in first.')
+    return
+  }
+
+  const connectionId = el('connection-select').value
+  if (!connectionId) {
+    openSettings()
+    notice('Add a provider connection first.')
+    return
+  }
+
+  if (transcript().querySelector('.empty')) transcript().innerHTML = ''
+  addUserMessage(prompt)
+  el('prompt').value = ''
+  autosize()
+
+  state.live = null
+  state.reasoningBody = null
+  state.sawDelta = false
+  setRunning(true)
+  setStatus('Starting…')
+
+  try {
+    const result = await api.runTurn({
+      threadId: state.threadId ?? undefined,
+      prompt,
+      connectionId,
+      cwd: state.cwd,
+    })
+    state.threadId = result.threadId
+    finishTurn()
+    setRunning(false)
+    setStatus('Ready')
+    await refreshThreads()
+  } catch (error) {
+    notice(String(error?.message ?? error))
+    setRunning(false)
+    setStatus('Ready')
+  }
+}
+
+/* ---------------------------------------------------------------- events */
+
+const handleHarnessEvent = (event) => {
+  switch (event.type) {
+    case 'tool_call': {
+      const card = addToolCard(event.toolName, event.input)
+      if (state.live) state.live.tools.set(event.toolCallId, card)
+      break
+    }
+    case 'tool_result': {
+      const card = state.live?.tools.get(event.toolCallId)
+      if (!card) break
+      card.classList.add('ok')
+      const text = (event.output ?? [])
+        .map((part) =>
+          part.type === 'json' ? JSON.stringify(part.value, null, 2) : String(part.value ?? ''),
+        )
+        .join('\n')
+      if (text) card.querySelector('.tool-body').textContent = text.slice(0, 6000)
+      break
+    }
+    case 'text':
+      if (!state.sawDelta && event.text) {
+        appendText(event.text)
+        if (state.live) paintText(state.live)
+      }
+      break
+    case 'error':
+      if (!event.source) notice(event.message)
+      break
+    case 'subagent_start':
+      setStatus(event.displayName ? `${event.displayName}…` : 'Working…')
+      break
+    default:
+      break
+  }
+}
+
+api.onEvent((event) => {
+  switch (event.type) {
+    case 'turn-start':
+      state.threadId = event.threadId
+      setStatus('Working…')
+      break
+    case 'text-delta':
+      state.sawDelta = true
+      appendText(event.text)
+      break
+    case 'subagent-text-delta': {
+      const live = ensureLive()
+      endTextBlock()
+      const block = document.createElement('pre')
+      block.className = 'md-code'
+      block.textContent = `${event.agentType}: ${event.text}`
+      live.body.append(block)
+      scrollToEnd()
+      setStatus(`${event.agentType}…`)
+      break
+    }
+    case 'reasoning-delta': {
+      if (!state.reasoningBody) state.reasoningBody = addReasoning()
+      state.reasoningBody.textContent += event.text
+      break
+    }
+    case 'usage':
+      if (event.usage && typeof event.usage === 'object') {
+        const total = event.usage.totalTokens ?? event.usage.tokens
+        if (typeof total === 'number') el('usage').textContent = `${total.toLocaleString()} tokens`
+      }
+      break
+    case 'compaction-start':
+      notice('Compacting the conversation to stay inside the context window…')
+      setStatus('Compacting…')
+      break
+    case 'compaction-end':
+      setStatus('Working…')
+      break
+    case 'turn-error':
+      notice(event.message)
+      finishTurn()
+      setRunning(false)
+      setStatus('Stopped')
+      break
+    case 'turn-end':
+      finishTurn()
+      setRunning(false)
+      setStatus('Ready')
+      break
+    case 'event':
+      handleHarnessEvent(event.event)
+      break
+    default:
+      break
+  }
+})
+
+/* ------------------------------------------------------------------ wire */
 
 const refreshConnections = async () => {
   state.connections = await api.listConnections()
@@ -221,191 +618,57 @@ const refreshThreads = async () => {
   renderThreads()
 }
 
-const openThread = async (threadId) => {
-  const saved = await api.loadThread({ threadId })
-  state.threadId = threadId
-  clearTranscript()
-  const thread = state.threads.find((entry) => entry.id === threadId)
-  el('active-title').textContent = thread?.title ?? 'Conversation'
-
-  if (saved?.output?.type === 'text' && saved.output.value) {
-    appendAgentText(saved.output.value)
-  } else if (saved?.output?.type === 'error') {
-    addErrorLine(saved.output.message)
-  }
-
-  renderThreads()
+const renderProject = () => {
+  const name = state.cwd ? state.cwd.split(/[\/]/).filter(Boolean).pop() : ''
+  el('project-name').textContent = name || 'Choose a folder'
+  el('project-chip').title = state.cwd || 'Choose the folder to work in'
 }
-
-/* --------------------------------------------------------------- actions */
-
-const startThread = () => {
-  state.threadId = null
-  el('active-title').textContent = 'New conversation'
-  clearTranscript()
-  const empty = document.createElement('div')
-  empty.className = 'empty'
-  empty.innerHTML =
-    '<h1>TurboCode</h1><p>Choose a folder, pick a provider, then ask for a change.</p>'
-  el('transcript').appendChild(empty)
-  renderThreads()
-}
-
-const sendPrompt = async (event) => {
-  event.preventDefault()
-  if (state.running) return
-
-  const prompt = el('prompt').value.trim()
-  if (!prompt) return
-
-  if (!state.cwd) {
-    addErrorLine('Choose a folder to work in first.')
-    return
-  }
-  const connectionId = el('connection-select').value
-  if (!connectionId) {
-    addErrorLine('Add a provider connection first.')
-    el('settings').hidden = false
-    return
-  }
-
-  const transcript = el('transcript')
-  if (transcript.querySelector('.empty')) transcript.innerHTML = ''
-
-  addUserBubble(prompt)
-  el('prompt').value = ''
-  state.agentBlock = null
-  state.agentText = ''
-  state.subagentBlocks.clear()
-  state.sawDelta = false
-  setRunning(true)
-  setStatus('Working…')
-
-  try {
-    const result = await api.runTurn({
-      threadId: state.threadId ?? undefined,
-      prompt,
-      connectionId,
-      cwd: state.cwd,
-    })
-    state.threadId = result.threadId
-    await refreshThreads()
-    const thread = state.threads.find((entry) => entry.id === result.threadId)
-    if (thread) el('active-title').textContent = thread.title
-  } catch (error) {
-    addErrorLine(String(error?.message ?? error))
-    setRunning(false)
-    setStatus('Ready')
-  }
-}
-
-api.onEvent((event) => {
-  switch (event.type) {
-    case 'turn-start':
-      state.threadId = event.threadId
-      break
-    case 'text-delta':
-      state.sawDelta = true
-      appendAgentText(event.text)
-      break
-    case 'subagent-text-delta':
-      appendSubagentText(event.agentId, event.agentType, event.text)
-      break
-    case 'reasoning-delta':
-      break
-    case 'tool-input-delta':
-      break
-    case 'usage':
-      setStatus('Working…')
-      break
-    case 'compaction-start':
-      addErrorLine('Compacting the conversation to stay inside the context window…')
-      break
-    case 'compaction-end':
-      break
-    case 'turn-error':
-      addErrorLine(event.message)
-      setRunning(false)
-      setStatus('Stopped')
-      break
-    case 'turn-end':
-      setRunning(false)
-      setStatus('Ready')
-      break
-    case 'event':
-      handleHarnessEvent(event.event)
-      break
-  }
-})
-
-const handleHarnessEvent = (event) => {
-  switch (event.type) {
-    case 'tool_call': {
-      const card = addToolCard(event.toolName, event.input)
-      state.tools.set(event.toolCallId, card)
-      break
-    }
-    case 'tool_result': {
-      const card = state.tools.get(event.toolCallId)
-      if (card) {
-        card.classList.add('ok')
-        const body = card.querySelector('.tool-body')
-        const text = (event.output ?? [])
-          .map((part) =>
-            part.type === 'json'
-              ? JSON.stringify(part.value, null, 2)
-              : String(part.value ?? ''),
-          )
-          .join('\n')
-        if (text) body.textContent = text.slice(0, 4000)
-      }
-      break
-    }
-    case 'text':
-      if (!state.sawDelta && event.text) appendAgentText(event.text)
-      break
-    case 'error':
-      if (!event.source) addErrorLine(event.message)
-      break
-    case 'finish':
-      setStatus('Ready')
-      break
-    case 'subagent_start':
-      setStatus(`${event.displayName}…`)
-      break
-    default:
-      break
-  }
-}
-
-/* ------------------------------------------------------------------- wire */
 
 el('composer').addEventListener('submit', sendPrompt)
 
+el('prompt').addEventListener('input', autosize)
+
+el('prompt').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && !event.shiftKey) {
+    event.preventDefault()
+    el('composer').requestSubmit()
+  }
+})
+
 el('new-thread').onclick = () => {
   startThread()
-  el('prompt').focus()
+  focusPrompt()
 }
 
 el('stop').onclick = async () => {
   if (state.threadId) await api.abort(state.threadId)
 }
 
-el('open-settings').onclick = () => {
-  el('settings').hidden = false
-}
+el('open-settings').onclick = openSettings
 
-el('close-settings').onclick = () => {
-  el('settings').hidden = true
-}
+el('close-settings').onclick = () => el('settings').close()
 
-el('choose-folder').onclick = async () => {
+el('settings').addEventListener('click', (event) => {
+  if (event.target === el('settings')) el('settings').close()
+})
+
+el('project-chip').onclick = async () => {
   const selected = await api.chooseDirectory()
   if (!selected) return
   state.cwd = selected
   localStorage.setItem('turbocode.cwd', selected)
-  renderFolder()
+  renderProject()
+  if (transcript().querySelector('.empty')) startThread()
 }
+
+document.addEventListener('keydown', (event) => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'n') {
+    event.preventDefault()
+    startThread()
+    focusPrompt()
+  }
+  if (event.key === 'Escape' && state.running) el('stop').click()
+})
 
 el('connection-form').addEventListener('submit', async (event) => {
   event.preventDefault()
@@ -430,8 +693,10 @@ el('connection-form').addEventListener('submit', async (event) => {
       apiKey: el('field-key').value,
     })
     el('field-key').value = ''
+    el('field-name').value = ''
+    el('field-model').value = ''
     await refreshConnections()
-    el('settings').hidden = true
+    el('settings').close()
   } catch (error) {
     errorLine.textContent = String(error?.message ?? error)
     errorLine.hidden = false
@@ -445,13 +710,12 @@ el('field-provider').addEventListener('change', () => {
 })
 
 const boot = async () => {
-  renderFolder()
+  renderProject()
   await refreshConnections()
   await refreshThreads()
-
-  if (state.connections.length === 0) el('settings').hidden = false
+  startThread()
   setRunning(false)
-  setStatus('Ready')
+  if (!state.connections.length) openSettings()
 }
 
 void boot()
