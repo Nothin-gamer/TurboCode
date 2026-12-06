@@ -295,11 +295,16 @@ the terminal.
 
 ### M5 — Hardening
 - [ ] Provider compatibility matrix: OpenAI, Anthropic, OpenRouter, Ollama, LM Studio.
-- [ ] Error surfaces: bad key, wrong model id, endpoint unreachable, context overflow,
-      rate limit, abort mid-stream.
+- [x] Error surfaces: `harness/errors.ts` maps a rejected key, a forbidden model, an unknown
+      model id, rate limiting, context overflow, an unreachable endpoint, DNS failure and abort
+      onto a summary plus the provider's own words. Unmatched failures pass through unchanged.
+      Abort mid-stream is covered by the stop path, not by a message.
 - [ ] Compaction behaviour on a long session (the harness already implements it; verify it
       fires).
-- [ ] MCP server add/remove end-to-end.
+- [x] MCP add/remove: servers saved in `mcp.json` beside this app's data, validated with the
+      runtime's own schema, and merged into the root agent's `mcpServers` on every run — so a
+      saved server's tools are available in the next turn and a bad one fails that turn loudly
+      instead of silently. Untested against a real MCP server.
 - [ ] Crash recovery: mid-run restart leaves a resumable session.
 
 ### M6 — Cleanup (optional, only if requested)

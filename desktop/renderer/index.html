@@ -103,6 +103,26 @@
           <button id="connection-submit" type="submit" class="send">Add provider</button>
         </div>
       </form>
+
+      <section class="mcp">
+        <h3>MCP servers</h3>
+        <p class="settings-note">Each server here joins every run and adds its tools to the agent. Two columns: the command and its arguments.</p>
+        <ul id="mcp-list" class="connection-list"></ul>
+        <form id="mcp-form" class="connection-form">
+          <label>Name<input id="mcp-name" placeholder="notes" /></label>
+          <label>Type
+            <select id="mcp-type">
+              <option value="stdio">Local command</option>
+              <option value="http">HTTP</option>
+              <option value="sse">SSE</option>
+            </select>
+          </label>
+          <label id="mcp-command-field">Command<input id="mcp-command" placeholder="npx.cmd -y some-mcp-server" /></label>
+          <label id="mcp-url-field" hidden>URL<input id="mcp-url" placeholder="https://example.com/mcp" /></label>
+          <div id="mcp-error" class="form-error" hidden></div>
+          <button type="submit" class="send">Add server</button>
+        </form>
+      </section>
     </dialog>
 
     <script src="./mock.js"></script>

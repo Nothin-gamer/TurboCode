@@ -13,6 +13,7 @@
   const emit = (event) => listeners.forEach((listener) => listener(event))
   const connections = []
   const threads = []
+  const mcpServers = []
   let sequence = 0
 
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -64,6 +65,25 @@
       message: 'Reachable (preview) · the model id is not listed by this endpoint',
       availableModels: ['qwen2.5-coder:32b', 'llama3.1:8b'],
     }),
+
+    listMcpServers: async () => mcpServers,
+
+    addMcpServer: async (input) => {
+      mcpServers.push({
+        name: input.name,
+        type: input.type,
+        command: input.command,
+        args: input.args ?? [],
+        url: input.url,
+      })
+      return [...mcpServers]
+    },
+
+    removeMcpServer: async ({ name }) => {
+      const index = mcpServers.findIndex((entry) => entry.name === name)
+      if (index >= 0) mcpServers.splice(index, 1)
+      return [...mcpServers]
+    },
 
     listFiles: async () => [
       { path: 'src', type: 'dir', depth: 0 },
