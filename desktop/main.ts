@@ -7,6 +7,7 @@ import type {
   AddConnectionInput,
   HarnessEvent,
   RunTurnInput,
+  UpdateConnectionInput,
 } from './harness/protocol'
 
 /**
@@ -106,6 +107,18 @@ const registerHandlers = () => {
     }),
   )
 
+  ipcMain.handle('connections:update', (_event, raw: UpdateConnectionInput) =>
+    host.updateConnection({
+      id: requireString(raw?.id, 'A connection'),
+      revision: Number(raw?.revision),
+      patch: raw?.patch ?? {},
+    }),
+  )
+
+  ipcMain.handle('connections:efforts', (_event, raw: { provider: string }) =>
+    host.reasoningEfforts({ provider: String(raw?.provider ?? '') }),
+  )
+
   ipcMain.handle('connections:validate', (_event, raw: { id: string; revision: number }) =>
     host.validateConnection({
       id: requireString(raw?.id, 'A connection'),
@@ -134,6 +147,8 @@ const registerHandlers = () => {
       prompt: requireString(input.prompt, 'A prompt'),
       connectionId: requireString(input.connectionId, 'A provider connection'),
       cwd: requireString(input.cwd, 'A working folder'),
+      reasoningEffort:
+        typeof input.reasoningEffort === 'string' ? input.reasoningEffort : undefined,
       allowConnectionChange: input.allowConnectionChange,
     })
   })

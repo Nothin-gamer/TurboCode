@@ -33,6 +33,7 @@
           <textarea id="prompt" rows="1" placeholder="Ask for a change, a fix, or an explanation…" spellcheck="false"></textarea>
           <div class="composer-bar">
             <select id="connection-select" class="model-select" title="Provider connection"></select>
+            <select id="effort-select" class="effort-select" title="Reasoning effort"></select>
             <div class="composer-hint"><kbd>Enter</kbd> to send · <kbd>Shift Enter</kbd> for a new line</div>
             <button id="stop" type="button" class="stop" hidden>Stop</button>
             <button id="send" type="submit" class="send">Send</button>
@@ -59,8 +60,15 @@
         <label>Model<input id="field-model" placeholder="qwen2.5-coder:32b" /></label>
         <label id="base-url-field">Base URL<input id="field-base-url" placeholder="http://127.0.0.1:11434/v1" /></label>
         <label>API key<input id="field-key" type="password" placeholder="sk-…" /></label>
+        <div class="form-row">
+          <label>Context window<input id="field-context" type="number" min="1" placeholder="provider default" /></label>
+          <label>Max output<input id="field-max-output" type="number" min="1" placeholder="provider default" /></label>
+        </div>
         <div id="connection-error" class="form-error" hidden></div>
-        <button type="submit" class="send">Add provider</button>
+        <div class="form-actions">
+          <button id="cancel-edit" type="button" class="ghost" hidden>Cancel</button>
+          <button id="connection-submit" type="submit" class="send">Add provider</button>
+        </div>
       </form>
     </dialog>
 

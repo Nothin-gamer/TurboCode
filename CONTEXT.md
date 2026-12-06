@@ -245,11 +245,14 @@ Risk to watch: the harness is large; bundling may pull Node-only or native deps
 - [x] `safeStorage`-backed `ByokSecretStore` (`get`/`set`/`delete`) in
       `harness/secure-store.ts`, with no plaintext fallback: a vault failure is an error.
 - [x] Injected into `createBunByokConnectionStore({ secretStore })` from `harness/connections.ts`.
-- [x] Settings IPC: list / create / remove / validate (no in-place update yet).
+- [x] Settings IPC: list / create / update / remove / validate. Editing an entry keeps the
+      stored key unless a new one is given, and moving an entry to a new endpoint is refused by
+      the store unless the credential is supplied again.
 - [x] Built-in validation drives the settings *Test* button.
-- [x] Model entry is free text, with validation results shown after a probe; there is no
-      `availableModels` suggestion list yet.
-- [ ] Decide on the ChatGPT plan sign-in flow: keep or hide (see §11).
+- [x] Model entry is free text. A reachability probe reports when the endpoint does not list
+      the saved model id and offers the ids it does list as one-click replacements.
+- [x] ChatGPT plan sign-in is not offered: this app only creates key-based entries, so there is
+      no sign-in flow to maintain and no token to refresh.
 
 Acceptance: create a connection, restart the app, run without re-entering the key; key
 material is absent from the settings/metadata files and from renderer memory.
@@ -264,7 +267,9 @@ The largest item. Build in this order so the app is usable early:
 - [ ] Terminal pane bound to the harness's command execution.
 - [x] Session history: list, resume, rename, delete.
 - [x] Settings screen for providers, with reachability check and model entry.
-- [ ] Context window, output cap and reasoning effort are not exposed yet.
+- [x] Context window and output cap are editable per connection; reasoning effort is chosen in
+      the composer from the provider's own rungs (`byokReasoningEfforts`), remembered per
+      connection, and applied to the run with `withByokReasoningEffort`.
 - [ ] Local usage display: tokens only when the provider reports them; no cost estimate.
 
 Acceptance: a full task (read → edit → run a command → explain) is doable without touching

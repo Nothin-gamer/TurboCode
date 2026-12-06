@@ -135,3 +135,50 @@ test('runs a turn, streams text and writes a file', async () => {
   expect(JSON.stringify(events)).toContain('write_file')
   expect((await host.listThreads()).length).toBe(1)
 })
+
+test('updates a saved connection in place and reports its effort rungs', async () => {
+  const dataDir = await mkdtemp(path.join(tmpdir(), 'turbocode-edit-'))
+  const host = new HarnessHost({ dataDir, emit: () => {}, secretStore: memorySecrets() })
+  const created = await host.addConnection({
+    name: 'Local',
+    provider: 'openai-compatible',
+    model: 'qwen',
+    baseUrl: 'http://127.0.0.1:11434/v1',
+    apiKey: 'secret-value',
+  })
+
+  const updated = await host.updateConnection({
+    id: created.id,
+    revision: created.revision,
+    patch: { name: 'Local (edited)', model: 'qwen2.5-coder', contextWindow: 32768 },
+  })
+
+  expect(updated.id).toBe(created.id)
+  expect(updated.revision).toBe(created.revision + 1)
+  expect(updated.name).toBe('Local (edited)')
+  expect(updated.model).toBe('qwen2.5-coder')
+  expect(updated.contextWindow).toBe(32768)
+  // The endpoint and the credential survive an edit that mentions neither.
+  expect(updated.baseUrl).toBe('http://127.0.0.1:11434/v1')
+
+  const listed = await host.listConnections()
+  expect(listed).toHaveLength(1)
+  expect(listed[0]!.model).toBe('qwen2.5-coder')
+  expect(JSON.stringify(listed)).not.toContain('secret-value')
+
+  // Moving an entry to another endpoint needs the credential again.
+  await expect(
+    host.updateConnection({
+      id: created.id,
+      revision: updated.revision,
+      patch: { baseUrl: 'http://127.0.0.1:1234/v1' },
+    }),
+  ).rejects.toThrow(/credential/i)
+
+  expect(await host.reasoningEfforts({ provider: 'openai-compatible' })).toEqual([
+    'low',
+    'medium',
+    'high',
+  ])
+  expect(await host.reasoningEfforts({ provider: 'chatgpt' })).toContain('ultra')
+})

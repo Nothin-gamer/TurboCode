@@ -67,11 +67,35 @@ export type AddConnectionInput = {
   maxOutputTokens?: number
 }
 
+export type UpdateConnectionInput = {
+  id: string
+  revision: number
+  /** Only the fields the user actually changed; anything absent stays as it is. */
+  patch: {
+    name?: string
+    model?: string
+    baseUrl?: string
+    apiKey?: string
+    contextWindow?: number
+    maxOutputTokens?: number
+  }
+}
+
+export type ValidateConnectionResult = {
+  ok: boolean
+  message?: string
+  modelListed?: boolean
+  /** What the endpoint lists, when it answered with a model list. */
+  availableModels?: string[]
+}
+
 export type RunTurnInput = {
   threadId?: string
   prompt: string
   connectionId: string
   cwd: string
+  /** One of the provider's own rungs; absent means the provider's default. */
+  reasoningEffort?: string
   allowConnectionChange?: boolean
 }
 
@@ -86,10 +110,13 @@ export type DesktopBridge = {
   listConnections(): Promise<ConnectionView[]>
   addConnection(input: AddConnectionInput): Promise<ConnectionView>
   removeConnection(input: { id: string; revision: number }): Promise<void>
+  updateConnection(input: UpdateConnectionInput): Promise<ConnectionView>
+  /** The reasoning rungs this provider accepts, in ascending order. */
+  reasoningEfforts(input: { provider: string }): Promise<string[]>
   validateConnection(input: {
     id: string
     revision: number
-  }): Promise<{ ok: boolean; message?: string; modelListed?: boolean }>
+  }): Promise<ValidateConnectionResult>
   listThreads(): Promise<ThreadView[]>
   loadThread(input: { threadId: string }): Promise<RunState | null>
   renameThread(input: { threadId: string; title: string }): Promise<void>
