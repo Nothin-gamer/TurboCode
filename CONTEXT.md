@@ -219,7 +219,7 @@ Invariants:
 ### M0 — Recon ✅ COMPLETE
 Deliverable: this file. Findings in §3.
 
-### M1 — Electron host for the real harness (BUILT — see §10)
+### M1 — Electron host for the real harness (DONE — see §10)
 Replace the URL-loading shell with a process that actually runs the agent.
 
 Tasks:
@@ -384,6 +384,8 @@ its exit status rather than blocking a short-lived command.
 bun install                                  # workspace install
 bun run dev                                  # CLI dev
 bun run build:sdk                            # build the SDK
+bun run --cwd=desktop build                  # bundle main + preload
+cd desktop && bun test harness                # desktop harness checks
 bun run build:desktop                        # electron-builder (desktop/)
 cd desktop && bun x electron-builder --win nsis portable
 ```
@@ -396,7 +398,10 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
 
 - 2026-12-06 — M1: the app bundles (main + preload, harness inlined) and the
   smoke test exited 0 with the window, preload bridge, keychain store and
-  renderer loaded. An actual prompt against a live provider was NOT run.
+  renderer loaded. Harness checks in `desktop/` (`bun test harness`): 3 pass —
+  boot, a connection vault round-trip that never exposes the key, and a full
+  turn that streams text, runs `write_file` and leaves the file on disk. The
+  provider was scripted; no live endpoint was contacted.
 
 - 2026-12-06 — M0 recon: harness located, BYOK confirmed auth-free, secret store confirmed
   injectable, Node-compatibility confirmed, renderer absence confirmed. No source files were
