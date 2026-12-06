@@ -774,6 +774,13 @@ api.onEvent((event) => {
       // The turn may have created or edited files.
       if (!el('explorer').hidden) void refreshFiles()
       break
+    case 'terminal-output':
+      appendTerminal(event.chunk)
+      break
+    case 'terminal-exit':
+      setTerminalRunning(false)
+      appendTerminal(`[exit ${event.exitCode ?? '?'}]\n`)
+      break
     case 'event':
       handleHarnessEvent(event.event)
       break
@@ -781,6 +788,66 @@ api.onEvent((event) => {
       break
   }
 })
+
+/* ---------------------------------------------------------------- terminal */
+
+const terminal = { id: 'main', buffer: '', history: [], index: 0, running: false }
+
+const paintTerminal = () => {
+  const node = el('terminal-output')
+  node.textContent = terminal.buffer
+  node.scrollTop = node.scrollHeight
+}
+
+const appendTerminal = (text) => {
+  terminal.buffer += text
+  if (terminal.buffer.length > 200_000) {
+    terminal.buffer = terminal.buffer.slice(-200_000)
+  }
+  paintTerminal()
+}
+
+const setTerminalRunning = (running) => {
+  terminal.running = running
+  el('terminal-status').textContent = running ? 'running…' : ''
+}
+
+const toggleTerminal = async (force) => {
+  const panel = el('terminal')
+  const open = typeof force === 'boolean' ? force : panel.hidden
+  panel.hidden = !open
+  el('toggle-terminal').classList.toggle('active', open)
+  if (open) el('terminal-input').focus()
+}
+
+const submitTerminal = async (event) => {
+  event.preventDefault()
+  const input = el('terminal-input')
+  const command = input.value.trim()
+  if (!command) return
+
+  if (!state.cwd) {
+    appendTerminal('Choose a folder before running a command.\n')
+    return
+  }
+  if (terminal.running) {
+    appendTerminal('A command is still running.\n')
+    return
+  }
+
+  input.value = ''
+  terminal.history.push(command)
+  terminal.index = terminal.history.length
+  appendTerminal(`$ ${command}\n`)
+  setTerminalRunning(true)
+
+  try {
+    await api.runCommand({ id: terminal.id, cwd: state.cwd, command })
+  } catch (error) {
+    setTerminalRunning(false)
+    appendTerminal(`${String(error?.message ?? error)}\n`)
+  }
+}
 
 /* ---------------------------------------------------------------- explorer */
 
@@ -897,6 +964,36 @@ el('stop').onclick = async () => {
 }
 
 el('open-settings').onclick = openSettings
+
+el('toggle-terminal').onclick = () => void toggleTerminal()
+
+el('close-terminal').onclick = () => void toggleTerminal(false)
+
+el('clear-terminal').onclick = () => {
+  terminal.buffer = ''
+  paintTerminal()
+}
+
+el('terminal-form').addEventListener('submit', submitTerminal)
+
+el('terminal-input').addEventListener('keydown', (event) => {
+  if (event.key === 'ArrowUp' && terminal.history.length) {
+    event.preventDefault()
+    terminal.index = Math.max(0, terminal.index - 1)
+    el('terminal-input').value = terminal.history[terminal.index] ?? ''
+    return
+  }
+  if (event.key === 'ArrowDown' && terminal.history.length) {
+    event.preventDefault()
+    terminal.index = Math.min(terminal.history.length, terminal.index + 1)
+    el('terminal-input').value = terminal.history[terminal.index] ?? ''
+    return
+  }
+  if (event.ctrlKey && event.key.toLowerCase() === 'c' && terminal.running) {
+    event.preventDefault()
+    void api.killCommand(terminal.id)
+  }
+})
 
 el('toggle-files').onclick = () => void toggleExplorer()
 

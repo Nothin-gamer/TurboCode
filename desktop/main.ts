@@ -126,6 +126,20 @@ const registerHandlers = () => {
     }),
   )
 
+  ipcMain.handle(
+    'terminal:run',
+    (_event, raw: { id: string; cwd: string; command: string }) =>
+      host.runCommand({
+        id: requireString(raw?.id, 'A terminal'),
+        cwd: requireString(raw?.cwd, 'A working folder'),
+        command: requireString(raw?.command, 'A command'),
+      }),
+  )
+
+  ipcMain.handle('terminal:kill', (_event, id: string) =>
+    host.killCommand(requireString(id, 'A terminal')),
+  )
+
   ipcMain.handle('files:list', (_event, raw: { cwd: string }) =>
     host.listFiles({ cwd: requireString(raw?.cwd, 'A working folder') }),
   )
@@ -246,5 +260,9 @@ if (!isSmokeTest && !app.requestSingleInstanceLock()) {
 
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit()
+  })
+
+  app.on('will-quit', () => {
+    host?.dispose()
   })
 }

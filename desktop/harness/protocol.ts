@@ -35,6 +35,9 @@ export type HarnessEvent =
   | { type: 'compaction-end' }
   | { type: 'turn-end'; threadId: string; output: TurnOutput }
   | { type: 'turn-error'; threadId: string; message: string }
+  /** A command in the terminal pane wrote something. */
+  | { type: 'terminal-output'; id: string; chunk: string }
+  | { type: 'terminal-exit'; id: string; exitCode: number | null }
 
 /** A saved provider entry, as the settings screen may see it. */
 export type ConnectionView = {
@@ -139,6 +142,10 @@ export type DesktopBridge = {
   removeThread(input: { threadId: string }): Promise<void>
   runTurn(input: RunTurnInput): Promise<RunTurnResult>
   abort(threadId: string): Promise<void>
+
+  /** The terminal pane: one command at a time, in the working folder. */
+  runCommand(input: { id: string; cwd: string; command: string }): Promise<{ started: boolean }>
+  killCommand(id: string): Promise<void>
   onEvent(listener: (event: HarnessEvent) => void): () => void
   chooseDirectory(): Promise<string | null>
 }
