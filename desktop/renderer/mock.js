@@ -186,7 +186,10 @@
             },
           },
         })
-        emit({ type: 'usage', usage: { totalTokens: 4831 } })
+        emit({
+          type: 'usage',
+          usage: { inputTokens: 3120, outputTokens: 1711, totalTokens: 4831 },
+        })
         emit({ type: 'turn-end', threadId: id, output: { type: 'lastMessage', value: '' } })
       }, 40)
 

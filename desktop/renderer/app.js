@@ -19,6 +19,7 @@ const state = {
   frame: 0,
   editing: null,
   mcp: [],
+  usage: { input: 0, output: 0, total: 0 },
 }
 
 /* ---------------------------------------------------------------- helpers */
@@ -46,6 +47,22 @@ const autosize = () => {
 }
 
 const focusPrompt = () => el('prompt').focus()
+
+const compact = (value) =>
+  value >= 1000 ? `${(value / 1000).toFixed(value >= 10_000 ? 0 : 1)}k` : String(value)
+
+/** Tokens only, and only while the provider reports them: no guessed prices. */
+const paintUsage = () => {
+  const { input, output, total } = state.usage
+  el('usage').textContent = total
+    ? `${compact(total)} tokens · ${compact(input)} in / ${compact(output)} out`
+    : ''
+}
+
+const resetUsage = () => {
+  state.usage = { input: 0, output: 0, total: 0 }
+  paintUsage()
+}
 
 const notice = (text) => {
   const node = document.createElement('div')
@@ -634,6 +651,7 @@ const renderSaved = (runState) => {
 const startThread = () => {
   state.threadId = null
   state.live = null
+  resetUsage()
   transcript().innerHTML = ''
   renderThreads()
 
@@ -677,6 +695,7 @@ const openThread = async (threadId) => {
   const saved = await api.loadThread({ threadId })
   state.threadId = threadId
   state.live = null
+  resetUsage()
   transcript().innerHTML = ''
   renderSaved(saved)
   renderThreads()
@@ -808,8 +827,17 @@ api.onEvent((event) => {
     }
     case 'usage':
       if (event.usage && typeof event.usage === 'object') {
-        const total = event.usage.totalTokens ?? event.usage.tokens
-        if (typeof total === 'number') el('usage').textContent = `${total.toLocaleString()} tokens`
+        const usage = event.usage
+        const input = typeof usage.inputTokens === 'number' ? usage.inputTokens : 0
+        const output = typeof usage.outputTokens === 'number' ? usage.outputTokens : 0
+        const total =
+          typeof usage.totalTokens === 'number' ? usage.totalTokens : input + output
+        if (total) {
+          state.usage.input += input
+          state.usage.output += output
+          state.usage.total += total
+          paintUsage()
+        }
       }
       break
     case 'compaction-start':

@@ -278,7 +278,9 @@ The largest item. Build in this order so the app is usable early:
 - [x] Context window and output cap are editable per connection; reasoning effort is chosen in
       the composer from the provider's own rungs (`byokReasoningEfforts`), remembered per
       connection, and applied to the run with `withByokReasoningEffort`.
-- [ ] Local usage display: tokens only when the provider reports them; no cost estimate.
+- [x] Local usage display: input, output and total tokens accumulate per conversation from
+      provider-reported usage only, and reset when the conversation changes. No cost estimate —
+      prices change and a wrong number would be worse than none.
 
 Acceptance: a full task (read → edit → run a command → explain) is doable without touching
 the terminal.
@@ -289,12 +291,20 @@ the terminal.
       `tree-sitter` parse.
 - [x] `tree-sitter.wasm` ships beside the executable through `extraFiles`; the parser looks for
       it at `dirname(process.execPath)`, so a packaged app must not rely on `node_modules`.
-- [ ] Sign or accept SmartScreen warnings; document the warning in the release notes.
-- [ ] Auto-update channel (optional; must not phone home with identifying data).
-- [ ] Release assets + checksums.
+- [x] Unsigned builds and the SmartScreen step are documented in `desktop/RELEASE.md`, with
+      the reason signing is the only real fix.
+- [x] No auto-update channel. A background update check would be the one network request a
+      session did not ask for; the decision and the upgrade path are written down in RELEASE.md
+      instead.
+- [x] `bun run checksums` writes `release/SHA256SUMS.txt` for every artifact, and
+      `bun run release` packages and checksums in one step. `release/` itself stays ignored.
 
 ### M5 — Hardening
-- [ ] Provider compatibility matrix: OpenAI, Anthropic, OpenRouter, Ollama, LM Studio.
+- [x] Provider matrix written in `desktop/PROVIDERS.md`: type, base URL, model id shape and
+      reasoning rungs for Ollama, LM Studio, llama.cpp, OpenRouter, OpenAI, Anthropic and Groq,
+      plus what the app checks for each. Documented from the code and the endpoints' own
+      conventions; only the local-server paths have been exercised end to end, so treat the
+      hosted rows as the expected shape rather than a tested matrix.
 - [x] Error surfaces: `harness/errors.ts` maps a rejected key, a forbidden model, an unknown
       model id, rate limiting, context overflow, an unreachable endpoint, DNS failure and abort
       onto a summary plus the provider's own words. Unmatched failures pass through unchanged.
@@ -305,7 +315,11 @@ the terminal.
       runtime's own schema, and merged into the root agent's `mcpServers` on every run — so a
       saved server's tools are available in the next turn and a bad one fails that turn loudly
       instead of silently. Untested against a real MCP server.
-- [ ] Crash recovery: mid-run restart leaves a resumable session.
+- [x] Crash recovery, partly verified: the host checkpoints while a turn runs and saves when
+      it ends, and a second host over the same data directory lists and reloads the conversation
+      with its messages intact (test: "a finished conversation survives a restart"). A restart
+      *during* a turn is still unchecked — the checkpoint path is wired but no test interrupts a
+      live run.
 
 ### M6 — Cleanup (optional, only if requested)
 - [ ] Remove account-gated paths from the desktop bundle entirely.
@@ -416,6 +430,17 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
 ---
 
 ## 10. Verification log
+
+- 2026-12-06 — M2/M3/M4/M5 sweep: settings can now edit a saved provider in place, probe for
+  model ids and expose the provider's reasoning rungs; edits render as diffs; a file panel and
+  a terminal pane were added; MCP servers can be saved and are merged into every run; failures
+  are described in plain words; release docs and `SHA256SUMS.txt` exist. Checks: `bun test
+  harness` 16 pass (host, workspace, terminal, MCP, errors, restart), bundler exit 0, smoke
+  test exit 0 in the tree *and* from `release/win-unpacked`, checksums written for all three
+  artifacts. Browser checks against the stand-in bridge: the file panel listed a project and
+  opened a file, a mock edit drew a `+1 −0` diff, the terminal streamed two lines and exited
+  0, and an MCP server added from the settings form appeared in its list. Still unverified
+  anywhere: any live provider call, a real MCP server, and a restart during a running turn.
 
 - 2026-12-06 — M3: the interface was built and reviewed in a browser against a stand-in
   bridge (no console errors, streaming text, markdown, code block and tool cards all drew at

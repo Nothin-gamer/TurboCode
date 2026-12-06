@@ -182,3 +182,43 @@ test('updates a saved connection in place and reports its effort rungs', async (
   ])
   expect(await host.reasoningEfforts({ provider: 'chatgpt' })).toContain('ultra')
 })
+
+test('a finished conversation survives a restart', async () => {
+  const workspace = await mkdtemp(path.join(tmpdir(), 'turbocode-ws-'))
+  const dataDir = await mkdtemp(path.join(tmpdir(), 'turbocode-restart-'))
+
+  globalThis.fetch = (async () =>
+    textChunk('The answer is in src/index.ts.')) as unknown as typeof fetch
+
+  const first = new HarnessHost({
+    dataDir,
+    emit: () => {},
+    secretStore: memorySecrets(),
+  })
+  const connection = await first.addConnection({
+    name: 'Mock',
+    provider: 'openai-compatible',
+    model: 'mock',
+    baseUrl: 'http://127.0.0.1:9/v1',
+    apiKey: 'mock-key',
+  })
+  const result = await first.runTurn({
+    prompt: 'Where is the answer?',
+    connectionId: connection.id,
+    cwd: workspace,
+  })
+
+  // A second host with the same data directory is what a relaunch looks like.
+  const second = new HarnessHost({
+    dataDir,
+    emit: () => {},
+    secretStore: memorySecrets(),
+  })
+  const threads = await second.listThreads()
+  expect(threads).toHaveLength(1)
+  expect(threads[0]!.id).toBe(result.threadId)
+  expect(threads[0]!.messageCount).toBeGreaterThan(0)
+
+  const restored = await second.loadThread({ threadId: result.threadId })
+  expect(JSON.stringify(restored?.sessionState)).toContain('The answer is in src/index.ts.')
+})
