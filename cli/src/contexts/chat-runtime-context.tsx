@@ -1,15 +1,15 @@
 import {
-  freebuffChatAdmissionMayStart,
-  freebuffTurnRunning,
-  useFreebuffChatAdmission,
-} from '../hooks/use-freebuff-chat-admission'
+  turbocodeChatAdmissionMayStart,
+  turbocodeTurnRunning,
+  useTurboCodeChatAdmission,
+} from '../hooks/use-turbocode-chat-admission'
 import {
-  useFreebuffChatStore,
-  freebuffChatNeedsAdmission,
-  freebuffBackgroundWakes,
-  freebuffWakeSession,
-  requestFreebuffChatAdmission,
-} from '../state/freebuff-chat-store'
+  useTurboCodeChatStore,
+  turbocodeChatNeedsAdmission,
+  turbocodeBackgroundWakes,
+  turbocodeWakeSession,
+  requestTurboCodeChatAdmission,
+} from '../state/turbocode-chat-store'
 import {
   createContext,
   useCallback,
@@ -21,7 +21,7 @@ import {
 
 import { useAgentValidation } from '../hooks/use-agent-validation'
 import { useElapsedTime } from '../hooks/use-elapsed-time'
-import { holdsLiveFreebuffSlot } from '../utils/freebuff-session-api'
+import { holdsLiveTurboCodeSlot } from '../utils/turbocode-session-api'
 import {
   useMessageQueue,
   type QueuedMessage,
@@ -33,7 +33,7 @@ import {
   type SubscriptionResponse,
 } from '../hooks/use-subscription-query'
 import { useChatStore } from '../state/chat-store'
-import { useFreebuffSessionStore } from '../state/freebuff-session-store'
+import { useTurboCodeSessionStore } from '../state/turbocode-session-store'
 import {
   sponsoredTurnHoldsQueue,
   useSponsoredRunStore,
@@ -44,7 +44,7 @@ import {
   wakeLabel,
 } from '../utils/background-wake'
 import { useByokSelectionStore } from '../utils/byok'
-import { IS_FREEBUFF } from '../utils/constants'
+import { IS_TURBOCODE } from '../utils/constants'
 import { logger } from '../utils/logger'
 import { setTerminalStopsOnSignal } from '../utils/terminal-command-broker'
 import { getSystemMessage } from '../utils/message-history'
@@ -96,7 +96,7 @@ export interface ChatRuntime {
   subscriptionData: SubscriptionResponse | null | undefined
 }
 
-setTerminalStopsOnSignal(freebuffBackgroundWakes)
+setTerminalStopsOnSignal(turbocodeBackgroundWakes)
 
 /** Per process, not per chat: `/new` must not refill it. */
 const takeWakeTurn = createWakeTurnLimiter()
@@ -105,7 +105,7 @@ const ChatRuntimeContext = createContext<ChatRuntime | null>(null)
 
 /**
  * Owns everything tied to the active chat run. It remains mounted while
- * history and Freebuff session-gate views replace the Chat surface.
+ * history and TurboCode session-gate views replace the Chat surface.
  */
 export const ChatRuntimeProvider = ({
   agentId,
@@ -149,37 +149,37 @@ export const ChatRuntimeProvider = ({
     }
   }, [askUserState, mainAgentTimer])
 
-  const freebuffSession = useFreebuffSessionStore((state) => state.session)
+  const turbocodeSession = useTurboCodeSessionStore((state) => state.session)
   const hasSelectedByokConnection = useByokSelectionStore(
     (state) => state.selected !== undefined,
   )
-  const chatAdmission = useFreebuffChatStore((s) => s.admission)
-  const nextModel = useFreebuffChatStore((s) => s.nextModel)
-  const pickerOpen = useFreebuffChatStore((s) => s.pickerOpen)
-  const freebuffSessionOver =
-    IS_FREEBUFF &&
+  const chatAdmission = useTurboCodeChatStore((s) => s.admission)
+  const nextModel = useTurboCodeChatStore((s) => s.nextModel)
+  const pickerOpen = useTurboCodeChatStore((s) => s.pickerOpen)
+  const turbocodeSessionOver =
+    IS_TURBOCODE &&
     !hasSelectedByokConnection &&
-    (!holdsLiveFreebuffSlot(freebuffSession) ||
+    (!holdsLiveTurboCodeSlot(turbocodeSession) ||
       chatAdmission !== null ||
       pickerOpen ||
-      (freebuffSession?.status === 'active' &&
+      (turbocodeSession?.status === 'active' &&
         nextModel !== null &&
-        nextModel !== freebuffSession.model))
+        nextModel !== turbocodeSession.model))
   // An accepted sponsored task runs NEXT, ahead of anything the user queued
   // after approving it, and nothing they type steers it: it has no steering
   // mailbox, so their messages land in this queue and wait for its verdict.
   const sponsoredSnapshot = useSponsoredRunStore((state) => state.snapshot)
   const sponsoredHold = sponsoredTurnHoldsQueue(sponsoredSnapshot)
-  const sendBlocked = freebuffSessionOver || sponsoredHold
+  const sendBlocked = turbocodeSessionOver || sponsoredHold
 
   useEffect(() => {
-    if (freebuffSessionOver) {
+    if (turbocodeSessionOver) {
       logger.info(
         {},
-        '[chat-runtime] Freebuff session over; holding queued messages until rejoin',
+        '[chat-runtime] TurboCode session over; holding queued messages until rejoin',
       )
     }
-  }, [freebuffSessionOver])
+  }, [turbocodeSessionOver])
 
   const queue = useMessageQueue(
     (message) =>
@@ -213,7 +213,7 @@ export const ChatRuntimeProvider = ({
         session: () =>
           useByokSelectionStore.getState().selected !== undefined
             ? { key: null, ready: false }
-            : freebuffWakeSession(),
+            : turbocodeWakeSession(),
         takeTurn: takeWakeTurn,
       },
     },
@@ -240,7 +240,7 @@ export const ChatRuntimeProvider = ({
           reason === 'logout' ||
           reason === 'session-transition'
         ) {
-          useFreebuffChatStore.setState({ admission: null, pickerOpen: false })
+          useTurboCodeChatStore.setState({ admission: null, pickerOpen: false })
         }
       }),
     [],
@@ -287,14 +287,14 @@ export const ChatRuntimeProvider = ({
     subscriptionData,
   })
 
-  const turnRunning = freebuffTurnRunning({
+  const turnRunning = turbocodeTurnRunning({
     chainInProgress: isChainInProgress,
     streamStatus: queue.streamStatus,
   })
-  useFreebuffChatAdmission(
-    IS_FREEBUFF &&
+  useTurboCodeChatAdmission(
+    IS_TURBOCODE &&
       !hasSelectedByokConnection &&
-      freebuffChatAdmissionMayStart({
+      turbocodeChatAdmissionMayStart({
         turnRunning,
         queuedCount: queue.queuedMessages.length,
         queuePaused: queue.queuePaused,
@@ -363,11 +363,11 @@ export const ChatRuntimeProvider = ({
     addToQueue: (content, attachments) => {
       queue.addToQueue(content, attachments)
       if (
-        IS_FREEBUFF &&
+        IS_TURBOCODE &&
         !hasSelectedByokConnection &&
-        freebuffChatNeedsAdmission()
+        turbocodeChatNeedsAdmission()
       )
-        requestFreebuffChatAdmission()
+        requestTurboCodeChatAdmission()
     },
     addToQueueFront: queue.addToQueueFront,
     editQueuedMessage: queue.editQueuedMessage,

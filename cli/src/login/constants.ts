@@ -1,31 +1,31 @@
-import { FREEBUFF_WEB_URL_PROD } from '@codebuff/common/constants/hosts'
-import { env, IS_DEV } from '@codebuff/common/env'
+import { TURBOCODE_WEB_URL_PROD } from '@turbocode/common/constants/hosts'
+import { env, IS_DEV } from '@turbocode/common/env'
 
-import { IS_FREEBUFF } from '../utils/constants'
-import { FREEBUFF_WORDMARK, FREEBUFF_WORDMARK_COMPACT } from '../utils/freebuff-wordmark'
+import { IS_TURBOCODE } from '../utils/constants'
+import { TURBOCODE_WORDMARK, TURBOCODE_WORDMARK_COMPACT } from '../utils/turbocode-wordmark'
 
 // Get the website URL from environment or use default
-export const WEBSITE_URL = env.NEXT_PUBLIC_CODEBUFF_APP_URL
+export const WEBSITE_URL = env.NEXT_PUBLIC_TURBOCODE_APP_URL
 
 /**
- * The freebuff web app, which is where the login flow goes instead of
- * codebuff.com -- and, since COD-376, where the sponsored-proposal REST front
+ * The turbocode web app, which is where the login flow goes instead of
+ * turbocode.com -- and, since COD-376, where the sponsored-proposal REST front
  * lives too.
  *
  * EXPORTED so that second caller resolves the host the same way. It read
- * `process.env.NEXT_PUBLIC_FREEBUFF_APP_URL` directly, which skips both halves
- * of what this constant does: the `@codebuff/common/env` schema (so a typo or
+ * `process.env.NEXT_PUBLIC_TURBOCODE_APP_URL` directly, which skips both halves
+ * of what this constant does: the `@turbocode/common/env` schema (so a typo or
  * an unset variable falls back silently rather than being caught at import),
  * and the `IS_DEV` branch (so a developer's proposal calls left the laptop and
  * hit production while every other CLI call stayed local).
  */
-export const FREEBUFF_WEB_URL = IS_DEV
+export const TURBOCODE_WEB_URL = IS_DEV
   ? 'http://localhost:3002'
-  : (env.NEXT_PUBLIC_FREEBUFF_APP_URL ?? FREEBUFF_WEB_URL_PROD)
-export const LOGIN_WEBSITE_URL = IS_FREEBUFF ? FREEBUFF_WEB_URL : WEBSITE_URL
+  : (env.NEXT_PUBLIC_TURBOCODE_APP_URL ?? TURBOCODE_WEB_URL_PROD)
+export const LOGIN_WEBSITE_URL = IS_TURBOCODE ? TURBOCODE_WEB_URL : WEBSITE_URL
 
-// Codebuff ASCII Logo - compact version for 80-width terminals
-const LOGO_CODEBUFF = `
+// TurboCode ASCII Logo - compact version for 80-width terminals
+const LOGO_TURBOCODE = `
   ██████╗ ██████╗ ██████╗ ███████╗██████╗ ██╗   ██╗███████╗███████╗
  ██╔════╝██╔═══██╗██╔══██╗██╔════╝██╔══██╗██║   ██║██╔════╝██╔════╝
  ██║     ██║   ██║██║  ██║█████╗  ██████╔╝██║   ██║█████╗  █████╗
@@ -34,7 +34,7 @@ const LOGO_CODEBUFF = `
   ╚═════╝ ╚═════╝ ╚═════╝ ╚══════╝╚═════╝  ╚═════╝ ╚═╝     ╚═╝
 `
 
-const LOGO_SMALL_CODEBUFF = `
+const LOGO_SMALL_TURBOCODE = `
   ██████╗ ██████╗
  ██╔════╝ ██╔══██╗
  ██║      ██████╔╝
@@ -43,8 +43,8 @@ const LOGO_SMALL_CODEBUFF = `
   ╚═════╝ ╚═════╝
 `
 
-export const LOGO = IS_FREEBUFF ? FREEBUFF_WORDMARK : LOGO_CODEBUFF
-export const LOGO_SMALL = IS_FREEBUFF ? FREEBUFF_WORDMARK_COMPACT : LOGO_SMALL_CODEBUFF
+export const LOGO = IS_TURBOCODE ? TURBOCODE_WORDMARK : LOGO_TURBOCODE
+export const LOGO_SMALL = IS_TURBOCODE ? TURBOCODE_WORDMARK_COMPACT : LOGO_SMALL_TURBOCODE
 
 // Shadow/border characters that receive the sheen animation effect
 export const SHADOW_CHARS = new Set([

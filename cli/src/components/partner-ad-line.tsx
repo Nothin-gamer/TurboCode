@@ -22,7 +22,7 @@ import {
   getPartnerLineLayout,
   isValidBrandHex,
   PARTNER_LINE_GAP,
-} from '@codebuff/common/ads/inline-ad-layout'
+} from '@turbocode/common/ads/inline-ad-layout'
 import { TextAttributes } from '@opentui/core'
 import { greptileTerminalColors } from '../ads/partner-brand'
 import React, { useEffect, useImperativeHandle, type Ref } from 'react'

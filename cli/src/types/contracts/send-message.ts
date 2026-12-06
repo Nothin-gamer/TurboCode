@@ -14,7 +14,7 @@ export type PostUserMessageFn = (prev: ChatMessage[]) => ChatMessage[]
  * It rides the ordinary send path so it streams into the transcript and holds
  * the chain -- which is what queues the user's next message behind it -- but it
  * is NOT the user's turn: no user bubble, fresh agent memory, nothing written
- * back to the conversation's run state, no steering, and no Freebuff session
+ * back to the conversation's run state, no steering, and no TurboCode session
  * or credits, because the sponsor's grant pays for it.
  */
 export type SponsoredSend = {
@@ -28,7 +28,7 @@ export type SponsoredSend = {
  * An event turn: a background command this chat started has ended. It is the
  * conversation's own turn, with its memory and steering, but the user did not
  * type it: no user bubble, no draft attachments or bash output taken, no
- * send analytics, and it never starts a Freebuff session.
+ * send analytics, and it never starts a TurboCode session.
  */
 export type WakeSend = {
   /** The transcript row shown instead of the prompt. */

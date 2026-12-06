@@ -1,8 +1,8 @@
-import { compactionPolicyForModel } from '@codebuff/common/constants/compaction-policy'
-import { contextPrunerBudgetForModel } from '@codebuff/common/constants/model-config'
-import { HandleStepsYieldValueSchema } from '@codebuff/common/types/agent-template'
-import { getErrorObject } from '@codebuff/common/util/error'
-import { assistantMessage } from '@codebuff/common/util/messages'
+import { compactionPolicyForModel } from '@turbocode/common/constants/compaction-policy'
+import { contextPrunerBudgetForModel } from '@turbocode/common/constants/model-config'
+import { HandleStepsYieldValueSchema } from '@turbocode/common/types/agent-template'
+import { getErrorObject } from '@turbocode/common/util/error'
+import { assistantMessage } from '@turbocode/common/util/messages'
 import { cloneDeep } from 'lodash'
 
 import { clearProposedContentForRun } from './tools/handlers/tool/proposed-content-store'
@@ -12,26 +12,26 @@ import { parseTextWithToolCalls } from './util/parse-tool-calls-from-text'
 import type { FileProcessingState } from './tools/handlers/tool/write-file'
 import type { ExecuteToolCallParams } from './tools/tool-executor'
 import type { ParsedSegment } from './util/parse-tool-calls-from-text'
-import type { CodebuffToolCall } from '@codebuff/common/tools/list'
+import type { TurboCodeToolCall } from '@turbocode/common/tools/list'
 import type {
   AgentTemplate,
   StepGenerator,
   PublicAgentState,
-} from '@codebuff/common/types/agent-template'
+} from '@turbocode/common/types/agent-template'
 import type {
   HandleStepsLogChunkFn,
   SendActionFn,
-} from '@codebuff/common/types/contracts/client'
-import type { AddAgentStepFn } from '@codebuff/common/types/contracts/database'
-import type { Logger } from '@codebuff/common/types/contracts/logger'
-import type { ParamsExcluding } from '@codebuff/common/types/function-params'
-import type { ToolMessage } from '@codebuff/common/types/messages/codebuff-message'
+} from '@turbocode/common/types/contracts/client'
+import type { AddAgentStepFn } from '@turbocode/common/types/contracts/database'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
+import type { ParamsExcluding } from '@turbocode/common/types/function-params'
+import type { ToolMessage } from '@turbocode/common/types/messages/turbocode-message'
 import type {
   ToolCallPart,
   ToolResultOutput,
-} from '@codebuff/common/types/messages/content-part'
-import type { PrintModeEvent } from '@codebuff/common/types/print-mode'
-import type { AgentState } from '@codebuff/common/types/session-state'
+} from '@turbocode/common/types/messages/content-part'
+import type { PrintModeEvent } from '@turbocode/common/types/print-mode'
+import type { AgentState } from '@turbocode/common/types/session-state'
 // Maintains generator state for all agents. Generator state can't be serialized, so we store it in memory.
 const runIdToGenerator: Record<string, StepGenerator | undefined> = {}
 export const runIdToStepAll: Set<string> = new Set()
@@ -42,7 +42,7 @@ type HandleStepsFn = Exclude<AgentTemplate['handleSteps'], string | undefined>
 // template the user supplied locally (an `.agents` file or the SDK's
 // `agentDefinitions`, code they chose to run), or a template fetched from the
 // public agent registry — anyone can publish there without review. The ONLY
-// thing standing between "codebuff --agent someone/anything" and remote code
+// thing standing between "turbocode --agent someone/anything" and remote code
 // execution is the publisher-trust gate in the SDK's `fetchAgentFromDatabase`
 // (sdk/src/agent-publisher-trust.ts): an untrusted publisher's executable
 // template is refused before it can be cached or reach this function. Keep
@@ -231,7 +231,7 @@ export async function runProgrammaticStep(
   const agentStepId = crypto.randomUUID()
 
   // Initialize state for tool execution
-  const toolCalls: CodebuffToolCall[] = []
+  const toolCalls: TurboCodeToolCall[] = []
   const toolResults: ToolMessage[] = []
   const fileProcessingState: FileProcessingState = {
     promisesByPath: {},

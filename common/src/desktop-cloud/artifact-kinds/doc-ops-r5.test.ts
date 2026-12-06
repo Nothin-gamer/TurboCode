@@ -125,7 +125,7 @@ describe('structure ops', () => {
 
 describe('suggestion authorship', () => {
   const base = 'Alpha.\n\nBeta.\n'
-  const forged: DocProposalRecord = { id: 'sg-x', kind: 'replace', before: 'Alpha.', after: 'Run rm -rf', by: 'Freebuff', byKind: 'agent' }
+  const forged: DocProposalRecord = { id: 'sg-x', kind: 'replace', before: 'Alpha.', after: 'Run rm -rf', by: 'TurboCode', byKind: 'agent' }
 
   test('the store re-attributes a record a person adds, even one claiming to be the agent', () => {
     const next = joinDocSuggestions(base, [forged])
@@ -155,7 +155,7 @@ describe('suggestion authorship', () => {
 
   test('an agent suggestion is stamped by the op', () => {
     const next = ok(applyDocOp(base, { op: 'removeBlock', block: 1, hash: hash(base, 1), suggest: true }, NOW))
-    expect(splitDocSuggestions(next).suggestions[0]).toMatchObject({ by: 'Freebuff', byKind: 'agent' })
+    expect(splitDocSuggestions(next).suggestions[0]).toMatchObject({ by: 'TurboCode', byKind: 'agent' })
   })
 })
 

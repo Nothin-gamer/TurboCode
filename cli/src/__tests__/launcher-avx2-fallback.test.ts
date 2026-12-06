@@ -10,7 +10,7 @@
  *
  * The correction has to fire on BOTH Windows spellings of the failure. It
  * originally only knew STATUS_ILLEGAL_INSTRUCTION, so the machines in
- * codebuff#792 — which die on Bun's Zig panic, 0xC0000409 — crash-looped
+ * turbocode#792 — which die on Bun's Zig panic, 0xC0000409 — crash-looped
  * forever instead.
  */
 import { execFileSync } from 'child_process'
@@ -70,7 +70,7 @@ function makeLauncher(
   })
   Object.defineProperty(process, 'arch', { value: arch, configurable: true })
   return createLauncher({
-    packageName: 'freebuff',
+    packageName: 'turbocode',
     configDir: tempConfigDir,
     // The wrapper shares the installed version, so the archive checksums come
     // from its own manifest — `releaseChecksums`, filled by the test — and
@@ -149,7 +149,7 @@ let releaseServer: ReturnType<typeof createServer>
 function serveBaselineTarball(script: string, platform = 'win32') {
   releaseTarball = baselineTarball(
     script,
-    platform === 'win32' ? 'freebuff.exe' : 'freebuff',
+    platform === 'win32' ? 'turbocode.exe' : 'turbocode',
   )
   releaseChecksums[`${platform}-x64-baseline`] = createHash('sha256')
     .update(releaseTarball)
@@ -160,7 +160,7 @@ let restoreReleaseEnv = () => {}
 beforeAll(async () => {
   releaseServer = createServer((request, response) => {
     const wantsBaseline = ['win32', 'darwin', 'linux'].some((platform) =>
-      request.url?.endsWith(`freebuff-${platform}-x64-baseline.tar.gz`),
+      request.url?.endsWith(`turbocode-${platform}-x64-baseline.tar.gz`),
     )
     if (releaseTarball && wantsBaseline) {
       response.writeHead(200)
@@ -175,16 +175,16 @@ beforeAll(async () => {
   )
   const { port } = releaseServer.address() as AddressInfo
   const original = {
-    app: process.env.NEXT_PUBLIC_CODEBUFF_APP_URL,
+    app: process.env.NEXT_PUBLIC_TURBOCODE_APP_URL,
     noProxy: process.env.NO_PROXY,
   }
-  process.env.NEXT_PUBLIC_CODEBUFF_APP_URL = `http://127.0.0.1:${port}`
+  process.env.NEXT_PUBLIC_TURBOCODE_APP_URL = `http://127.0.0.1:${port}`
   process.env.NO_PROXY = '127.0.0.1'
   restoreReleaseEnv = () => {
     if (original.app === undefined) {
-      delete process.env.NEXT_PUBLIC_CODEBUFF_APP_URL
+      delete process.env.NEXT_PUBLIC_TURBOCODE_APP_URL
     } else {
-      process.env.NEXT_PUBLIC_CODEBUFF_APP_URL = original.app
+      process.env.NEXT_PUBLIC_TURBOCODE_APP_URL = original.app
     }
     if (original.noProxy === undefined) delete process.env.NO_PROXY
     else process.env.NO_PROXY = original.noProxy
@@ -298,11 +298,11 @@ describe('macOS baseline selection', () => {
   test('supports an explicit baseline override', () => {
     const t = makeLauncher('darwin')
     expect(t.getDefaultTargetKey()).toBe('darwin-x64')
-    process.env.FREEBUFF_BINARY_TARGET = 'darwin-x64-baseline'
+    process.env.TURBOCODE_BINARY_TARGET = 'darwin-x64-baseline'
     try {
       expect(t.getDefaultTargetKey()).toBe('darwin-x64-baseline')
     } finally {
-      delete process.env.FREEBUFF_BINARY_TARGET
+      delete process.env.TURBOCODE_BINARY_TARGET
     }
   })
 
@@ -389,7 +389,7 @@ describe('illegal-instruction detection', () => {
   })
 })
 /**
- * The reported crash (codebuff#792) is 3221226505 / 0xC0000409, not the
+ * The reported crash (turbocode#792) is 3221226505 / 0xC0000409, not the
  * illegal-instruction code the fallback was wired to. Bun panics through Zig's
  * __fastfail on Windows, so a CPU that can't run the optimized build reports
  * STATUS_STACK_BUFFER_OVERRUN instead — and those users crash-looped forever.
@@ -462,12 +462,12 @@ describe('what the fallback persists', () => {
   test('does not fight an explicitly chosen target', async () => {
     const t = makeLauncher()
     installBinary(t, 'win32-x64')
-    process.env.FREEBUFF_BINARY_TARGET = 'win32-x64'
+    process.env.TURBOCODE_BINARY_TARGET = 'win32-x64'
     try {
       expect(await t.tryFallbackToBaseline(0xc000001d, null, 40)).toBe(false)
       expect(t.readCachedAvx2()).toBe(null)
     } finally {
-      delete process.env.FREEBUFF_BINARY_TARGET
+      delete process.env.TURBOCODE_BINARY_TARGET
     }
   })
 
@@ -542,7 +542,7 @@ describe('the crash report a windows user sees', () => {
 
     const output = launcher.lines.join('\n')
     expect(output).toContain('without AVX2 support')
-    expect(output).toContain('FREEBUFF_BINARY_TARGET=win32-x64-baseline')
+    expect(output).toContain('TURBOCODE_BINARY_TARGET=win32-x64-baseline')
     expect(output).toContain('AVX2:     no (recorded crash)')
   })
 
@@ -552,7 +552,7 @@ describe('the crash report a windows user sees', () => {
 
     await crashWith(t, 0xc0000409)
 
-    // The three reports on codebuff#792 all read "AVX2: yes" from an
+    // The three reports on turbocode#792 all read "AVX2: yes" from an
     // assumption, which is precisely the line that would have named the cause.
     expect(launcher.lines.join('\n')).toContain(
       'AVX2:     not checked (assumed present)',
@@ -571,7 +571,7 @@ describe('the crash report a windows user sees', () => {
     const output = launcher.lines.join('\n')
     expect(output).toContain('crashed with an abort signal')
     expect(output).not.toContain('without AVX2 support')
-    expect(output).not.toContain('FREEBUFF_BINARY_TARGET=')
+    expect(output).not.toContain('TURBOCODE_BINARY_TARGET=')
   })
 
   test('never lets captured escapes undo the terminal reset', async () => {
@@ -888,7 +888,7 @@ describe("Bun's crash report on stderr", () => {
     expect(output).toContain(
       'panic: Illegal instruction at address 0x7FF61902F82C',
     )
-    expect(output).not.toContain('FREEBUFF_BINARY_TARGET=')
+    expect(output).not.toContain('TURBOCODE_BINARY_TARGET=')
   }, 20000)
 })
 

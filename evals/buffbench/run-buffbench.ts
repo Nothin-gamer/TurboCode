@@ -3,12 +3,12 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 
-import { API_KEY_ENV_VAR } from '@codebuff/common/old-constants'
+import { API_KEY_ENV_VAR } from '@turbocode/common/old-constants'
 import {
-  CodebuffClient,
+  TurboCodeClient,
   getUserCredentials,
   loadLocalAgents,
-} from '@codebuff/sdk'
+} from '@turbocode/sdk'
 import pLimit from 'p-limit'
 
 import { runAgentOnCommit, type ExternalAgentType } from './agent-runner'
@@ -43,7 +43,7 @@ function parseAgentId(agent: string): {
 }
 
 async function runTask(options: {
-  client: CodebuffClient
+  client: TurboCodeClient
   commit: EvalDataV2['evalCommits'][0]
   agents: string[]
   repoUrl: string
@@ -305,7 +305,7 @@ export function installBinaries(binInstalls: EvalDataV2['binInstalls']): {
     return { tempDir: null, env: {} }
   }
 
-  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'codebuff-bins-'))
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'turbocode-bins-'))
 
   const binPaths: string[] = []
 
@@ -351,7 +351,7 @@ export async function runBuffBench(options: {
   evalDataPaths: string[]
   agents: string[]
   taskConcurrency?: number
-  client?: CodebuffClient
+  client?: TurboCodeClient
   taskIds?: string[]
   extractLessons?: boolean
   disableAnalysis?: boolean
@@ -450,7 +450,7 @@ export async function runBuffBench(options: {
 
   const client =
     options.client ??
-    new CodebuffClient({
+    new TurboCodeClient({
       logger,
       apiKey: process.env[API_KEY_ENV_VAR] || getUserCredentials()?.authToken,
     })

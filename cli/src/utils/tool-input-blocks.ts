@@ -5,7 +5,7 @@ import {
 } from './block-operations'
 
 import type { ContentBlock, ToolInputContentBlock } from '../types/chat'
-import type { PrintModeToolInput } from '@codebuff/common/types/print-mode'
+import type { PrintModeToolInput } from '@turbocode/common/types/print-mode'
 
 const growPreview = (
   blocks: ContentBlock[],

@@ -1,5 +1,5 @@
 /**
- * The CLI's half of the loopback proof (@codebuff/common/util/cli-login-loopback),
+ * The CLI's half of the loopback proof (@turbocode/common/util/cli-login-loopback),
  * so a terminal sign-in connects without the Connect click on any network,
  * as Desktop's does.
  *
@@ -17,7 +17,7 @@
  */
 import { randomBytes } from 'node:crypto'
 
-import { CLI_AUTH_CODE_LIFETIME_MS } from '@codebuff/common/constants/auth'
+import { CLI_AUTH_CODE_LIFETIME_MS } from '@turbocode/common/constants/auth'
 import {
   CLI_LOGIN_CHALLENGE_PARAM,
   CLI_LOGIN_CONFIRM_PATH,
@@ -25,7 +25,7 @@ import {
   cliLoginConfirmRedirect,
   cliLoginLoopbackPort,
   isCliLoginChallenge,
-} from '@codebuff/common/util/cli-login-loopback'
+} from '@turbocode/common/util/cli-login-loopback'
 
 import { cloudIdeOf } from '../utils/client-environment'
 

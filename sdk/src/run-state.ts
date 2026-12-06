@@ -1,19 +1,19 @@
 import * as os from 'os'
 import path from 'path'
 
-import { getSystemInfo } from '@codebuff/common/util/system-info'
+import { getSystemInfo } from '@turbocode/common/util/system-info'
 import {
   KNOWLEDGE_FILE_NAMES_LOWERCASE,
   isKnowledgeFile,
-} from '@codebuff/common/constants/knowledge'
+} from '@turbocode/common/constants/knowledge'
 import {
   DEFAULT_MAX_FILES,
   getProjectFileTree,
   getAllFilePaths,
-} from '@codebuff/common/project-file-tree'
-import { getInitialSessionState } from '@codebuff/common/types/session-state'
-import { getErrorObject } from '@codebuff/common/util/error'
-import { buildGitIdentity } from '@codebuff/common/util/git-identity'
+} from '@turbocode/common/project-file-tree'
+import { getInitialSessionState } from '@turbocode/common/types/session-state'
+import { getErrorObject } from '@turbocode/common/util/error'
+import { buildGitIdentity } from '@turbocode/common/util/git-identity'
 import { cloneDeep } from 'lodash'
 import z from 'zod/v4'
 
@@ -28,24 +28,24 @@ import {
 export {
   KNOWLEDGE_FILE_NAMES,
   isKnowledgeFile,
-} from '@codebuff/common/constants/knowledge'
+} from '@turbocode/common/constants/knowledge'
 
 import type { CustomToolDefinition } from './custom-tool'
-import type { AgentDefinition } from '@codebuff/common/templates/initial-agents-dir/types/agent-definition'
-import type { Logger } from '@codebuff/common/types/contracts/logger'
-import type { CodebuffFileSystem } from '@codebuff/common/types/filesystem'
-import type { Message } from '@codebuff/common/types/messages/codebuff-message'
+import type { AgentDefinition } from '@turbocode/common/templates/initial-agents-dir/types/agent-definition'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
+import type { TurboCodeFileSystem } from '@turbocode/common/types/filesystem'
+import type { Message } from '@turbocode/common/types/messages/turbocode-message'
 import type {
   AgentOutput,
   SessionState,
-} from '@codebuff/common/types/session-state'
-import type { SkillsMap } from '@codebuff/common/types/skill'
-import type { CodebuffSpawn } from '@codebuff/common/types/spawn'
+} from '@turbocode/common/types/session-state'
+import type { SkillsMap } from '@turbocode/common/types/skill'
+import type { TurboCodeSpawn } from '@turbocode/common/types/spawn'
 import type {
   CustomToolDefinitions,
   FileTreeNode,
-} from '@codebuff/common/util/file'
-import type { GitIdentity } from '@codebuff/common/util/git-identity'
+} from '@turbocode/common/util/file'
+import type { GitIdentity } from '@turbocode/common/util/git-identity'
 import type * as fsType from 'fs'
 
 /**
@@ -71,13 +71,13 @@ export type RunState = {
   traceSessionId: string
   /** Non-secret inference identity pinned for resumed conversations. */
   inference?:
-    | { source: 'codebuff' }
+    | { source: 'turbocode' }
     | { source: 'byok'; connectionId: string; revision: number; model: string }
 }
 
 /** Result of indexing `projectFiles`: the file tree plus tree-sitter token
  *  scores. Deterministic for a given file set, so hosts that run many
- *  sessions over the same files (e.g. the Freebuff web runner, one process
+ *  sessions over the same files (e.g. the TurboCode web runner, one process
  *  serving consecutive turns of a thread) can compute it once with
  *  `computeProjectIndexFromFiles` and pass it back via the `projectIndex`
  *  option instead of paying the tree-sitter parse (CPU + wasm memory) on
@@ -97,9 +97,9 @@ export type InitialSessionStateOptions = {
    *
    * Required by any host that embeds this runner in a DIFFERENT process from
    * the repo it is acting on, because the default loader is `fs`-based and
-   * would read THIS machine's disk. Freebuff Cloud is exactly that shape: the
-   * runner lives in the freebuff/web server process while the repo lives in a
-   * Daytona sandbox (freebuff/web/src/server/agent-runner/runTurn.ts:1346
+   * would read THIS machine's disk. TurboCode Cloud is exactly that shape: the
+   * runner lives in the turbocode/web server process while the repo lives in a
+   * Daytona sandbox (turbocode/web/src/server/agent-runner/runTurn.ts:1346
    * passes a sandbox `cwd` that does not exist on the web server), so it
    * injects a loader that reads the sandbox. CLI and Desktop run alongside
    * their repo and correctly leave this unset.
@@ -146,8 +146,8 @@ export type InitialSessionStateOptions = {
   agentDirs?: string[]
   customToolDefinitions?: CustomToolDefinition[]
   maxAgentSteps?: number
-  fs?: CodebuffFileSystem
-  spawn?: CodebuffSpawn
+  fs?: TurboCodeFileSystem
+  spawn?: TurboCodeSpawn
   logger?: Logger
 }
 
@@ -368,7 +368,7 @@ async function computeProjectIndex(params: ProjectIndexInput): Promise<{
     try {
       const startedAt = Date.now()
       const { getFileTokenScores, getParseCacheVersion } =
-        await import('@codebuff/code-map/parse')
+        await import('@turbocode/code-map/parse')
       const cache = cacheDir
         ? await openSymbolIndexCache({
             dir: cacheDir,
@@ -424,7 +424,7 @@ export async function computeProjectIndexFromFiles(params: {
 
 function getProjectIndexInput(params: {
   cwd: string
-  fs?: CodebuffFileSystem
+  fs?: TurboCodeFileSystem
   logger?: Logger
   projectFiles?: Record<string, string>
   discoveredProject?: { fileTree: FileTreeNode[]; filePaths: string[] }
@@ -472,7 +472,7 @@ function getProjectIndexInput(params: {
 
 function createDiscoveredProjectReader(params: {
   cwd: string
-  fs: CodebuffFileSystem
+  fs: TurboCodeFileSystem
   logger: Logger
 }): (filePath: string) => Promise<string | null> {
   const { cwd, fs, logger } = params
@@ -495,7 +495,7 @@ function createDiscoveredProjectReader(params: {
   }
 }
 
-function getFileSize(stats: Awaited<ReturnType<CodebuffFileSystem['stat']>>) {
+function getFileSize(stats: Awaited<ReturnType<TurboCodeFileSystem['stat']>>) {
   return typeof stats.size === 'number' ? stats.size : 0
 }
 
@@ -503,7 +503,7 @@ function getFileSize(stats: Awaited<ReturnType<CodebuffFileSystem['stat']>>) {
  * Helper to convert ChildProcess to Promise with stdout/stderr
  */
 function childProcessToPromise(
-  proc: ReturnType<CodebuffSpawn>,
+  proc: ReturnType<TurboCodeSpawn>,
   maxOutputChars: number = MAX_SUBPROCESS_OUTPUT_CHARS,
   timeoutMs?: number,
 ): Promise<{ stdout: string; stderr: string; truncated: boolean }> {
@@ -568,7 +568,7 @@ function childProcessToPromise(
  */
 export async function getGitChanges(params: {
   cwd: string
-  spawn: CodebuffSpawn
+  spawn: TurboCodeSpawn
   logger: Logger
   fileCount?: number
   fileCountIsLowerBound?: boolean
@@ -764,7 +764,7 @@ const gitIdentityByRoot = new Map<
 >()
 
 /**
- * `codebuff_metadata.git_identity` for this checkout. WHAT IS SENT, and nothing
+ * `turbocode_metadata.git_identity` for this checkout. WHAT IS SENT, and nothing
  * else: the host and owner of the `origin` remote (`github.com` and `acme` for
  * `git@github.com:acme/api.git`) and the domain of `git config user.email`
  * (`acme.com`). Never the repository's name, a path, a branch, or the part of
@@ -775,7 +775,7 @@ const gitIdentityByRoot = new Map<
  */
 export function getGitIdentity(params: {
   cwd: string
-  spawn: CodebuffSpawn
+  spawn: TurboCodeSpawn
 }): Promise<GitIdentity | undefined> {
   const { cwd, spawn } = params
   const now = Date.now()
@@ -827,7 +827,7 @@ export function getGitIdentity(params: {
  */
 async function discoverProjectPaths(params: {
   cwd: string
-  fs: CodebuffFileSystem
+  fs: TurboCodeFileSystem
 }): Promise<{ fileTree: FileTreeNode[]; filePaths: string[] }> {
   const { cwd, fs } = params
 
@@ -845,7 +845,7 @@ async function discoverProjectPaths(params: {
  * @internal Exported for testing
  */
 export async function loadUserKnowledgeFiles(params: {
-  fs: CodebuffFileSystem
+  fs: TurboCodeFileSystem
   logger: Logger
   /** Optional home directory override for testing */
   homeDir?: string
@@ -953,7 +953,7 @@ function deriveKnowledgeFiles(
 async function loadKnowledgeFilesFromPaths(params: {
   cwd: string
   filePaths: string[]
-  fs: CodebuffFileSystem
+  fs: TurboCodeFileSystem
   logger: Logger
 }): Promise<Record<string, string>> {
   const { cwd, filePaths, fs, logger } = params
@@ -1008,7 +1008,7 @@ export async function initialSessionState(
   }
   if (!spawn) {
     const { spawn: nodeSpawn } = require('child_process')
-    spawn = nodeSpawn as CodebuffSpawn
+    spawn = nodeSpawn as TurboCodeSpawn
   }
   if (!logger) {
     logger = {
@@ -1208,7 +1208,7 @@ export async function generateInitialRunState({
   agentDirs?: string[]
   customToolDefinitions?: CustomToolDefinition[]
   maxAgentSteps?: number
-  fs: CodebuffFileSystem
+  fs: TurboCodeFileSystem
 }): Promise<RunState> {
   return {
     traceSessionId: crypto.randomUUID(),

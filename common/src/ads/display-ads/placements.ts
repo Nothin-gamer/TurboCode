@@ -7,9 +7,9 @@
  * Each surface reads its own override and
  * hands the raw value to `parseDisplayAdOverride`:
  *
- * - Desktop and the Cloud/web workspace: `localStorage['freebuff:display-ads']`,
+ * - Desktop and the Cloud/web workspace: `localStorage['turbocode:display-ads']`,
  *   or `?displayAds=` on a loopback URL, which stores it
- *   (`freebuff-desktop/src/ui/display-ads/flags.ts`).
+ *   (`turbocode-desktop/src/ui/display-ads/flags.ts`).
  * - CLI: `"displayAds"` in the CLI's `settings.json` (`cli/src/utils/settings.ts`).
  *
  * The override is `all`, or a comma-separated list of placement ids

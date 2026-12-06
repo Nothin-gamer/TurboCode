@@ -5,7 +5,7 @@
  * or whether to install it at all. The policy is deliberately loose: the
  * skill's declared packages at their pins, and any other package that exists
  * on its registry and is not known malware
- * (`freebuff/web/src/server/ads/sponsored-package-policy.ts`).
+ * (`turbocode/web/src/server/ads/sponsored-package-policy.ts`).
  *
  * Shared by the route and every client, so the wire shape lives in one place.
  */

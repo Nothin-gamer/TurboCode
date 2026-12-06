@@ -42,9 +42,9 @@ export function redditAttributionFromCookies(
 ) {
   return normalizeRedditAttribution(
     {
-      clickId: read('freebuff_rdt_cid') ?? read('_rdt_cid'),
+      clickId: read('turbocode_rdt_cid') ?? read('_rdt_cid'),
       uuid: read('_rdt_uuid'),
-      capturedAt: Number(read('freebuff_rdt_captured_at')) || now,
+      capturedAt: Number(read('turbocode_rdt_captured_at')) || now,
     },
     now,
   )
@@ -62,7 +62,7 @@ export function redditSignupContext(input: {
   download?: RedditClickAttribution
   now?: number
 }): { attribution?: RedditClickAttribution } | null {
-  if (input.optedOut || input.readCookie('freebuff_meta_ads_funnel') === '1')
+  if (input.optedOut || input.readCookie('turbocode_meta_ads_funnel') === '1')
     return null
   const now = input.now ?? Date.now()
   const browser = redditAttributionFromCookies(input.readCookie, now)

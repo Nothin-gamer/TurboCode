@@ -28,7 +28,7 @@ export const SITE_PUBLISH_FAILURE_CODES = [
   'other_chat_deploy',
   /** The Cloud chat's workspace could not be opened or used. */
   'workspace_unavailable',
-  /** The browser could not reach Freebuff. */
+  /** The browser could not reach TurboCode. */
   'network',
   /** The publish request was refused before it started (already publishing, invalid). */
   'refused',

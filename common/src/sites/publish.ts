@@ -20,8 +20,8 @@ import type {
  * storage, deploy, publish). Anything it cannot handle is a clear error the
  * UI can hand to the agent instead.
  */
-export const SITE_PREPARE_RESULT_PREFIX = 'FREEBUFF_SITE_RESULT:'
-export const SITE_PREPARE_ERROR_PREFIX = 'FREEBUFF_SITE_ERROR:'
+export const SITE_PREPARE_RESULT_PREFIX = 'TURBOCODE_SITE_RESULT:'
+export const SITE_PREPARE_ERROR_PREFIX = 'TURBOCODE_SITE_ERROR:'
 /** Deployed with the same date Next.js preparation uses. */
 export const SITE_COMPATIBILITY_DATE = '2026-10-01'
 export const SITE_ALLOWED_COMPATIBILITY_FLAGS = [
@@ -146,7 +146,7 @@ const preparationFailed = (message?: string) =>
     400,
     'site_prepare_failed',
     message ??
-      'The site build failed. Inspect freebuff-sites-build/build.log in the project.',
+      'The site build failed. Inspect turbocode-sites-build/build.log in the project.',
   )
 
 /** Run the preparation program in a local workspace, as `prepareNextSite` does. */
@@ -176,7 +176,7 @@ export async function prepareSiteLocally(
       detached: process.platform !== 'win32',
       env: {
         ...nextPreparationEnvironment(process.env),
-        ...(process.versions.bun ? { FREEBUFF_BUN: process.execPath } : {}),
+        ...(process.versions.bun ? { TURBOCODE_BUN: process.execPath } : {}),
       },
       stdio: ['pipe', 'pipe', 'pipe'],
     })
@@ -348,7 +348,7 @@ const MISSING_MODULE_FIX: Record<string, string> = {
   package:
     'it imports a package that was left out of the bundle. Bundle the server code together with its dependencies instead of leaving bare package imports, then publish again.',
   static_manifest:
-    'it uses Workers Sites (`__STATIC_CONTENT_MANIFEST`, from @cloudflare/kv-asset-handler or a wrangler `[site]` config), which Freebuff Sites does not provide. Serve static files with `env.ASSETS.fetch(request)` instead, then publish again.',
+    'it uses Workers Sites (`__STATIC_CONTENT_MANIFEST`, from @cloudflare/kv-asset-handler or a wrangler `[site]` config), which TurboCode Sites does not provide. Serve static files with `env.ASSETS.fetch(request)` instead, then publish again.',
   cloudflare:
     'it imports a `cloudflare:` module that this Worker cannot load. Remove that import (or the package that pulls it in), then publish again.',
 }
@@ -382,13 +382,13 @@ function workerStartupMessage(startup?: {
 export function operationFailureMessage(operation: Operation): string {
   const result = operation.result
   if (operation.state === 'unknown')
-    return 'Cloudflare did not confirm the deployment. Publish again in 10 minutes: Freebuff first checks with Cloudflare whether this one landed.'
+    return 'Cloudflare did not confirm the deployment. Publish again in 10 minutes: TurboCode first checks with Cloudflare whether this one landed.'
   // Settled later from Cloudflare's state (web reconcile.ts) without landing.
   if (result?.error === 'cloudflare_outcome_unknown')
     return 'Cloudflare did not confirm the deployment. Publish again.'
   // The server stopped before recording a result, then settled it the same way.
   if (result?.error === 'request_interrupted')
-    return 'Freebuff was interrupted before it recorded the deployment. Publish again.'
+    return 'TurboCode was interrupted before it recorded the deployment. Publish again.'
   // No upload starts 15 minutes into a deployment (web reconcile.ts).
   if (result?.error === 'operation_deadline')
     return 'The deployment ran out of time and was stopped before it went live. Publish again.'
@@ -396,7 +396,7 @@ export function operationFailureMessage(operation: Operation): string {
   if (provider?.stage === 'worker_upload' && provider.codes?.includes(10021))
     return workerStartupMessage(provider.startup)
   if (provider?.stage === 'worker_upload' && provider.codes?.includes(100324))
-    return 'Cloudflare rejected the site\'s `_redirects` file (infinite redirect loop, cross-host target, or more than 100 dynamic rules). Fix or remove `_redirects` — for SPA fallback, Freebuff Sites handles it automatically for built apps (or set `assets.not_found_handling` to `"single-page-application"` in Wrangler) instead of `/* /index.html 200` — then publish again.'
+    return 'Cloudflare rejected the site\'s `_redirects` file (infinite redirect loop, cross-host target, or more than 100 dynamic rules). Fix or remove `_redirects` — for SPA fallback, TurboCode Sites handles it automatically for built apps (or set `assets.not_found_handling` to `"single-page-application"` in Wrangler) instead of `/* /index.html 200` — then publish again.'
   if (provider?.stage === 'worker_upload' && provider.codes?.includes(10068))
     return 'Cloudflare rejected the built Worker: its entry module exports no `fetch` handler. Export `default { fetch(request, env, ctx) { ... } }` from the Worker entry, then publish again.'
   if (provider?.status === 429)
@@ -598,7 +598,7 @@ import { pathToFileURL } from 'node:url';
 import { spawn } from 'node:child_process';
 
 let stage = 'checking the project';
-let logPath = 'freebuff-sites-build/build.log';
+let logPath = 'turbocode-sites-build/build.log';
 let log;
 const safeError = (message) => Object.assign(new Error(message), { safe: true });
 const within = (root, path) => { const rel = relative(root, path); return rel !== '..' && !rel.startsWith('..' + sep) && !isAbsolute(rel); };
@@ -607,7 +607,7 @@ const json = async (path) => JSON.parse(await readFile(path, 'utf8'));
 const slash = (path) => path.split(sep).join('/');
 const record = (value) => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 const bindingName = (value) => typeof value === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(value);
-const privateName = (part) => part.startsWith('.') || part === 'node_modules' || part === 'freebuff-sites-build' || part === 'freebuff-realtime' || /\.(map|pem|key|p12|pfx)$/i.test(part);
+const privateName = (part) => part.startsWith('.') || part === 'node_modules' || part === 'turbocode-sites-build' || part === 'turbocode-realtime' || /\.(map|pem|key|p12|pfx)$/i.test(part);
 try {
   const root = await realpath(process.cwd());
   const project = root;
@@ -617,7 +617,7 @@ try {
   const has = (name) => typeof deps[name] === 'string';
   const scripts = record(pkg?.scripts);
   const build = typeof scripts.build === 'string' ? scripts.build : '';
-  const usesAuth = has('@freebuff/auth');
+  const usesAuth = has('@turbocode/auth');
   const first = async (names) => { for (const name of names) if (await exists(join(project, name))) return name; return null; };
   const manifestFile = await first(input.manifestFiles);
   const wranglerFile = await first(['wrangler.jsonc', 'wrangler.json', 'wrangler.toml']);
@@ -626,7 +626,7 @@ try {
   const viteBuild = has('vite') && /(?:^|\s)vite\s+build(?:\s|$)/.test(build);
   const staticSite = await exists(join(project, 'index.html')) && (!pkg || viteBuild);
   const kind = manifestFile ? 'manifest' : nextApp ? 'next' : wranglerFile || adapter ? 'worker' : staticSite ? 'static' : null;
-  if (!kind) throw safeError('Freebuff could not find a supported website in this project. Publish supports static sites, Vite apps, Next.js and Cloudflare Workers projects.');
+  if (!kind) throw safeError('TurboCode could not find a supported website in this project. Publish supports static sites, Vite apps, Next.js and Cloudflare Workers projects.');
 
   // Binding names only, from the user's own config; never provider ids or secrets.
   const declaredStorage = async () => {
@@ -646,24 +646,24 @@ try {
     storage.r2 = (Array.isArray(config.r2_buckets) ? config.r2_buckets : []).map((b) => b?.binding).filter((name) => bindingName(name) && name !== 'NEXT_INC_CACHE_R2_BUCKET');
     return storage;
   };
-  const emit = (result) => process.stdout.write('FREEBUFF_SITE_RESULT:' + JSON.stringify({ usesAuth, name: typeof pkg?.name === 'string' ? pkg.name.replace(/^@[^/]+\//, '') : undefined, ...result }) + '\n');
+  const emit = (result) => process.stdout.write('TURBOCODE_SITE_RESULT:' + JSON.stringify({ usesAuth, name: typeof pkg?.name === 'string' ? pkg.name.replace(/^@[^/]+\//, '') : undefined, ...result }) + '\n');
   // Next.js is built next by sites_prepare_next; only its hints are needed here.
   if (kind === 'next') emit({ kind, storage: await declaredStorage() });
   else {
 
-  const out = join(project, 'freebuff-sites-build');
+  const out = join(project, 'turbocode-sites-build');
   if (await exists(out)) {
-    if ((await lstat(out)).isSymbolicLink() || !await exists(join(out, '.freebuff-generated'))) throw safeError('freebuff-sites-build already contains files not created by Freebuff. Rename that directory before publishing.');
+    if ((await lstat(out)).isSymbolicLink() || !await exists(join(out, '.turbocode-generated'))) throw safeError('turbocode-sites-build already contains files not created by TurboCode. Rename that directory before publishing.');
   } else {
     await mkdir(out);
-    await writeFile(join(out, '.freebuff-generated'), 'Freebuff Sites build output\n', { flag: 'wx' });
+    await writeFile(join(out, '.turbocode-generated'), 'TurboCode Sites build output\n', { flag: 'wx' });
   }
   logPath = slash(relative(root, join(out, 'build.log')));
   log = await open(join(out, 'build.log'), 'w', 0o600);
   const ignorePath = join(project, '.gitignore');
   if (await exists(ignorePath) && (await lstat(ignorePath)).isSymbolicLink()) throw safeError('The project .gitignore must be a regular file.');
   const ignore = await exists(ignorePath) ? await readFile(ignorePath, 'utf8') : '';
-  if (!ignore.split(/\r?\n/).includes('/freebuff-sites-build/')) await writeFile(ignorePath, ignore + (ignore.endsWith('\n') || !ignore ? '' : '\n') + '/freebuff-sites-build/\n');
+  if (!ignore.split(/\r?\n/).includes('/turbocode-sites-build/')) await writeFile(ignorePath, ignore + (ignore.endsWith('\n') || !ignore ? '' : '\n') + '/turbocode-sites-build/\n');
 
   const childEnv = Object.fromEntries(['PATH','HOME','USERPROFILE','USER','LOGNAME','SHELL','TMPDIR','TMP','TEMP','SystemRoot','ComSpec','PATHEXT','PNPM_HOME','BUN_INSTALL'].filter((key) => process.env[key] !== undefined).map((key) => [key, process.env[key]]));
   Object.assign(childEnv, { CI: '1', NEXT_TELEMETRY_DISABLED: '1', WRANGLER_SEND_METRICS: 'false' });
@@ -682,7 +682,7 @@ try {
     const isFile = (path) => { try { return statSync(path).isFile(); } catch { return false; } };
     if (!(childEnv.PATH || '').split(delimiter).some((dir) => dir && isFile(join(dir, name)))) {
       const homes = [process.env.USERPROFILE, process.env.HOME].filter(Boolean).map((home) => join(home, '.bun', 'bin', name));
-      const found = [process.env.BUN_INSTALL && join(process.env.BUN_INSTALL, 'bin', name), ...homes, process.env.FREEBUFF_BUN].find((path) => path && isAbsolute(path) && basename(path).toLowerCase() === name && isFile(path));
+      const found = [process.env.BUN_INSTALL && join(process.env.BUN_INSTALL, 'bin', name), ...homes, process.env.TURBOCODE_BUN].find((path) => path && isAbsolute(path) && basename(path).toLowerCase() === name && isFile(path));
       if (!found) throw safeError('This project installs with Bun, but Bun was not found on PATH or in ~/.bun/bin. Install Bun, then publish again.');
       bun = found;
       childEnv.PATH = childEnv.PATH ? childEnv.PATH + delimiter + dirname(found) : dirname(found);
@@ -732,7 +732,7 @@ try {
     emit({ kind, manifestPath: manifestFile, storage: await declaredStorage(), logPath });
   } else if (kind === 'static') {
     const source = pkg ? join(project, 'dist') : project;
-    if (!await exists(join(source, 'index.html'))) throw safeError('The build did not produce dist/index.html. Freebuff publishes the default Vite output directory.');
+    if (!await exists(join(source, 'index.html'))) throw safeError('The build did not produce dist/index.html. TurboCode publishes the default Vite output directory.');
     const manifestPath = await writeManifest(await staticWorker(source, !!pkg));
     await log.close(); log = undefined;
     emit({ kind, manifestPath, storage: { d1: [], r2: [] }, logPath });
@@ -751,7 +751,7 @@ try {
     };
     const installed = (name) => { try { return packageRoot(name); } catch { return null; } };
     if (!installed('wrangler')) {
-      if (!pkg) throw safeError('Add a package.json to this Workers project so Freebuff can install Wrangler.');
+      if (!pkg) throw safeError('Add a package.json to this Workers project so TurboCode can install Wrangler.');
       stage = 'installing Wrangler';
       await packageManager('wrangler');
     }
@@ -768,17 +768,17 @@ try {
     ].filter(([key]) => key === 'queues' ? count(config.queues?.producers) + count(config.queues?.consumers) > 0 : count(config[key]) > 0).map(([, label]) => label);
     const durableBindings = config.durable_objects?.bindings || [];
     const realtime = durableBindings.some((binding) => binding.name === 'REALTIME');
-    if (durableBindings.some((binding) => binding.name !== 'REALTIME' || binding.class_name !== 'FreebuffRealtime' || binding.script_name !== 'freebuff-sites-realtime-local') || durableBindings.length > 1 || count(config.migrations) > 0) unsupported.push('custom Durable Objects (only the platform REALTIME binding is supported)');
+    if (durableBindings.some((binding) => binding.name !== 'REALTIME' || binding.class_name !== 'TurboCodeRealtime' || binding.script_name !== 'turbocode-sites-realtime-local') || durableBindings.length > 1 || count(config.migrations) > 0) unsupported.push('custom Durable Objects (only the platform REALTIME binding is supported)');
     for (const [key, label] of [['ai', 'Workers AI'], ['browser', 'Browser Rendering'], ['images', 'Images'], ['version_metadata', 'version metadata']]) if (config[key]) unsupported.push(label);
-    if (unsupported.length) throw safeError('This Worker uses ' + unsupported.join(', ') + ', which Freebuff Sites does not provide. Ask the agent to adapt it before publishing.');
-    if (count(config.vars) > 0) throw safeError('This Worker sets Wrangler vars, which Freebuff Sites does not deploy. Move them to Sites variables (Manage site → Variables) and remove them from the Wrangler configuration.');
+    if (unsupported.length) throw safeError('This Worker uses ' + unsupported.join(', ') + ', which TurboCode Sites does not provide. Ask the agent to adapt it before publishing.');
+    if (count(config.vars) > 0) throw safeError('This Worker sets Wrangler vars, which TurboCode Sites does not deploy. Move them to Sites variables (Manage site → Variables) and remove them from the Wrangler configuration.');
     const databases = (config.d1_databases || []).map((b) => b.binding);
     const buckets = (config.r2_buckets || []).map((b) => b.binding).filter((name) => name !== 'NEXT_INC_CACHE_R2_BUCKET');
-    if (databases.length > 1 || buckets.length > 1) throw safeError('Freebuff Sites supports one database and one file bucket per environment. Consolidate the Wrangler bindings before publishing.');
+    if (databases.length > 1 || buckets.length > 1) throw safeError('TurboCode Sites supports one database and one file bucket per environment. Consolidate the Wrangler bindings before publishing.');
     if (![...databases, ...buckets].every(bindingName)) throw safeError('Name Wrangler database and bucket bindings in UPPER_SNAKE_CASE before publishing.');
     const flags = config.compatibility_flags || [];
     const rejected = flags.filter((flag) => !input.allowedFlags.includes(flag));
-    if (rejected.length) throw safeError('Freebuff Sites does not support the compatibility flags ' + rejected.join(', ') + '. Supported: ' + input.allowedFlags.join(', ') + '.');
+    if (rejected.length) throw safeError('TurboCode Sites does not support the compatibility flags ' + rejected.join(', ') + '. Supported: ' + input.allowedFlags.join(', ') + '.');
     const compatibilityDate = /^\d{4}-\d{2}-\d{2}$/.test(config.compatibility_date || '') && config.compatibility_date <= new Date().toISOString().slice(0, 10) ? config.compatibility_date : input.compatibilityDate;
     const assetsDirectory = config.assets?.directory ? resolve(configDir, config.assets.directory) : null;
     if (assetsDirectory && !within(root, assetsDirectory)) throw safeError('The Worker static assets directory must be inside this project.');
@@ -825,7 +825,7 @@ try {
 } catch (error) {
   if (log) { try { await log.write('\nPublishing failed at ' + stage + '\n' + (error?.stack || String(error)) + '\n'); await log.close(); } catch {} }
   const message = (error?.safe ? error.message : 'Publishing failed while ' + stage + '. Inspect ' + logPath + ' for the build error.').slice(0, 4096);
-  process.stdout.write('FREEBUFF_SITE_ERROR:' + message + '\n');
+  process.stdout.write('TURBOCODE_SITE_ERROR:' + message + '\n');
   process.exitCode = 1;
 }
 `

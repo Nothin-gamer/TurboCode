@@ -3,19 +3,19 @@ import { promises as fsPromises } from 'fs'
 import os from 'os'
 import path from 'path'
 
-import { DEFAULT_IGNORED_PATHS } from '@codebuff/common/constants/paths'
+import { DEFAULT_IGNORED_PATHS } from '@turbocode/common/constants/paths'
 import {
   createProjectIgnoreFilter,
   DEFAULT_MAX_FILES,
   flattenTree,
   getProjectFileTree,
   isShallowScanRoot,
-} from '@codebuff/common/project-file-tree'
-import { PROJECT_IGNORE_FILES } from '@codebuff/common/util/project-ignore'
+} from '@turbocode/common/project-file-tree'
+import { PROJECT_IGNORE_FILES } from '@turbocode/common/util/project-ignore'
 
 import { getBundledRgPath } from '../native/ripgrep'
 
-import type { CodebuffFileSystem } from '@codebuff/common/types/filesystem'
+import type { TurboCodeFileSystem } from '@turbocode/common/types/filesystem'
 import type { ChildProcessByStdio } from 'child_process'
 import type { Readable } from 'stream'
 
@@ -46,7 +46,7 @@ const selectAll: SelectFiles = (files) => [...files]
  */
 export async function listProjectFiles(params: {
   projectRoot: string
-  fs: CodebuffFileSystem
+  fs: TurboCodeFileSystem
   useRipgrep?: boolean
   select?: SelectFiles
   signal?: AbortSignal
@@ -72,7 +72,7 @@ export async function listProjectFiles(params: {
  * - It prunes by the defaults only as directories, so a default file rule
  *   (`.env.*`) is left to the chain, and below every `.gitignore`, so a
  *   `!.env.example` there still re-includes, as in the walker.
- * - It cannot read `.codebuffignore` or `.manicodeignore`. When one of those
+ * - It cannot read `.turbocodeignore` or `.manicodeignore`. When one of those
  *   re-includes with `!`, possibly something `.gitignore` excluded, the
  *   listing is redone without `.gitignore` pruning. Such a file is found only
  *   where something else is listed beside or below it.
@@ -303,7 +303,7 @@ async function withDefaultDirectoriesIgnoreFile<T>(
     pattern.endsWith('/') ? `${pattern}\n` : `${pattern}/\n`,
   ).join('')
   const dir = await fsPromises
-    .mkdtemp(path.join(os.tmpdir(), 'codebuff-rg-'))
+    .mkdtemp(path.join(os.tmpdir(), 'turbocode-rg-'))
     .catch(() => undefined)
   try {
     const file = dir && path.join(dir, 'default-ignore')

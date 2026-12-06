@@ -1,5 +1,5 @@
 import { useMessageBlockStore } from '../state/message-block-store'
-import { IS_FREEBUFF } from '../utils/constants'
+import { IS_TURBOCODE } from '../utils/constants'
 import { logger } from '../utils/logger'
 import { getSystemMessage } from '../utils/message-history'
 import { saveSettings, loadSettings } from '../utils/settings'
@@ -30,42 +30,42 @@ export const handleAdsEnable = (): {
 }
 
 /**
- * What `handleAdsDisable` answers on the Freebuff binary. It is a backstop, not
- * a reachable command: `FREEBUFF_REMOVED_COMMANDS` (command-registry.ts) and
- * `FREEBUFF_REMOVED_COMMAND_IDS` (slash-commands.ts) have dropped both ads
- * switches from Freebuff since its first build, so no Freebuff release has ever
- * written `adsEnabled` (freebuff-command-aliases.test.ts pins that).
+ * What `handleAdsDisable` answers on the TurboCode binary. It is a backstop, not
+ * a reachable command: `TURBOCODE_REMOVED_COMMANDS` (command-registry.ts) and
+ * `TURBOCODE_REMOVED_COMMAND_IDS` (slash-commands.ts) have dropped both ads
+ * switches from TurboCode since its first build, so no TurboCode release has ever
+ * written `adsEnabled` (turbocode-command-aliases.test.ts pins that).
  *
  * The backstop exists because the rail is part of free mode's price:
  * `getAdsEnabled()` below returns true unconditionally on this binary, while
- * the SAME settings file is read by the Codebuff client, where the key does
+ * the SAME settings file is read by the TurboCode client, where the key does
  * turn ads off. If the registry guard ever regressed, a write here would
- * silently preselect an ad-free Codebuff session.
+ * silently preselect an ad-free TurboCode session.
  *
- * Do not "repair" a stored `adsEnabled: false` on either binary: with Freebuff
- * unable to write it, every such value is a Codebuff user's own choice
- * (including one made in Codebuff's old FREE mode, before 2026-04-18 when that
+ * Do not "repair" a stored `adsEnabled: false` on either binary: with TurboCode
+ * unable to write it, every such value is a TurboCode user's own choice
+ * (including one made in TurboCode's old FREE mode, before 2026-04-18 when that
  * mode still forced ads on).
  */
-export const FREEBUFF_ADS_FIXED_COPY =
-  'Ads cannot be turned off in Freebuff - they pay for the free sessions. ' +
-  'This switch applies only to the Codebuff client.'
+export const TURBOCODE_ADS_FIXED_COPY =
+  'Ads cannot be turned off in TurboCode - they pay for the free sessions. ' +
+  'This switch applies only to the TurboCode client.'
 
 export const handleAdsDisable = (
   deps: {
     /** Pinned for tests only; production reads the build constant. */
-    isFreebuff?: boolean
+    isTurboCode?: boolean
     save?: typeof saveSettings
   } = {},
 ): {
   postUserMessage: (messages: ChatMessage[]) => ChatMessage[]
 } => {
-  if (deps.isFreebuff ?? IS_FREEBUFF) {
+  if (deps.isTurboCode ?? IS_TURBOCODE) {
     logger.info('[gravity] Ads: disable refused (free mode has no ad switch)')
     return {
       postUserMessage: (messages) => [
         ...messages,
-        getSystemMessage(FREEBUFF_ADS_FIXED_COPY),
+        getSystemMessage(TURBOCODE_ADS_FIXED_COPY),
       ],
     }
   }
@@ -82,9 +82,9 @@ export const handleAdsDisable = (
 }
 
 export const getAdsEnabled = (): boolean => {
-  if (IS_FREEBUFF) return true
+  if (IS_TURBOCODE) return true
 
-  // Codebuff LITE is a paid mode now, so use the normal saved setting.
+  // TurboCode LITE is a paid mode now, so use the normal saved setting.
   const settings = loadSettings()
   return settings.adsEnabled ?? false
 }
@@ -232,7 +232,7 @@ export function handleProposalAccept(messages: ChatMessage[]): string | null {
 }
 
 function proposalRefreshUnavailableMessage(): string {
-  return 'Could not refresh this sponsored proposal. Try again when Freebuff reconnects.'
+  return 'Could not refresh this sponsored proposal. Try again when TurboCode reconnects.'
 }
 
 /**

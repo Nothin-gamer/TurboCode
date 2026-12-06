@@ -13,11 +13,11 @@ import type { writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import path from 'path'
 
-import { withTimeout } from '@codebuff/common/util/promise'
+import { withTimeout } from '@turbocode/common/util/promise'
 import {
   getActiveTerminalCommandProcesses,
   runTerminalCommand,
-} from '@codebuff/sdk'
+} from '@turbocode/sdk'
 
 import {
   classifyTerminalBrokerFailure,
@@ -98,7 +98,7 @@ function createTestBroker(stopsOnSignal = true) {
 }
 
 function protocolFilesForThisProcess(): Set<string> {
-  const prefix = `freebuff-terminal-command-broker-${process.pid}-`
+  const prefix = `turbocode-terminal-command-broker-${process.pid}-`
   return new Set(
     readdirSync(tmpdir()).filter((name) => name.startsWith(prefix)),
   )
@@ -142,25 +142,25 @@ describe('terminal command broker', () => {
   test('requires its private environment marker and flag before --', () => {
     expect(
       isTerminalCommandBrokerInvocation(
-        ['freebuff', '--terminal-command-broker'],
-        { CODEBUFF_TERMINAL_COMMAND_BROKER: '1' },
+        ['turbocode', '--terminal-command-broker'],
+        { TURBOCODE_TERMINAL_COMMAND_BROKER: '1' },
       ),
     ).toBe(true)
     expect(
       isTerminalCommandBrokerInvocation(
-        ['freebuff', '--', '--terminal-command-broker'],
-        { CODEBUFF_TERMINAL_COMMAND_BROKER: '1' },
+        ['turbocode', '--', '--terminal-command-broker'],
+        { TURBOCODE_TERMINAL_COMMAND_BROKER: '1' },
       ),
     ).toBe(false)
     expect(
       isTerminalCommandBrokerInvocation(
-        ['freebuff', '--terminal-command-broker'],
+        ['turbocode', '--terminal-command-broker'],
         {},
       ),
     ).toBe(false)
     expect(
-      isTerminalCommandBrokerInvocation(['freebuff'], {
-        CODEBUFF_TERMINAL_COMMAND_BROKER: '1',
+      isTerminalCommandBrokerInvocation(['turbocode'], {
+        TURBOCODE_TERMINAL_COMMAND_BROKER: '1',
       }),
     ).toBe(false)
   })
@@ -168,16 +168,16 @@ describe('terminal command broker', () => {
   test('accepts protocol files only at the constrained temp path', () => {
     const validPath = path.join(
       tmpdir(),
-      `freebuff-terminal-command-broker-${process.pid}-${crypto.randomUUID()}.json`,
+      `turbocode-terminal-command-broker-${process.pid}-${crypto.randomUUID()}.json`,
     )
     expect(
       protocolPathFromEnv({
-        CODEBUFF_TERMINAL_COMMAND_BROKER_PROTOCOL: validPath,
+        TURBOCODE_TERMINAL_COMMAND_BROKER_PROTOCOL: validPath,
       }),
     ).toBe(validPath)
     expect(() =>
       protocolPathFromEnv({
-        CODEBUFF_TERMINAL_COMMAND_BROKER_PROTOCOL: path.join(
+        TURBOCODE_TERMINAL_COMMAND_BROKER_PROTOCOL: path.join(
           tmpdir(),
           'wrong-prefix.json',
         ),
@@ -185,7 +185,7 @@ describe('terminal command broker', () => {
     ).toThrow('terminal command broker protocol path was invalid')
     expect(() =>
       protocolPathFromEnv({
-        CODEBUFF_TERMINAL_COMMAND_BROKER_PROTOCOL: path.join(
+        TURBOCODE_TERMINAL_COMMAND_BROKER_PROTOCOL: path.join(
           tmpdir(),
           'nested',
           path.basename(validPath),
@@ -297,7 +297,7 @@ describe('terminal command broker', () => {
         terminalCommandBroker: broker,
       }),
     ).rejects.toThrow(
-      'Failed to start terminal command broker: helper executable is unavailable\n\nRestart Freebuff and try again.',
+      'Failed to start terminal command broker: helper executable is unavailable\n\nRestart TurboCode and try again.',
     )
     expect(failures).toEqual([{ stage: 'spawn', failureCode: 'unknown' }])
   })
@@ -308,7 +308,7 @@ describe('terminal command broker', () => {
       invocation: () => ({
         executable: path.join(
           tmpdir(),
-          `missing-freebuff-broker-${crypto.randomUUID()}`,
+          `missing-turbocode-broker-${crypto.randomUUID()}`,
         ),
         args: [],
       }),
@@ -343,7 +343,7 @@ describe('terminal command broker', () => {
         timeout_seconds: 10,
         terminalCommandBroker: broker,
       }),
-    ).rejects.toThrow('Restart Freebuff and try again.')
+    ).rejects.toThrow('Restart TurboCode and try again.')
   })
 
   test('adds recovery guidance when the helper exits before responding', async () => {
@@ -354,7 +354,7 @@ describe('terminal command broker', () => {
         args: [
           path.join(
             tmpdir(),
-            `missing-freebuff-entry-${crypto.randomUUID()}.ts`,
+            `missing-turbocode-entry-${crypto.randomUUID()}.ts`,
           ),
         ],
       }),
@@ -375,7 +375,7 @@ describe('terminal command broker', () => {
     }
 
     expect(failureMessage).toContain('Terminal command broker failed:')
-    expect(failureMessage).toContain('Restart Freebuff and try again.')
+    expect(failureMessage).toContain('Restart TurboCode and try again.')
     expect(failures).toEqual([
       { stage: 'completion', failureCode: 'protocol_missing' },
     ])
@@ -429,8 +429,8 @@ describe('terminal command broker', () => {
     expect(failureMessage).toContain('Terminal command broker failed:')
     expect(failureMessage).not.toContain('JSON Parse error')
     expect(failureMessage).toContain('The temp directory /tmp is full.')
-    expect(failureMessage).toContain('Freebuff does not need to be restarted.')
-    expect(failureMessage).not.toContain('Restart Freebuff and try again.')
+    expect(failureMessage).toContain('TurboCode does not need to be restarted.')
+    expect(failureMessage).not.toContain('Restart TurboCode and try again.')
     expect(failures).toEqual([
       { stage: 'completion', failureCode: 'invalid_response' },
     ])
@@ -455,11 +455,11 @@ describe('terminal command broker', () => {
         timeout_seconds: 10,
         terminalCommandBroker: broker,
       }),
-    ).rejects.toThrow('Restart Freebuff and try again.')
+    ).rejects.toThrow('Restart TurboCode and try again.')
   })
 
   test('a failed result write removes the partial file and explains itself on stderr', () => {
-    const tempDir = mkdtempSync(path.join(tmpdir(), 'codebuff-broker-enospc-'))
+    const tempDir = mkdtempSync(path.join(tmpdir(), 'turbocode-broker-enospc-'))
     const protocolPath = path.join(tempDir, 'result.json')
     const diagnostics: string[] = []
     try {
@@ -490,7 +490,7 @@ describe('terminal command broker', () => {
   })
 
   test('probes the temp directory without leaving files behind', () => {
-    const tempDir = mkdtempSync(path.join(tmpdir(), 'codebuff-broker-probe-'))
+    const tempDir = mkdtempSync(path.join(tmpdir(), 'turbocode-broker-probe-'))
     try {
       expect(probeTempDirectory(tempDir)).toBeNull()
       expect(readdirSync(tempDir)).toEqual([])
@@ -508,7 +508,7 @@ describe('terminal command broker', () => {
     // broker's own message for a command it failed to spawn.
     const missingCwd = path.join(
       tmpdir(),
-      `missing-freebuff-cwd-${crypto.randomUUID()}`,
+      `missing-turbocode-cwd-${crypto.randomUUID()}`,
     )
 
     let failureMessage = ''
@@ -524,7 +524,7 @@ describe('terminal command broker', () => {
     }
 
     expect(failureMessage).toContain('ENOENT')
-    expect(failureMessage).not.toContain('Restart Freebuff and try again.')
+    expect(failureMessage).not.toContain('Restart TurboCode and try again.')
   })
 
   test('kills the broker process group after a timeout', async () => {
@@ -570,7 +570,7 @@ describe('terminal command broker', () => {
 
   test('leaves no live background descendants after successful completion', async () => {
     if (process.platform === 'win32') return
-    const tempDir = mkdtempSync(path.join(tmpdir(), 'codebuff-broker-child-'))
+    const tempDir = mkdtempSync(path.join(tmpdir(), 'turbocode-broker-child-'))
     const pidFile = path.join(tempDir, 'child.pid')
     try {
       await runTerminalCommand({
@@ -627,7 +627,7 @@ describe('terminal command broker', () => {
       detached?: boolean
     } = {},
   ) => {
-    const tempDir = mkdtempSync(path.join(tmpdir(), 'codebuff-broker-stop-'))
+    const tempDir = mkdtempSync(path.join(tmpdir(), 'turbocode-broker-stop-'))
     const failures: unknown[] = []
     const started = createTerminalCommandBroker({
       stopsOnSignal: () => stopsOnSignal,
@@ -1016,7 +1016,7 @@ describe('terminal command broker', () => {
       process.kill(run.started.pid!, 'SIGKILL')
       const { error } = await run.outcome
       expect(error).toContain('stopped by SIGKILL')
-      expect(error).not.toContain('Restart Freebuff')
+      expect(error).not.toContain('Restart TurboCode')
     } finally {
       run.cleanup()
     }
@@ -1035,7 +1035,7 @@ describe('terminal command broker', () => {
       const { error } = await run.outcome
       expect(Date.now() - killedAt).toBeLessThan(2_000)
       expect(error).toContain('stopped by SIGKILL')
-      expect(error).not.toContain('Restart Freebuff')
+      expect(error).not.toContain('Restart TurboCode')
       expect(await waitFor(() => !isProcessRunning(childPid), 1_000)).toBe(true)
     } finally {
       run.cleanup()
@@ -1058,7 +1058,7 @@ describe('terminal command broker', () => {
       process.kill(commandPid, 'SIGKILL')
       const { error } = await run.outcome
       expect(error).toContain('protocol response was missing')
-      expect(error).toContain('Restart Freebuff')
+      expect(error).toContain('Restart TurboCode')
       expect(run.failures).toHaveLength(1)
     } finally {
       run.cleanup()
@@ -1099,7 +1099,7 @@ describe('terminal command broker', () => {
   })
 
   test('reaps its command when the owning CLI process disappears', async () => {
-    const tempDir = mkdtempSync(path.join(tmpdir(), 'codebuff-broker-owner-'))
+    const tempDir = mkdtempSync(path.join(tmpdir(), 'turbocode-broker-owner-'))
     const brokerPidPath = path.join(tempDir, 'broker.pid')
     const commandPidPath = path.join(tempDir, 'command.pid')
     const owner = spawn(

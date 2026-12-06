@@ -64,7 +64,7 @@ describe('doc body layout', () => {
 })
 
 describe('doc suggestions sidecar', () => {
-  const record: DocSuggestionRecord = { id: 'sg-1', kind: 'replace', before: 'Old “quoted” line', after: 'New line ✓', hint: 1, by: 'Freebuff' }
+  const record: DocSuggestionRecord = { id: 'sg-1', kind: 'replace', before: 'Old “quoted” line', after: 'New line ✓', hint: 1, by: 'TurboCode' }
 
   test('a line round-trips any text and is a plain Markdown comment', () => {
     const line = suggestionLine(record)
@@ -172,7 +172,7 @@ describe('doc patch ops', () => {
     const split = splitDocSuggestions(next)
     expect(split.content).toBe(body)
     expect(split.suggestions).toEqual([
-      expect.objectContaining({ kind: 'replace', before: 'None yet.', after: 'Two risks.', note: 'Name them', by: 'Freebuff', at: NOW, hint: 3 }),
+      expect.objectContaining({ kind: 'replace', before: 'None yet.', after: 'Two risks.', note: 'Name them', by: 'TurboCode', at: NOW, hint: 3 }),
     ])
     // A later edit keeps the suggestion; accepting it applies the change.
     const later = ok(applyDocOp(next, { op: 'replaceBlock', block: 1, hash: hash(body, 1), markdown: 'Ship now.' }))
@@ -198,7 +198,7 @@ describe('doc patch ops', () => {
     expect(outline).toContain(`1 paragraph ${hash(body, 1)}: Ship the page.`)
     expect(outline).toContain('0 h2 ')
     expect(outline).toContain('Tab "Notes" (tab: notes, marker block 4)')
-    expect(outline).toContain('delete near block 3 by you (Freebuff): "None yet."')
+    expect(outline).toContain('delete near block 3 by you (TurboCode): "None yet."')
     expect(outline).not.toContain('fb-suggestion')
   })
 

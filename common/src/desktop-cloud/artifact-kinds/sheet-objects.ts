@@ -1,5 +1,5 @@
 /**
- * Freebuff Sheets — a tab's side objects as pure edits: merges, declared tables, the filter
+ * TurboCode Sheets — a tab's side objects as pure edits: merges, declared tables, the filter
  * range, conditional rules, validations (checkbox and dropdown cells), plus find and replace.
  * Every function returns its input unchanged when there is nothing to do.
  */

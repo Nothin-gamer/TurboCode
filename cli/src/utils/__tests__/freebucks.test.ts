@@ -10,12 +10,12 @@ import {
   sortModelsByPrice,
 } from '../freebucks'
 
-import type { FreebuffFreebucksInfo } from '@codebuff/common/types/freebuff-session'
+import type { TurboCodeFreebucksInfo } from '@turbocode/common/types/turbocode-session'
 
 /** 30 left in today's pool, 20 banked, GLM 5 / MiMo 10 / Flash 15. */
 const metered = (
-  over: Partial<FreebuffFreebucksInfo> = {},
-): FreebuffFreebucksInfo => ({
+  over: Partial<TurboCodeFreebucksInfo> = {},
+): TurboCodeFreebucksInfo => ({
   balance: 50,
   daily: {
     limit: 75,
@@ -206,7 +206,7 @@ describe('the header line', () => {
   test('omits the allowance a server did not send, rather than showing $0', () => {
     // "$0 left" to somebody with a full allowance is worse than saying nothing.
     const { monthly: _drop, ...rest } = metered()
-    expect(freebucksHeaderLine(rest as FreebuffFreebucksInfo)).toBe(
+    expect(freebucksHeaderLine(rest as TurboCodeFreebucksInfo)).toBe(
       '6:00/15:00 hours daily · 4 hours in wallet',
     )
   })

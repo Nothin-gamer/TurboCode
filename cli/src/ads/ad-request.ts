@@ -8,13 +8,13 @@
  * lived inside `useGravityAd`'s closure, so a second caller was a second body,
  * free to omit one of them and be quietly mistargeted.
  */
-import { WEBSITE_URL } from '@codebuff/sdk'
-import { getAdUserAgent } from '@codebuff/common/util/ad-user-agent'
-import { COMPOSER_INTENT_MAX_DRAFT_CHARS } from '@codebuff/common/ads/composer-intent-scheduler'
+import { WEBSITE_URL } from '@turbocode/sdk'
+import { getAdUserAgent } from '@turbocode/common/util/ad-user-agent'
+import { COMPOSER_INTENT_MAX_DRAFT_CHARS } from '@turbocode/common/ads/composer-intent-scheduler'
 
 import { collectCliAdClientContext } from './ad-client-context'
 import { getSessionDockArm } from '../hooks/use-dock-panel'
-import { FREEBUFF_WEB_URL } from '../login/constants'
+import { TURBOCODE_WEB_URL } from '../login/constants'
 import { tryGetProjectRoot } from '../project-files'
 import { useChatStore } from '../state/chat-store'
 import {
@@ -26,7 +26,7 @@ import { getAuthToken } from '../utils/auth'
 import { logger } from '../utils/logger'
 import { cachedSponsoredCliCapability } from '../utils/sponsored-cli-capability'
 
-import type { Message } from '@codebuff/sdk'
+import type { Message } from '@turbocode/sdk'
 import type { AdProvider, AdSurface } from '../hooks/use-gravity-ad'
 
 type AdMessage = {
@@ -166,7 +166,7 @@ export async function buildAdAuctionRequest(params: {
   placementId?: string
   placementIds?: string[]
   /**
-   * Whether this request may be routed to Freebuff Web's sponsored-capable
+   * Whether this request may be routed to TurboCode Web's sponsored-capable
    * `/api/ads` when the project supports a sponsored run.
    *
    * FALSE FOR A PARTNER SLOT. That route resolves a placement against the
@@ -203,7 +203,7 @@ export async function buildAdAuctionRequest(params: {
   const clientContext = collectCliAdClientContext()
 
   return {
-    url: `${capabilityRoute ? FREEBUFF_WEB_URL : WEBSITE_URL}${capabilityRoute ? '/api/ads' : '/api/v1/ads'}`,
+    url: `${capabilityRoute ? TURBOCODE_WEB_URL : WEBSITE_URL}${capabilityRoute ? '/api/ads' : '/api/v1/ads'}`,
     init: {
       method: 'POST',
       headers: {

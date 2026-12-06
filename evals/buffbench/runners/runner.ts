@@ -1,8 +1,8 @@
 import type {
   AgentUsageData,
   ContextCompactionData,
-} from '@codebuff/common/types/contracts/llm'
-import type { PrintModeEvent } from '@codebuff/common/types/print-mode'
+} from '@turbocode/common/types/contracts/llm'
+import type { PrintModeEvent } from '@turbocode/common/types/print-mode'
 
 export type AgentStep = PrintModeEvent
 
@@ -17,7 +17,7 @@ export type RunnerResult = {
   steps: AgentStep[]
   totalCostUsd: number
   diff: string
-  /** Codebuff runs only. */
+  /** TurboCode runs only. */
   contextLog?: ContextLogEntry[]
   /** Why the run ended early, when it did: the SDK's error message. A run that
    *  died with no edits is then recorded as a failure, not as an agent that

@@ -225,7 +225,7 @@ export type ArtifactViewContext = z.infer<typeof artifactViewContextSchema>
  * the lowest-priority parts go first (filters, excerpts, names, lists, then the selection, then
  * the title), each named in `truncated`.
  */
-export const ARTIFACT_CONTEXT_HEADER = 'x-freebuff-artifact-context'
+export const ARTIFACT_CONTEXT_HEADER = 'x-turbocode-artifact-context'
 /** Encoded header characters accepted (base64 of the JSON, so titles in any script survive). */
 export const ARTIFACT_CONTEXT_HEADER_MAX_CHARS = 8000
 /** The body copy's JSON characters at most: a view is ids and short excerpts, never a body. */

@@ -7,7 +7,7 @@ export const WARMUP_REFUSAL =
   'Cloud workspace startup is still in progress. This tool has NOT run yet. This is a temporary ' +
   'startup delay, not a permission denial or a task failure. The tool will be available after ' +
   'the workspace is ready. Continue reading or inspecting, then retry this tool in a few seconds. ' +
-  'Do not end the task or report that permissions blocked it; Freebuff will continue the run in Cloud.'
+  'Do not end the task or report that permissions blocked it; TurboCode will continue the run in Cloud.'
 
 /** Appended to the warm-up agent's instructions, in every harness. */
 export const WARMUP_GUIDANCE = `This task runs in a cloud workspace that is still starting. For its first moments you have read-only access to the project: read, search and inspect freely. Tools that write files or run commands that could change them return a "this cloud workspace is still starting" message until it is ready, which can take a little time. That message is temporary, not a failure: keep exploring, then ask for the change again. Never end your turn or tell the user you could not do something because of it.`
@@ -24,7 +24,7 @@ export const WARMUP_HOLD_MS = 15_000
  */
 export const WARMUP_REFUSED_EVENT = 'warmup_refused'
 
-/** Freebuff's own tools a warm-up may use: they read, ask or show, and change nothing. */
+/** TurboCode's own tools a warm-up may use: they read, ask or show, and change nothing. */
 export const WARMUP_THREAD_TOOLS = new Set([
   'suggest_prompts',
   'ask_questions',
@@ -42,7 +42,7 @@ export const WARMUP_THREAD_TOOLS = new Set([
 ])
 
 /**
- * The Freebuff agent's device tools that only read. `run_terminal_command` is not one: Desktop
+ * The TurboCode agent's device tools that only read. `run_terminal_command` is not one: Desktop
  * runs a warm-up command only when it inspects (warmupCommandRefusalReason) and refuses the rest.
  */
 export const WARMUP_DEVICE_READ_TOOLS = new Set([

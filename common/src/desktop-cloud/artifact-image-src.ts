@@ -1,7 +1,7 @@
 /**
  * Which image addresses an artifact may hold, shared by the kinds' validators
  * (artifact-kinds/slides.ts, whiteboard.ts, design.ts) and the renderers'
- * load decision (freebuff/web …/artifacts/remote-images.ts).
+ * load decision (turbocode/web …/artifacts/remote-images.ts).
  *
  * Validation stays permissive on purpose (save and restore re-validate whole
  * stored bodies, so tightening would strand existing artifacts): an https URL,

@@ -73,18 +73,18 @@ describe.skipIf(!tmuxAvailable || !sdkBuilt)(
             }),
           ),
         )
-        // Clear FREEBUFF_MODE from the tmux global env. A previous freebuff
-        // build or `bun run dev:freebuff` invocation in the same tmux server
+        // Clear TURBOCODE_MODE from the tmux global env. A previous turbocode
+        // build or `bun run dev:turbocode` invocation in the same tmux server
         // can leave it set globally, which would make this test see the
-        // freebuff CLI variant (which has no `--agent` flag).
-        await tmux(['set-environment', '-gu', 'FREEBUFF_MODE']).catch(() => {})
+        // turbocode CLI variant (which has no `--agent` flag).
+        await tmux(['set-environment', '-gu', 'TURBOCODE_MODE']).catch(() => {})
       }
     })
 
     test(
       'CLI starts and displays help output',
       async () => {
-        const sessionName = 'codebuff-test-' + Date.now()
+        const sessionName = 'turbocode-test-' + Date.now()
 
         try {
           // Create session with --help flag and keep it alive with '; sleep 2'
@@ -130,7 +130,7 @@ describe.skipIf(!tmuxAvailable || !sdkBuilt)(
     test(
       'CLI accepts --agent flag',
       async () => {
-        const sessionName = 'codebuff-test-' + Date.now()
+        const sessionName = 'turbocode-test-' + Date.now()
 
         try {
           // Start CLI with --agent flag (it will wait for input, so we can capture)

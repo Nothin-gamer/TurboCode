@@ -1,22 +1,22 @@
-import { isFreebuffLimitedOfferModelId } from '@codebuff/common/constants/freebuff-models'
+import { isTurboCodeLimitedOfferModelId } from '@turbocode/common/constants/turbocode-models'
 import {
-  FREEBUFF_CLI_BASE3_AGENT_ID_BY_MODEL,
-  hasFreebuffRootSystemPromptOpening,
-} from '@codebuff/common/constants/free-agents'
+  TURBOCODE_CLI_BASE3_AGENT_ID_BY_MODEL,
+  hasTurboCodeRootSystemPromptOpening,
+} from '@turbocode/common/constants/free-agents'
 import {
   compactionPolicyForModel,
   LEAN_COMPACTION_POLICY,
-} from '@codebuff/common/constants/compaction-policy'
+} from '@turbocode/common/constants/compaction-policy'
 import {
   TURN_ENDING_NOTE,
   TURN_ENDING_RULE,
-} from '@codebuff/common/constants/turn-ending-rule'
+} from '@turbocode/common/constants/turn-ending-rule'
 import {
-  FREEBUFF_MUSE_SPARK_13_CONTRIBUTOR_MODEL_ID,
-  FREEBUFF_SOLAR_MINI_4_MODEL_ID,
-  FREEBUFF_SOLAR_PRO_4_MODEL_ID,
-  SUPPORTED_FREEBUFF_MODELS,
-} from '@codebuff/common/constants/freebuff-models'
+  TURBOCODE_MUSE_SPARK_13_CONTRIBUTOR_MODEL_ID,
+  TURBOCODE_SOLAR_MINI_4_MODEL_ID,
+  TURBOCODE_SOLAR_PRO_4_MODEL_ID,
+  SUPPORTED_TURBOCODE_MODELS,
+} from '@turbocode/common/constants/turbocode-models'
 import { describe, test, expect } from 'bun:test'
 
 import base3, {
@@ -52,16 +52,16 @@ import base3Lite from '../base3-lite'
 /**
  * The CLI's base3 roots.
  *
- * `CLI_HARNESS` routes DEFAULT, LITE, and Freebuff turns here. These definitions
+ * `CLI_HARNESS` routes DEFAULT, LITE, and TurboCode turns here. These definitions
  * ship compiled into the CLI binary, so a regression requires a new release to
  * repair rather than a server-side kill switch (see
- * docs/freebuff-base3-harness.md).
+ * docs/turbocode-base3-harness.md).
  *
  * What makes base3 cheaper rides on the DEFINITION, not the call site — the
  * runtime reads `windowedFileReads` and `compactContext` straight off the agent
  * template. A root that loses one keeps working and quietly costs base2 money
  * again. The Web bundle has the same assertions for its own roots
- * (freebuff_bundled_agents.test.ts); these are the CLI's, which ship compiled
+ * (turbocode_bundled_agents.test.ts); these are the CLI's, which ship compiled
  * into the binary instead.
  */
 const CLI_ROOTS = [
@@ -118,9 +118,9 @@ describe('base3 CLI roots', () => {
       // refactor of base3's own list cannot move both sides at once.
       expect(agent.instructionsPrompt).toBe(
         [
-          FREEBUFF_MUSE_SPARK_13_CONTRIBUTOR_MODEL_ID,
-          FREEBUFF_SOLAR_PRO_4_MODEL_ID,
-          FREEBUFF_SOLAR_MINI_4_MODEL_ID,
+          TURBOCODE_MUSE_SPARK_13_CONTRIBUTOR_MODEL_ID,
+          TURBOCODE_SOLAR_PRO_4_MODEL_ID,
+          TURBOCODE_SOLAR_MINI_4_MODEL_ID,
         ].includes(agent.model as string)
           ? TURN_ENDING_NOTE
           : undefined,
@@ -161,7 +161,7 @@ describe('base3 CLI roots', () => {
   test('declares no reasoning, leaving the catalog the single authority', () => {
     // An agent-declared reasoning reaches the wire as `body.reasoning`, which
     // makes the agent the authority on effort and leaves
-    // applyFreebuffReasoningDefaults unable to tell a model default apart from
+    // applyTurboCodeReasoningDefaults unable to tell a model default apart from
     // a user's pick — so the effort control silently does nothing on exactly
     // the models people most want to tune. The Web roots make this structural
     // by having no such parameter; the CLI roots spread object literals, so
@@ -175,17 +175,17 @@ describe('base3 CLI roots', () => {
     // The appendix is appended, never prepended: the canonical opening must
     // stay first.
     for (const agent of CLI_ROOTS) {
-      expect(hasFreebuffRootSystemPromptOpening(agent.systemPrompt!)).toBe(true)
+      expect(hasTurboCodeRootSystemPromptOpening(agent.systemPrompt!)).toBe(true)
       expect(
-        agent.systemPrompt!.match(/\{CODEBUFF_GIT_CHANGES_PROMPT\}/g),
+        agent.systemPrompt!.match(/\{TURBOCODE_GIT_CHANGES_PROMPT\}/g),
       ).toHaveLength(1)
     }
   })
 
-  test('every Freebuff root is pinned to the model its id is registered under', () => {
+  test('every TurboCode root is pinned to the model its id is registered under', () => {
     const byId = new Map(CLI_ROOTS.map((a) => [a.id, a]))
     for (const [model, agentId] of Object.entries(
-      FREEBUFF_CLI_BASE3_AGENT_ID_BY_MODEL,
+      TURBOCODE_CLI_BASE3_AGENT_ID_BY_MODEL,
     )) {
       // A root whose model disagrees with the allowlist cannot run.
       expect(byId.get(agentId)?.model).toBe(model)
@@ -193,16 +193,16 @@ describe('base3 CLI roots', () => {
   })
 
   test('ships a root for every model the picker offers', () => {
-    for (const model of SUPPORTED_FREEBUFF_MODELS) {
-      if (isFreebuffLimitedOfferModelId(model.id)) continue
-      const agentId = FREEBUFF_CLI_BASE3_AGENT_ID_BY_MODEL[model.id]
+    for (const model of SUPPORTED_TURBOCODE_MODELS) {
+      if (isTurboCodeLimitedOfferModelId(model.id)) continue
+      const agentId = TURBOCODE_CLI_BASE3_AGENT_ID_BY_MODEL[model.id]
       expect(agentId).toBeDefined()
       expect(CLI_ROOTS.some((a) => a.id === agentId)).toBe(true)
     }
   })
 
   test('leaves the bare harness alone, so Desktop does not inherit CLI tools', () => {
-    // freebuff-desktop builds THREAD_AGENT_TOOLS by unioning
+    // turbocode-desktop builds THREAD_AGENT_TOOLS by unioning
     // createBase3().toolNames with its own extras, so anything added to the
     // base factory lands on every Desktop thread silently.
     expect(createBase3().toolNames).toEqual([
@@ -232,7 +232,7 @@ describe('base3 CLI roots', () => {
     expect(workspace.systemPrompt).toContain('when the user explicitly asks you to ask questions')
     expect(workspace.systemPrompt).toContain('choose the smallest useful scope')
     expect(workspace.systemPrompt).toContain(TURN_ENDING_RULE)
-    expect(hasFreebuffRootSystemPromptOpening(workspace.systemPrompt!)).toBe(true)
+    expect(hasTurboCodeRootSystemPromptOpening(workspace.systemPrompt!)).toBe(true)
 
     expect(cli.toolNames).toContain('write_todos')
     expect(cli.systemPrompt).toContain('settle the scope yourself, build the smallest version that meets the goal')
@@ -296,7 +296,7 @@ describe('base3 CLI roots', () => {
     expect(withoutUser.systemPrompt).not.toContain(CLI_FOLLOWUP_ORDER_RULE)
   })
 
-  // Freebuff users reported models refusing work because they were "running
+  // TurboCode users reported models refusing work because they were "running
   // out of time" after deadline wording reached every root's system prompt.
   // Only a host that supplies `deadlineAt` may talk about time.
   test('never tells the model it is short on time', () => {
@@ -313,7 +313,7 @@ describe('base3 CLI roots', () => {
     }
   })
 
-  // docs/freebuff-muse-spark.md: Muse Spark ended turns on "let me check…".
+  // docs/turbocode-muse-spark.md: Muse Spark ended turns on "let me check…".
   test('states that a message without a tool call ends the turn', () => {
     for (const prompt of [
       createBase3().systemPrompt!,
@@ -325,7 +325,7 @@ describe('base3 CLI roots', () => {
 
   // Flash on this prompt read every verification and planning rule as a
   // standing order and built far past small asks, and built a large version of
-  // open-ended asks instead of settling scope (docs/freebuff-base3-harness.md,
+  // open-ended asks instead of settling scope (docs/turbocode-base3-harness.md,
   // "Scope discipline"). The completeness half stays: base3 once lost to base2
   // on Flash for leaving requested work undone.
   test('sizes the work to the request, without dropping completeness', () => {
@@ -353,10 +353,10 @@ describe('base3 CLI roots', () => {
     }
   })
 
-  test('brands Freebuff roots as Freebuff, and Codebuff roots as Codebuff', () => {
-    expect(base3FreeDeepseek.systemPrompt).toContain('Freebuff')
+  test('brands TurboCode roots as TurboCode, and TurboCode roots as TurboCode', () => {
+    expect(base3FreeDeepseek.systemPrompt).toContain('TurboCode')
     expect(base3FreeDeepseek.systemPrompt).not.toContain('/usage')
-    // Codebuff's paid modes explain credits; Freebuff has none to explain.
+    // TurboCode's paid modes explain credits; TurboCode has none to explain.
     expect(base3.systemPrompt).toContain('/usage')
   })
 })

@@ -1,4 +1,4 @@
-import { jsonToolResult } from '@codebuff/common/util/messages'
+import { jsonToolResult } from '@turbocode/common/util/messages'
 
 import {
   hasFileEditTool,
@@ -7,25 +7,25 @@ import {
   writeTodosUnchangedMessage,
 } from '../../../util/todo-loop'
 
-import type { CodebuffToolHandlerFunction } from '../handler-function-type'
+import type { TurboCodeToolHandlerFunction } from '../handler-function-type'
 import type {
-  CodebuffToolCall,
-  CodebuffToolOutput,
-} from '@codebuff/common/tools/list'
-import type { AgentState } from '@codebuff/common/types/session-state'
-import type { AgentTemplate } from '@codebuff/common/types/agent-template'
-import type { Logger } from '@codebuff/common/types/contracts/logger'
+  TurboCodeToolCall,
+  TurboCodeToolOutput,
+} from '@turbocode/common/tools/list'
+import type { AgentState } from '@turbocode/common/types/session-state'
+import type { AgentTemplate } from '@turbocode/common/types/agent-template'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
 
 type ToolName = 'write_todos'
 export const handleWriteTodos = (async (params: {
   previousToolCallFinished: Promise<void>
-  toolCall: CodebuffToolCall<ToolName>
+  toolCall: TurboCodeToolCall<ToolName>
   agentState?: AgentState
   agentTemplate?: AgentTemplate
   logger?: Logger
   runId?: string
   userId?: string
-}): Promise<{ output: CodebuffToolOutput<ToolName> }> => {
+}): Promise<{ output: TurboCodeToolOutput<ToolName> }> => {
   const {
     previousToolCallFinished,
     toolCall,
@@ -67,4 +67,4 @@ export const handleWriteTodos = (async (params: {
   }
 
   return { output: jsonToolResult({ message: 'Todos written' }) }
-}) satisfies CodebuffToolHandlerFunction<ToolName>
+}) satisfies TurboCodeToolHandlerFunction<ToolName>

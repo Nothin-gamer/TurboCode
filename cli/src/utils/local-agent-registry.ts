@@ -7,22 +7,22 @@ import {
   loadLocalAgents as sdkLoadLocalAgents,
   loadMCPConfigSync,
   setLocalMcpCredentialResolver,
-} from '@codebuff/sdk'
+} from '@turbocode/sdk'
 
-import { importedMcpOff } from '@codebuff/common/setup-import/local-sinks'
+import { importedMcpOff } from '@turbocode/common/setup-import/local-sinks'
 import { resolveCliImportedMcp } from './imported-mcp'
-import type { MCPConfig } from '@codebuff/common/types/mcp'
+import type { MCPConfig } from '@turbocode/common/types/mcp'
 
-import { getFreebuffModelDirectory } from '../state/freebuff-catalog-store'
-import { getSelectedFreebuffModel } from '../state/freebuff-model-store'
+import { getTurboCodeModelDirectory } from '../state/turbocode-catalog-store'
+import { getSelectedTurboCodeModel } from '../state/turbocode-model-store'
 import { getProjectRoot } from '../project-files'
-import { IS_FREEBUFF, type AgentMode } from './constants'
-import { getAgentIdForMode } from './freebuff-agent-selection'
-import { freebuffCatalogRootAgent } from './freebuff-catalog-agent'
+import { IS_TURBOCODE, type AgentMode } from './constants'
+import { getAgentIdForMode } from './turbocode-agent-selection'
+import { turbocodeCatalogRootAgent } from './turbocode-catalog-agent'
 import { logger } from './logger'
 import * as bundledAgentsModule from '../agents/bundled-agents.generated'
 
-import type { AgentDefinition } from '@codebuff/common/templates/initial-agents-dir/types/agent-definition'
+import type { AgentDefinition } from '@turbocode/common/templates/initial-agents-dir/types/agent-definition'
 
 // ============================================================================
 // Constants and types
@@ -34,7 +34,7 @@ export interface LocalAgentInfo {
   id: string
   displayName: string
   filePath: string
-  /** True if this is a bundled Codebuff agent (not user-created) */
+  /** True if this is a bundled TurboCode agent (not user-created) */
   isBundled?: boolean
 }
 
@@ -67,7 +67,7 @@ let mcpServersCache: Record<string, MCPConfig> = {}
 export async function initializeAgentRegistry({
   agentDirs = getDefaultAgentDirs(),
 }: { agentDirs?: string[] } = {}): Promise<void> {
-  if (IS_FREEBUFF) setLocalMcpCredentialResolver(resolveCliImportedMcp)
+  if (IS_TURBOCODE) setLocalMcpCredentialResolver(resolveCliImportedMcp)
   try {
     userAgentsCache = await sdkLoadLocalAgents({ verbose: false, agentDirs })
     // Build ID-to-filepath map by scanning the same agent directories
@@ -250,16 +250,16 @@ const cachedAgentsByMode: Map<string, LocalAgentInfo[]> = new Map()
 export const loadLocalAgents = (
   currentAgentMode?: AgentMode,
 ): LocalAgentInfo[] => {
-  const selectedFreebuffModel = IS_FREEBUFF ? getSelectedFreebuffModel() : null
-  const cacheKey = selectedFreebuffModel
-    ? `${currentAgentMode ?? 'all'}:${selectedFreebuffModel}`
+  const selectedTurboCodeModel = IS_TURBOCODE ? getSelectedTurboCodeModel() : null
+  const cacheKey = selectedTurboCodeModel
+    ? `${currentAgentMode ?? 'all'}:${selectedTurboCodeModel}`
     : (currentAgentMode ?? 'all')
   const cached = cachedAgentsByMode.get(cacheKey)
   if (cached) {
     return cached
   }
 
-  // Get bundled agents - these are the default Codebuff agents
+  // Get bundled agents - these are the default TurboCode agents
   // compiled into the CLI binary at build time
   const bundledAgentsInfo = getBundledAgentsAsLocalInfo()
   const bundledAgents = getBundledAgents()
@@ -326,19 +326,19 @@ export const loadLocalAgents = (
  * without needing to modify the base agent definition.
  */
 export const loadAgentDefinitions = (): AgentDefinition[] => {
-  // Start with bundled agents - these are the default Codebuff agents
+  // Start with bundled agents - these are the default TurboCode agents
   const bundledAgents = getBundledAgents()
   const definitions: AgentDefinition[] = Object.values(bundledAgents).map(
     (def) => ({ ...def }),
   )
   const bundledIds = new Set(Object.keys(bundledAgents))
 
-  // The catalog root (docs/freebuff-model-catalog.md) is not bundled: it is
+  // The catalog root (docs/turbocode-model-catalog.md) is not bundled: it is
   // built from the selected catalog row, whose handle rotates, so it is
   // rebuilt on every load and only exists while a catalog row is selected.
   // Added before the merges below so it gets the same MCP servers and user
   // agents as every bundled root.
-  const catalogRoot = IS_FREEBUFF ? selectedFreebuffCatalogRoot() : undefined
+  const catalogRoot = IS_TURBOCODE ? selectedTurboCodeCatalogRoot() : undefined
   if (catalogRoot) definitions.push(catalogRoot)
 
   // Get user agents from the SDK-loaded cache
@@ -403,11 +403,11 @@ export const loadAgentDefinitions = (): AgentDefinition[] => {
 }
 
 /** The runtime root for the selected catalog row, when one is selected. */
-const selectedFreebuffCatalogRoot = (): AgentDefinition | undefined => {
-  const selection = getSelectedFreebuffModel()
-  const row = getFreebuffModelDirectory().row(selection)
+const selectedTurboCodeCatalogRoot = (): AgentDefinition | undefined => {
+  const selection = getSelectedTurboCodeModel()
+  const row = getTurboCodeModelDirectory().row(selection)
   if (!row || row.key !== selection) return undefined
-  return freebuffCatalogRootAgent(row) as unknown as AgentDefinition
+  return turbocodeCatalogRootAgent(row) as unknown as AgentDefinition
 }
 
 // ============================================================================

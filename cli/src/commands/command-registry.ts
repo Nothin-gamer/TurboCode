@@ -1,9 +1,9 @@
 import {
-  freebuffChatModel,
-  openFreebuffModelPicker,
-  openFreebuffReasoningPicker,
-} from '../state/freebuff-chat-store'
-import { getFreebuffModelDirectory } from '../state/freebuff-catalog-store'
+  turbocodeChatModel,
+  openTurboCodeModelPicker,
+  openTurboCodeReasoningPicker,
+} from '../state/turbocode-chat-store'
+import { getTurboCodeModelDirectory } from '../state/turbocode-catalog-store'
 import { safeOpen } from '../utils/open-url'
 
 import {
@@ -37,7 +37,7 @@ import {
 import { runBashCommand } from './router'
 import { handleUsageCommand } from './usage'
 import { handleByokCommand } from './byok'
-import { returnToFreebuffLanding } from '../hooks/use-freebuff-session'
+import { returnToTurboCodeLanding } from '../hooks/use-turbocode-session'
 import { useThemeStore } from '../hooks/use-theme'
 import { LOGIN_WEBSITE_URL, WEBSITE_URL } from '../login/constants'
 import { startNewChat } from '../project-files'
@@ -48,7 +48,7 @@ import { useLoginStore } from '../state/login-store'
 import {
   AGENT_MODES,
   END_SESSION_MESSAGE,
-  IS_FREEBUFF,
+  IS_TURBOCODE,
 } from '../utils/constants'
 import { exitCliCleanly } from '../utils/exit-cleanly'
 import { getSystemMessage, getUserMessage } from '../utils/message-history'
@@ -57,7 +57,7 @@ import { getSkillByName } from '../utils/skill-registry'
 
 import type { MultilineInputHandle } from '../components/multiline-input'
 import type { InputValue, PendingAttachment } from '../types/store'
-import { CLOUD_COMPACT_PROMPT } from '@codebuff/common/desktop-cloud/compact'
+import { CLOUD_COMPACT_PROMPT } from '@turbocode/common/desktop-cloud/compact'
 
 import type { ChatMessage } from '../types/chat'
 import type { SendMessageFn } from '../types/contracts/send-message'
@@ -204,7 +204,7 @@ const clearInput = (params: RouterParams) => {
   params.setInputValue({ text: '', cursorPosition: 0, lastEditDueToNav: false })
 }
 
-const FREEBUFF_REMOVED_COMMANDS = new Set([
+const TURBOCODE_REMOVED_COMMANDS = new Set([
   'ads:enable',
   'ads:disable',
   'usage',
@@ -214,18 +214,18 @@ const FREEBUFF_REMOVED_COMMANDS = new Set([
   'gpt-5-agent',
 ])
 
-const FREEBUFF_ONLY_COMMANDS = new Set([
+const TURBOCODE_ONLY_COMMANDS = new Set([
   'import',
   'byok',
   'plan',
   'end-session',
   'model',
   'dashboard',
-  // The mock display-ad list behind the Freebuff footer's sponsor row.
+  // The mock display-ad list behind the TurboCode footer's sponsor row.
   'deals',
-  // Freebuff-only because the ladder it reads is the FREEBUFF catalog's, and
+  // TurboCode-only because the ladder it reads is the TURBOCODE catalog's, and
   // the metadata it sets is honored only for free-mode traffic
-  // (isFreebuffOriginatedRequest). On Codebuff the command would take a value
+  // (isTurboCodeOriginatedRequest). On TurboCode the command would take a value
   // and silently drop it.
   'reasoning',
 ])
@@ -575,10 +575,10 @@ const ALL_COMMANDS: CommandDefinition[] = [
   }),
   defineCommand({
     name: 'dashboard',
-    // Freebuff-only (see FREEBUFF_ONLY_COMMANDS): the hub is a Freebuff web
-    // surface, and Codebuff has its own credits-shaped `/usage` banner.
+    // TurboCode-only (see TURBOCODE_ONLY_COMMANDS): the hub is a TurboCode web
+    // surface, and TurboCode has its own credits-shaped `/usage` banner.
     //
-    // `usage` is one of the aliases because Freebuff removes that command —
+    // `usage` is one of the aliases because TurboCode removes that command —
     // its banner is credits- and subscription-shaped — leaving the product
     // with no answer at all to "how much have I used?". The word now lands
     // somewhere, and only in the build where nothing else claims it.
@@ -620,8 +620,8 @@ const ALL_COMMANDS: CommandDefinition[] = [
       clearInput(params)
     },
   }),
-  // Mode commands generated from AGENT_MODES (excluded in Freebuff)
-  ...(IS_FREEBUFF ? [] : AGENT_MODES).map((mode) =>
+  // Mode commands generated from AGENT_MODES (excluded in TurboCode)
+  ...(IS_TURBOCODE ? [] : AGENT_MODES).map((mode) =>
     defineCommandWithArgs({
       name: `mode:${mode.toLowerCase()}`,
       aliases: [`model:${mode.toLowerCase()}`],
@@ -808,7 +808,7 @@ const ALL_COMMANDS: CommandDefinition[] = [
     handler: (params) => {
       params.saveToHistory(params.inputValue.trim())
       clearInput(params)
-      openFreebuffModelPicker()
+      openTurboCodeModelPicker()
     },
   }),
   defineCommand({
@@ -817,8 +817,8 @@ const ALL_COMMANDS: CommandDefinition[] = [
     handler: (params) => {
       params.saveToHistory(params.inputValue.trim())
       clearInput(params)
-      const model = freebuffChatModel()
-      const directory = getFreebuffModelDirectory()
+      const model = turbocodeChatModel()
+      const directory = getTurboCodeModelDirectory()
       if (!directory.efforts(model)?.length) {
         params.setMessages((prev) => [
           ...prev,
@@ -828,7 +828,7 @@ const ALL_COMMANDS: CommandDefinition[] = [
         ])
         return
       }
-      openFreebuffReasoningPicker()
+      openTurboCodeReasoningPicker()
     },
   }),
   defineCommand({
@@ -841,7 +841,7 @@ const ALL_COMMANDS: CommandDefinition[] = [
       ])
       params.saveToHistory(params.inputValue.trim())
       clearInput(params)
-      returnToFreebuffLanding().catch(() => {
+      returnToTurboCodeLanding().catch(() => {
         // The hook surfaces poll errors via the session store; nothing to do
         // here beyond letting the chat history reflect the attempt.
       })
@@ -849,9 +849,9 @@ const ALL_COMMANDS: CommandDefinition[] = [
   }),
 ]
 
-export const COMMAND_REGISTRY: CommandDefinition[] = IS_FREEBUFF
-  ? ALL_COMMANDS.filter((cmd) => !FREEBUFF_REMOVED_COMMANDS.has(cmd.name))
-  : ALL_COMMANDS.filter((cmd) => !FREEBUFF_ONLY_COMMANDS.has(cmd.name))
+export const COMMAND_REGISTRY: CommandDefinition[] = IS_TURBOCODE
+  ? ALL_COMMANDS.filter((cmd) => !TURBOCODE_REMOVED_COMMANDS.has(cmd.name))
+  : ALL_COMMANDS.filter((cmd) => !TURBOCODE_ONLY_COMMANDS.has(cmd.name))
 
 export function findCommand(cmd: string): CommandDefinition | undefined {
   const lowerCmd = cmd.toLowerCase()

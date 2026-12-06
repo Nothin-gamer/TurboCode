@@ -11,25 +11,25 @@ import {
   rootOnlySpawnRefusal,
 } from './spawn-agent-utils'
 
-import type { CodebuffToolHandlerFunction } from '../handler-function-type'
+import type { TurboCodeToolHandlerFunction } from '../handler-function-type'
 import type {
-  CodebuffToolCall,
-  CodebuffToolOutput,
-} from '@codebuff/common/tools/list'
-import type { AgentTemplate } from '@codebuff/common/types/agent-template'
-import type { Logger } from '@codebuff/common/types/contracts/logger'
-import type { ParamsExcluding } from '@codebuff/common/types/function-params'
-import type { Message } from '@codebuff/common/types/messages/codebuff-message'
-import type { PrintModeEvent } from '@codebuff/common/types/print-mode'
-import type { AgentState } from '@codebuff/common/types/session-state'
-import type { ProjectFileContext } from '@codebuff/common/util/file'
+  TurboCodeToolCall,
+  TurboCodeToolOutput,
+} from '@turbocode/common/tools/list'
+import type { AgentTemplate } from '@turbocode/common/types/agent-template'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
+import type { ParamsExcluding } from '@turbocode/common/types/function-params'
+import type { Message } from '@turbocode/common/types/messages/turbocode-message'
+import type { PrintModeEvent } from '@turbocode/common/types/print-mode'
+import type { AgentState } from '@turbocode/common/types/session-state'
+import type { ProjectFileContext } from '@turbocode/common/util/file'
 import type { ToolSet } from 'ai'
 
 type ToolName = 'spawn_agent_inline'
 export const handleSpawnAgentInline = (async (
   params: {
     previousToolCallFinished: Promise<void>
-    toolCall: CodebuffToolCall<ToolName>
+    toolCall: TurboCodeToolCall<ToolName>
 
     agentState: AgentState
     agentTemplate: AgentTemplate
@@ -58,7 +58,7 @@ export const handleSpawnAgentInline = (async (
     | 'clearUserPromptMessagesAfterResponse'
     | 'fingerprintId'
   >,
-): Promise<{ output: CodebuffToolOutput<ToolName> }> => {
+): Promise<{ output: TurboCodeToolOutput<ToolName> }> => {
   const {
     previousToolCallFinished,
     toolCall,
@@ -191,4 +191,4 @@ export const handleSpawnAgentInline = (async (
   parentAgentState.contextTokenBaseline = undefined
 
   return { output: [{ type: 'json', value: { message: 'Agent spawned.' } }] }
-}) satisfies CodebuffToolHandlerFunction<ToolName>
+}) satisfies TurboCodeToolHandlerFunction<ToolName>

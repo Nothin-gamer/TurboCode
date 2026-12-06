@@ -1,5 +1,5 @@
 /**
- * Freebuff Slides — the deck content model (version 1).
+ * TurboCode Slides — the deck content model (version 1).
  *
  * ===========================================================================
  * FOR AN AGENT AUTHORING A DECK
@@ -85,9 +85,9 @@
  * full reference (with its patch ops) is `SLIDES_GUIDE` at the end of this file.
  * ===========================================================================
  *
- * The one source of truth for the deck body: the app (freebuff/web
+ * The one source of truth for the deck body: the app (turbocode/web
  * components/workspace/slides re-exports it) and the server (packages/internal
- * freebuff-artifacts/kinds.ts) both validate with it. zod only: no React, no DOM.
+ * turbocode-artifacts/kinds.ts) both validate with it. zod only: no React, no DOM.
  */
 
 import { z } from 'zod/v4'
@@ -178,7 +178,7 @@ export { FONT_IDS, FONT_STACKS, type FontId }
 
 /**
  * Web fonts a deck may use besides the system stacks: the faces the app already serves itself
- * (next/font, freebuff/web lib/fonts.ts), so nothing is fetched from a third party. Each maps to
+ * (next/font, turbocode/web lib/fonts.ts), so nothing is fetched from a third party. Each maps to
  * the app's CSS variable with a system fallback; a .pptx names the face (PowerPoint substitutes
  * one it lacks).
  */

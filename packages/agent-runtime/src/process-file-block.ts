@@ -1,9 +1,9 @@
 import {
   promptSuccess,
   type PromptResult,
-} from '@codebuff/common/util/error'
-import { cleanMarkdownCodeBlock } from '@codebuff/common/util/file'
-import { FILE_WRITE_GUARD_EVENT } from '@codebuff/common/util/axiom-only-log'
+} from '@turbocode/common/util/error'
+import { cleanMarkdownCodeBlock } from '@turbocode/common/util/file'
+import { FILE_WRITE_GUARD_EVENT } from '@turbocode/common/util/axiom-only-log'
 import { applyPatch } from 'diff'
 
 import { createBoundedPatch } from './util/bounded-patch'
@@ -12,7 +12,7 @@ import {
   truncatedRewriteMessage,
 } from './util/truncated-write-guard'
 
-import type { Logger } from '@codebuff/common/types/contracts/logger'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
 
 type WriteFileSuccess = {
   tool: 'write_file'

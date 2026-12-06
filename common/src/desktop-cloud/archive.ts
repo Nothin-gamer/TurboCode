@@ -32,22 +32,22 @@ export const CLOUD_PACK_MAX_COMMITS = 500
  *
  * Both limits used to refuse with the bare number and nothing else, which
  * leaves the user with no move: "remove build output" would be wrong advice,
- * because the inventory ALREADY excludes `.git`, `.freebuff`, `node_modules`,
+ * because the inventory ALREADY excludes `.git`, `.turbocode`, `node_modules`,
  * `dist`, `build`, `.next` and `.cache` (`harness/folder-seed.ts`). An account
  * that reaches 4 GiB compressed has that much real content — the error samples
  * are Unreal projects and ComfyUI trees — and its only lever is
- * `.freebuffignore`, which appears nowhere else in the Desktop UI. Measured
+ * `.turbocodeignore`, which appears nowhere else in the Desktop UI. Measured
  * 2026-10-16 in Axiom over 7 days: 36 app sessions hit the archive limit and
  * 43 the source limit, still occurring on the current build.
  *
  * The sibling refusals already name their lever — `git/state-commit.ts`
- * ("or list it in .freebuffignore, and try again") and
+ * ("or list it in .turbocodeignore, and try again") and
  * `desktop-cloud/export.ts` (`EXPORT_LIMIT_MESSAGE`) — so these two follow
  * them. The numbers interpolate from the budgets above for the usual reason:
  * copy that repeats a number drifts from the thing that enforces it.
  */
 const ADVICE =
-  'List large folders — media, datasets, model weights, build caches — in .freebuffignore and retry.'
+  'List large folders — media, datasets, model weights, build caches — in .turbocodeignore and retry.'
 const gib = (bytes: number) => `${bytes / 1024 ** 3} GiB`
 export const CLOUD_ARCHIVE_LIMIT_MESSAGE = `Project archive exceeds the ${gib(
   CLOUD_ARCHIVE_BYTES,

@@ -1,6 +1,6 @@
 /**
  * The CLI's sponsored survey (COD-839): GET/POST `/api/sponsored-survey` on
- * freebuff.com, and the adapter that drives it through the profile survey's
+ * turbocode.com, and the adapter that drives it through the profile survey's
  * machine and box (`profile-survey-machine.ts`), so its keys, numbering and
  * box are the profile survey's. Asked only when the profile survey has
  * nothing to show; the server offers at most one per Pacific day.
@@ -14,15 +14,15 @@ import {
   SPONSORED_SURVEY_PATH,
   type SponsoredSurveyClient,
   type SponsoredSurveyOffer,
-} from '@codebuff/common/constants/freebuff-sponsored-survey-client'
-import { formatHoursWithUnit } from '@codebuff/common/util/freebuff-hours'
-import { sanitizeTerminalStrings } from '@codebuff/common/util/terminal-safe-text'
+} from '@turbocode/common/constants/turbocode-sponsored-survey-client'
+import { formatHoursWithUnit } from '@turbocode/common/util/turbocode-hours'
+import { sanitizeTerminalStrings } from '@turbocode/common/util/terminal-safe-text'
 import {
   SPONSORED_SURVEY_QUESTION_KINDS,
   type SponsoredSurveyQuestionKind,
-} from '@codebuff/common/constants/freebuff-sponsored-survey'
+} from '@turbocode/common/constants/turbocode-sponsored-survey'
 
-import { FREEBUFF_WEB_URL } from '../login/constants'
+import { TURBOCODE_WEB_URL } from '../login/constants'
 
 import { getCliAdRequestUserAgent } from './ad-client-identity'
 import { getAuthToken } from './auth'
@@ -43,7 +43,7 @@ export function createCliSponsoredSurveyClient(
     fetchImpl?: typeof fetch
   } = {},
 ): SponsoredSurveyClient {
-  const base = (deps.baseUrl ?? FREEBUFF_WEB_URL).replace(/\/+$/, '')
+  const base = (deps.baseUrl ?? TURBOCODE_WEB_URL).replace(/\/+$/, '')
   const getToken = deps.getToken ?? getAuthToken
   const fetchImpl = deps.fetchImpl ?? fetch
   const send = async <T>(path: string, init: RequestInit): Promise<T> => {

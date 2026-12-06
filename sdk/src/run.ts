@@ -1,40 +1,40 @@
 import { promises as diskFs } from 'fs'
 import path from 'path'
 
-import { callWebFetchAPI } from '@codebuff/agent-runtime/llm-api/codebuff-web-api'
-import { callMainPrompt } from '@codebuff/agent-runtime/main-prompt'
-import { adjustContextTokenCountForHistoryEdit } from '@codebuff/agent-runtime/util/context-token-count'
+import { callWebFetchAPI } from '@turbocode/agent-runtime/llm-api/turbocode-web-api'
+import { callMainPrompt } from '@turbocode/agent-runtime/main-prompt'
+import { adjustContextTokenCountForHistoryEdit } from '@turbocode/agent-runtime/util/context-token-count'
 import {
   buildUserMessageContent,
   USER_INTERRUPTED_MESSAGE,
   withSystemTags,
-} from '@codebuff/agent-runtime/util/messages'
-import { MAX_AGENT_STEPS_DEFAULT } from '@codebuff/common/constants/agents'
-import { BYOK_LOCAL_USER_ID } from '@codebuff/common/constants/byok'
-import { toRepoSnapshot } from '@codebuff/common/util/file'
-import { SEND_GIT_IDENTITY } from '@codebuff/common/util/git-identity'
-import { dropUnansweredToolCalls } from '@codebuff/common/util/messages'
+} from '@turbocode/agent-runtime/util/messages'
+import { MAX_AGENT_STEPS_DEFAULT } from '@turbocode/common/constants/agents'
+import { BYOK_LOCAL_USER_ID } from '@turbocode/common/constants/byok'
+import { toRepoSnapshot } from '@turbocode/common/util/file'
+import { SEND_GIT_IDENTITY } from '@turbocode/common/util/git-identity'
+import { dropUnansweredToolCalls } from '@turbocode/common/util/messages'
 import {
   FILE_READ_STATUS,
   toOptionalFile,
-} from '@codebuff/common/constants/paths'
+} from '@turbocode/common/constants/paths'
 import {
   getMCPClient,
   listMCPTools,
   callMCPTool,
-} from '@codebuff/common/mcp/client'
-import { toolNames } from '@codebuff/common/tools/constants'
-import { clientToolCallSchema, type CodebuffToolCall } from '@codebuff/common/tools/list'
-import { AgentOutputSchema } from '@codebuff/common/types/session-state'
+} from '@turbocode/common/mcp/client'
+import { toolNames } from '@turbocode/common/tools/constants'
+import { clientToolCallSchema, type TurboCodeToolCall } from '@turbocode/common/tools/list'
+import { AgentOutputSchema } from '@turbocode/common/types/session-state'
 import {
   FETCH_IDLE_TIMEOUT_USER_MESSAGE,
   TRANSIENT_NETWORK_ERROR_USER_MESSAGE,
   extractApiErrorDetails,
   isFetchIdleTimeoutError,
   isTransientNetworkError,
-} from '@codebuff/common/util/error'
-import { isSensitiveEnvFilePath } from '@codebuff/common/util/env-file-path'
-import { PROJECT_UNDERSTANDING_OUTSIDE_PROJECT_MESSAGE } from '@codebuff/common/project-understanding/non-text-files'
+} from '@turbocode/common/util/error'
+import { isSensitiveEnvFilePath } from '@turbocode/common/util/env-file-path'
+import { PROJECT_UNDERSTANDING_OUTSIDE_PROJECT_MESSAGE } from '@turbocode/common/project-understanding/non-text-files'
 import { cloneDeep } from 'lodash'
 
 import { byokModelLimits } from './byok'
@@ -76,41 +76,41 @@ import type {
 } from './tools/run-terminal-command'
 
 import type { CustomToolDefinition } from './custom-tool'
-import type { CodebuffRequestHeadersProvider } from './impl/model-provider'
+import type { TurboCodeRequestHeadersProvider } from './impl/model-provider'
 import type { RunState } from './run-state'
 import type { ProjectFence } from './tools/project-confinement'
 import type { FileFilter } from './tools/read-files'
-import type { ServerAction } from '@codebuff/common/actions'
-import type { FileReadWindow } from '@codebuff/common/types/contracts/client'
-import type { AgentDefinition } from '@codebuff/common/templates/initial-agents-dir/types/agent-definition'
-import type { ToolName } from '@codebuff/common/tools/constants'
-import type { PublishedClientToolName } from '@codebuff/common/tools/list'
-import type { Logger } from '@codebuff/common/types/contracts/logger'
+import type { ServerAction } from '@turbocode/common/actions'
+import type { FileReadWindow } from '@turbocode/common/types/contracts/client'
+import type { AgentDefinition } from '@turbocode/common/templates/initial-agents-dir/types/agent-definition'
+import type { ToolName } from '@turbocode/common/tools/constants'
+import type { PublishedClientToolName } from '@turbocode/common/tools/list'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
 import type {
   AgentUsageData,
   ContextCompactionData,
-} from '@codebuff/common/types/contracts/llm'
-import type { TurnReview } from '@codebuff/common/constants/turn-review'
-import type { TraceWriter } from '@codebuff/common/types/contracts/trace'
-import type { DrainSteeringMessages } from '@codebuff/common/types/contracts/steering'
-import type { AcquireSubagentSlots } from '@codebuff/common/types/contracts/subagent-slots'
-import type { CodebuffFileSystem } from '@codebuff/common/types/filesystem'
+} from '@turbocode/common/types/contracts/llm'
+import type { TurnReview } from '@turbocode/common/constants/turn-review'
+import type { TraceWriter } from '@turbocode/common/types/contracts/trace'
+import type { DrainSteeringMessages } from '@turbocode/common/types/contracts/steering'
+import type { AcquireSubagentSlots } from '@turbocode/common/types/contracts/subagent-slots'
+import type { TurboCodeFileSystem } from '@turbocode/common/types/filesystem'
 import type {
   Message,
   ToolMessage,
-} from '@codebuff/common/types/messages/codebuff-message'
-import type { ToolResultOutput } from '@codebuff/common/types/messages/content-part'
+} from '@turbocode/common/types/messages/turbocode-message'
+import type { ToolResultOutput } from '@turbocode/common/types/messages/content-part'
 import type {
   PrintModeEvent,
   PrintModeToolInput,
-} from '@codebuff/common/types/print-mode'
+} from '@turbocode/common/types/print-mode'
 import type {
   ConversationSummary,
   SessionState,
-} from '@codebuff/common/types/session-state'
-import type { SkillsMap } from '@codebuff/common/types/skill'
-import type { Source } from '@codebuff/common/types/source'
-import type { CodebuffSpawn } from '@codebuff/common/types/spawn'
+} from '@turbocode/common/types/session-state'
+import type { SkillsMap } from '@turbocode/common/types/skill'
+import type { Source } from '@turbocode/common/types/source'
+import type { TurboCodeSpawn } from '@turbocode/common/types/spawn'
 
 /**
  * Client-side replacements for the tools the SDK would otherwise execute
@@ -126,7 +126,7 @@ export type OverrideToolHandlers = {
     context?: { toolCallId?: string },
   ) => Promise<ToolResultOutput[]>
 } & {
-  read_image?: import('@codebuff/common/types/contracts/client').RequestImageFileFn
+  read_image?: import('@turbocode/common/types/contracts/client').RequestImageFileFn
   read_files?: (input: {
     filePaths: string[]
     /** Present only for `windowedFileReads` agents. An override that ignores
@@ -149,10 +149,10 @@ function isRunPauseError(error: unknown) {
   return (
     !!error &&
     typeof error === 'object' &&
-    (('codebuffRunPaused' in error &&
-      (error as { codebuffRunPaused?: unknown }).codebuffRunPaused === true) ||
+    (('turbocodeRunPaused' in error &&
+      (error as { turbocodeRunPaused?: unknown }).turbocodeRunPaused === true) ||
       ('name' in error &&
-        (error as { name?: unknown }).name === 'CodebuffRunPausedError'))
+        (error as { name?: unknown }).name === 'TurboCodeRunPausedError'))
   )
 }
 
@@ -172,7 +172,7 @@ function scrubByokCredentialEnv(
   return result
 }
 
-export type CodebuffClientOptions = {
+export type TurboCodeClientOptions = {
   apiKey?: string
   /** Direct, local inference for this run. The key is intentionally runtime-only. */
   byok?: ResolvedByokConnection
@@ -180,8 +180,8 @@ export type CodebuffClientOptions = {
    * Registry publishers whose agents may run executable `handleSteps` in this
    * process. A template fetched from the public registry with a `handleSteps`
    * source string is code the runtime evals on this machine, so it is refused
-   * unless its publisher is `codebuff`, listed here, or named in the
-   * `CODEBUFF_TRUSTED_AGENT_PUBLISHERS` env var (comma-separated). Local
+   * unless its publisher is `turbocode`, listed here, or named in the
+   * `TURBOCODE_TRUSTED_AGENT_PUBLISHERS` env var (comma-separated). Local
    * `.agents` files and `agentDefinitions` are never gated. See
    * `sdk/src/agent-publisher-trust.ts`.
    */
@@ -189,22 +189,22 @@ export type CodebuffClientOptions = {
   /**
    * Refuse every agent-registry fetch for this run. Unknown or missing agent
    * ids fail as "not found" instead of falling back to
-   * `codebuff/<id>@latest` on the public registry. For hosts that bundle
-   * every agent they will ever run (the embedded Freebuff Web runner): a
-   * registry template can carry executable `handleSteps`, and `codebuff` is
+   * `turbocode/<id>@latest` on the public registry. For hosts that bundle
+   * every agent they will ever run (the embedded TurboCode Web runner): a
+   * registry template can carry executable `handleSteps`, and `turbocode` is
    * an always-trusted publisher, so on a server the fallback is a code path
    * from a publisher account into the host process for no benefit.
    */
   disableAgentRegistry?: boolean
   /**
-   * Extra headers for every request this client makes to the Codebuff
+   * Extra headers for every request this client makes to the TurboCode
    * backend's completions endpoint, computed per request from its final body
    * (so a host can sign it). Not used by BYOK runs. Omitted: requests are
-   * unchanged. See `CodebuffRequestHeadersProvider`.
+   * unchanged. See `TurboCodeRequestHeadersProvider`.
    */
-  requestHeaders?: CodebuffRequestHeadersProvider
+  requestHeaders?: TurboCodeRequestHeadersProvider
   /**
-   * Gzip the body of every request this client makes to the Codebuff
+   * Gzip the body of every request this client makes to the TurboCode
    * backend's completions endpoint (`Content-Encoding: gzip`). For a host
    * whose backend decodes it (web's request-body-encoding.ts); an older one
    * refuses it as invalid JSON, and the request is resent plain
@@ -280,8 +280,8 @@ export type CodebuffClientOptions = {
   overrideTools?: OverrideToolHandlers
   customToolDefinitions?: CustomToolDefinition[]
 
-  fsSource?: Source<CodebuffFileSystem>
-  spawnSource?: Source<CodebuffSpawn>
+  fsSource?: Source<TurboCodeFileSystem>
+  spawnSource?: Source<TurboCodeSpawn>
   logger?: Logger
   /** Optional debug trace of agent message histories. Called with the full
    *  history at each agent step boundary; implementations should append each
@@ -357,10 +357,10 @@ export type RunOptions = {
    * caps apply. */
   acquireSubagentSlots?: AcquireSubagentSlots
   costMode?: string
-  /** Extra key/values merged into each LLM request's `codebuff_metadata`.
+  /** Extra key/values merged into each LLM request's `turbocode_metadata`.
    *  Used by hosts (e.g. the CLI) to forward client-scoped identifiers like
-   *  `freebuff_instance_id`, sent with the request. */
-  extraCodebuffMetadata?: Record<string, string>
+   *  `turbocode_instance_id`, sent with the request. */
+  extraTurboCodeMetadata?: Record<string, string>
   /** Optional checkpoint hook. Called once when the run starts and then
    * periodically while it is in flight, with a RunState snapshot that
    * preserves all progress so far (the user's prompt plus any completed
@@ -395,7 +395,7 @@ export type RunOptions = {
   /** The review's instruction, e.g. `turnReviewPrompt(recentPrompts)`; TURN_REVIEW_PROMPT when absent. */
   turnReviewPrompt?: string
   /**
-   * The plain model id the agent's `model` stands for when that is a Freebuff
+   * The plain model id the agent's `model` stands for when that is a TurboCode
    * catalog handle, which the logs rewrite to "catalog". The review's log
    * (`turn_review`) names it as `resolved_model`. Never pass the handle itself.
    */
@@ -424,7 +424,7 @@ export type RunOptions = {
   traceSessionId?: string
   /**
    * Hold the SDK's own read tools to the project at `cwd`. Off by default:
-   * only the project-understanding agent sets it (docs/freebuff-project-understanding.md).
+   * only the project-understanding agent sets it (docs/turbocode-project-understanding.md).
    * When true:
    *  - read_files refuses, per file, any path outside `cwd` as written OR
    *    through a symlink (realpaths compared), with a
@@ -676,7 +676,7 @@ const createAbortError = (signal?: AbortSignal) => {
 }
 
 type RunExecutionOptions = RunOptions &
-  CodebuffClientOptions & {
+  TurboCodeClientOptions & {
     apiKey: string
     fingerprintId: string
   }
@@ -685,7 +685,7 @@ type RunReturnType = RunState
 export async function run(options: RunExecutionOptions): Promise<RunState> {
   const requestedInference = options.byok
     ? { source: 'byok' as const, connectionId: options.byok.id, revision: options.byok.revision, model: options.byok.model }
-    : { source: 'codebuff' as const }
+    : { source: 'turbocode' as const }
   const previousInference = options.previousRun?.inference
   if (options.previousRun && !previousInference && options.byok && !options.allowInferenceSourceChange) {
     return {
@@ -703,7 +703,7 @@ export async function run(options: RunExecutionOptions): Promise<RunState> {
     !options.allowInferenceSourceChange &&
     previousInference &&
     ((previousInference.source !== requestedInference.source &&
-        !(previousInference.source === 'codebuff' && requestedInference.source === 'byok')) ||
+        !(previousInference.source === 'turbocode' && requestedInference.source === 'byok')) ||
       (previousInference.source === 'byok' &&
         requestedInference.source === 'byok' &&
         (previousInference.connectionId !== requestedInference.connectionId ||
@@ -802,7 +802,7 @@ async function runOnce({
   rootOnlySpawning,
   acquireSubagentSlots,
   costMode,
-  extraCodebuffMetadata,
+  extraTurboCodeMetadata,
   onStateSnapshot,
   onUsage,
   onUsageIncomplete,
@@ -822,15 +822,15 @@ async function runOnce({
 }: RunExecutionOptions): Promise<RunState> {
   const fsSourceValue = typeof fsSource === 'function' ? fsSource() : fsSource
   const fs = await fsSourceValue
-  let spawn: CodebuffSpawn
+  let spawn: TurboCodeSpawn
   if (spawnSource) {
     const spawnSourceValue = await spawnSource
-    spawn = spawnSourceValue as CodebuffSpawn
+    spawn = spawnSourceValue as TurboCodeSpawn
   } else {
-    spawn = require('child_process').spawn as CodebuffSpawn
+    spawn = require('child_process').spawn as TurboCodeSpawn
   }
   // Started early so the reads are done when the metadata is built (what is
-  // sent: getGitIdentity). Never for BYOK, which reports nothing to Freebuff.
+  // sent: getGitIdentity). Never for BYOK, which reports nothing to TurboCode.
   const gitIdentityPromise =
     byok || !cwd || !SEND_GIT_IDENTITY
       ? undefined
@@ -892,7 +892,7 @@ async function runOnce({
 
   if (byok) {
     // The selected connection is a run snapshot. Apply its model to every
-    // local helper/subagent template so no helper silently consumes Freebuff
+    // local helper/subagent template so no helper silently consumes TurboCode
     // inference or switches to a different provider.
     const limits = byokModelLimits(byok)
     for (const template of Object.values(sessionState.fileContext.agentTemplates)) {
@@ -1254,7 +1254,7 @@ async function runOnce({
   // for the whole retry budget with the abort unable to reach it.
   let userId: string | undefined
   if (byok) {
-    // BYOK is intentionally auth-free: no Codebuff identity, run ledger,
+    // BYOK is intentionally auth-free: no TurboCode identity, run ledger,
     // token-count, analytics, or helper request is necessary for inference.
     userId = requestedUserId ?? BYOK_LOCAL_USER_ID
   } else if (apiKeyUserId) {
@@ -1363,7 +1363,7 @@ async function runOnce({
           apiKey,
           userId: requestedUserId,
           projectKey: resolvedProjectKey,
-          surface: projectProfileSurface(extraCodebuffMetadata),
+          surface: projectProfileSurface(extraTurboCodeMetadata),
         })
       : {}),
     promptId,
@@ -1388,8 +1388,8 @@ async function runOnce({
     repoId: undefined,
     clientSessionId: promptId,
     userId,
-    extraCodebuffMetadata: {
-      ...(extraCodebuffMetadata ?? {}),
+    extraTurboCodeMetadata: {
+      ...(extraTurboCodeMetadata ?? {}),
       trace_session_id: traceSessionId,
       // Aggregate repository scale, collected once per thread by getGitChanges
       // (#2138) and reused on later turns. Sent as the allowlisted projection
@@ -1454,7 +1454,7 @@ async function runOnce({
 function requireCwd(cwd: string | undefined, toolName: string): string {
   if (!cwd) {
     throw new Error(
-      `cwd is required for the ${toolName} tool. Please provide cwd in CodebuffClientOptions or override the ${toolName} tool.`,
+      `cwd is required for the ${toolName} tool. Please provide cwd in TurboCodeClientOptions or override the ${toolName} tool.`,
     )
   }
   return cwd
@@ -1474,11 +1474,11 @@ async function readFiles({
   filePaths: string[]
   fileWindows?: Record<string, FileReadWindow[]>
   override?: NonNullable<
-    Required<CodebuffClientOptions>['overrideTools']['read_files']
+    Required<TurboCodeClientOptions>['overrideTools']['read_files']
   >
   fileFilter?: FileFilter
   cwd?: string
-  fs: CodebuffFileSystem
+  fs: TurboCodeFileSystem
   limitContent?: boolean
   enforceEnvPolicy?: boolean
   /** RunOptions.refuseNonTextFileReads; local reads only. */
@@ -1590,11 +1590,11 @@ async function handleToolCall({
   onBackgroundCommandExit,
 }: {
   action: ServerAction<'tool-call-request'>
-  overrides: NonNullable<CodebuffClientOptions['overrideTools']>
-  readPage: (input: CodebuffToolCall<'read_url'>['input']) => Promise<ToolResultOutput[]>
+  overrides: NonNullable<TurboCodeClientOptions['overrideTools']>
+  readPage: (input: TurboCodeToolCall<'read_url'>['input']) => Promise<ToolResultOutput[]>
   customToolDefinitions: Record<string, CustomToolDefinition>
   cwd?: string
-  fs: CodebuffFileSystem
+  fs: TurboCodeFileSystem
   env?: Record<string, string>
   terminalCommandBroker?: TerminalCommandBroker
   byok?: ResolvedByokConnection
@@ -1724,7 +1724,7 @@ async function handleToolCall({
         onBackgroundCommandExit,
       } as Parameters<typeof runTerminalCommand>[0])
     } else if (toolName === 'read_url') {
-      result = await readPage(input as CodebuffToolCall<'read_url'>['input'])
+      result = await readPage(input as TurboCodeToolCall<'read_url'>['input'])
     } else if (toolName === 'code_search' && projectFence) {
       result = confinedToolError(
         'code_search is not available in this run: it cannot be held to the project directory. Use glob and read_files instead.',
@@ -1934,7 +1934,7 @@ async function handlePromptResponse({
       const message = [
         'Received invalid prompt response from server:',
         JSON.stringify(parsedOutput.error.issues),
-        'If this issues persists, please contact support@freebuff.com',
+        'If this issues persists, please contact support@turbocode.com',
       ].join('\n')
       onError({ message })
       resolve({

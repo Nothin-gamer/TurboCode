@@ -4,10 +4,10 @@ import {
   runSponsoredInstallTool,
   sponsoredInstallInputSchema,
   type SponsoredInstallToolDeps,
-} from '@codebuff/common/ads/sponsored-install-tool'
-import { getCustomToolDefinition } from '@codebuff/sdk'
+} from '@turbocode/common/ads/sponsored-install-tool'
+import { getCustomToolDefinition } from '@turbocode/sdk'
 
-import type { CustomToolDefinition } from '@codebuff/sdk'
+import type { CustomToolDefinition } from '@turbocode/sdk'
 
 /**
  * Marks a `run_terminal_command` call as `install_package`'s OWN canonical
@@ -73,7 +73,7 @@ export function sponsoredInstallExec(
 
 /**
  * `install_package` for a CLI sponsored run, the tool Desktop registers
- * (`freebuff-desktop/src/server/harness/sponsored-install-tool.ts`). The
+ * (`turbocode-desktop/src/server/harness/sponsored-install-tool.ts`). The
  * handler is the shared one (`common/src/ads/sponsored-install-tool.ts`):
  * validate, detect how the project installs, ask the server's resolver, run
  * the canonical scripts-off command. The CLI supplies only the deps: the

@@ -1276,7 +1276,7 @@ export function userFolderDeleteRefusal(
   const home = root ? inferHomeFolder(platform, root) : null
   const rootIsHome = !root || (home !== null && below(root, home, platform) !== null)
   const instead = rootIsHome
-    ? `This chat's folder is the user's home folder, so put anything you create in a new folder of your own (for example \`mkdir -p ~/freebuff-scratch\`) and delete only paths inside it, by their full path.`
+    ? `This chat's folder is the user's home folder, so put anything you create in a new folder of your own (for example \`mkdir -p ~/turbocode-scratch\`) and delete only paths inside it, by their full path.`
     : `Delete only what you created, by its full path inside the project folder (for example \`rm -rf "${shown(p.join(root!, 'shots'))}"\`), never by a bare name from another directory.`
   return `Refused \`${refused.invocation} ${refused.target}\`: ${what}.${caseNote} Nothing ran. An agent may never recursively delete the user's home folder, a folder above it, or the user's own folders in it (Desktop, Documents, Downloads, Pictures, Music, Videos, OneDrive, AppData, Library). ${instead} If the user asked for this, tell them to delete it themselves.`
 }

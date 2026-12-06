@@ -1,4 +1,4 @@
-import type { CodebuffToolHandlerFunction } from '../handler-function-type'
+import type { TurboCodeToolHandlerFunction } from '../handler-function-type'
 
 export const handleApplyPatch = (async ({
   previousToolCallFinished,
@@ -14,4 +14,4 @@ export const handleApplyPatch = (async ({
   return {
     output: await requestClientToolCall(clientToolCall),
   }
-}) satisfies CodebuffToolHandlerFunction<'apply_patch'>
+}) satisfies TurboCodeToolHandlerFunction<'apply_patch'>

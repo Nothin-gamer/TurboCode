@@ -18,7 +18,7 @@ import type {
   SponsoredSkillCheckContext,
   SponsoredSkillCommandResult,
 } from './sponsored-skill-checks'
-import type { CodebuffFileSystem } from '../types/filesystem'
+import type { TurboCodeFileSystem } from '../types/filesystem'
 
 /** The largest file a check reads; bigger is treated as absent. */
 const STEP_CHECK_MAX_FILE_BYTES = 512 * 1024
@@ -37,10 +37,10 @@ const ENV_TEMPLATE_NAMES = ENV_TEMPLATE_FILE_PATTERNS.filter(
 )
 
 async function projectFiles(
-  fs: CodebuffFileSystem,
+  fs: TurboCodeFileSystem,
   root: string,
 ): Promise<string[]> {
-  // `.freebuff/` is the app's own folder in the project (the run's home,
+  // `.turbocode/` is the app's own folder in the project (the run's home,
   // tool caches, the project id). Nothing in it is the run's work, and a
   // package manager's cache there failed scope and secret checks. Skipped
   // during the walk, so a large cache cannot use up the tree's file cap
@@ -48,7 +48,7 @@ async function projectFiles(
   const tree = await getProjectFileTree({
     projectRoot: root,
     fs,
-    extraIgnore: ['/.freebuff/'],
+    extraIgnore: ['/.turbocode/'],
   })
   const files = flattenTree(tree)
     .filter((node) => node.type === 'file')
@@ -72,7 +72,7 @@ async function projectFiles(
 }
 
 async function stamp(
-  fs: CodebuffFileSystem,
+  fs: TurboCodeFileSystem,
   root: string,
   relative: string,
 ): Promise<string | null> {
@@ -91,7 +91,7 @@ async function stamp(
  * never earn a `file_contains` check credit).
  */
 export async function captureSponsoredStepBaseline(
-  fs: CodebuffFileSystem,
+  fs: TurboCodeFileSystem,
   root: string,
 ): Promise<SponsoredStepBaseline> {
   const baseline = new Map<string, string>()
@@ -104,7 +104,7 @@ export async function captureSponsoredStepBaseline(
 
 /** The lockfile names the package manager; npm when there is none. */
 async function packageManagerOf(
-  fs: CodebuffFileSystem,
+  fs: TurboCodeFileSystem,
   root: string,
 ): Promise<string> {
   return sponsoredPackageManagerFromLockfiles(
@@ -143,7 +143,7 @@ export function sponsoredStepCommandLine(
 
 /** The skill evaluator's view of this run's worktree and sandbox. */
 export function sponsoredStepCheckContext(deps: {
-  fs: CodebuffFileSystem
+  fs: TurboCodeFileSystem
   workspaceRoot: string
   baseline: SponsoredStepBaseline
   /** A command line through the run's sandbox, under the agent's refusals. */

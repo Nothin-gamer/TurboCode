@@ -17,7 +17,7 @@ import { resolveImportedMcp, sealImportedMcp } from './mcp-secrets'
 
 const dirs: string[] = []
 async function fixture() {
-  const home = await realpath(await mkdtemp(join(tmpdir(), 'freebuff-import-')))
+  const home = await realpath(await mkdtemp(join(tmpdir(), 'turbocode-import-')))
   dirs.push(home)
   return {
     home,
@@ -118,7 +118,7 @@ test('offline imported hooks have a fresh approval identity; duplicate and concu
   const file = join(home, '.agents', 'hooks.json')
   const saved = JSON.parse(await readFile(file, 'utf8'))
   expect(saved.hooks.PreToolUse).toHaveLength(1)
-  expect(saved.hooks.PreToolUse[0].hooks[0].freebuffImportId).toMatch(
+  expect(saved.hooks.PreToolUse[0].hooks[0].turbocodeImportId).toMatch(
     /^[0-9a-f-]{36}$/,
   )
   await writeFile(file, 'broken')

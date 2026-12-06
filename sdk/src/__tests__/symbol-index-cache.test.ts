@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 
 import { initialSessionState } from '../run-state'
 
-import type { Logger } from '@codebuff/common/types/contracts/logger'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
 
 // The cache is a persisted file whose stale or wrong entry would silently
 // change what every later chat in the project sees, so each build here is

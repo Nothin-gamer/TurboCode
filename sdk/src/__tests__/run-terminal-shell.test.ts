@@ -1,5 +1,5 @@
-import { getInitialSessionState } from '@codebuff/common/types/session-state'
-import { getStubProjectFileContext } from '@codebuff/common/util/file'
+import { getInitialSessionState } from '@turbocode/common/types/session-state'
+import { getStubProjectFileContext } from '@turbocode/common/util/file'
 import { describe, expect, test } from 'bun:test'
 
 import { applyHostPlatform, applyTerminalShell } from '../run'

@@ -11,19 +11,19 @@ import {
   TURN_REVIEW_PROMPT,
   TURN_REVIEW_TIMEOUT_MS,
   turnReviewLogFields,
-} from '@codebuff/common/constants/turn-review'
-import { isFreebuffModelHandle } from '@codebuff/common/types/freebuff-model-catalog'
-import { TURN_REVIEW_EVENT } from '@codebuff/common/util/axiom-only-log'
-import { getErrorObject } from '@codebuff/common/util/error'
-import { systemMessage, userMessage } from '@codebuff/common/util/messages'
+} from '@turbocode/common/constants/turn-review'
+import { isTurboCodeModelHandle } from '@turbocode/common/types/turbocode-model-catalog'
+import { TURN_REVIEW_EVENT } from '@turbocode/common/util/axiom-only-log'
+import { getErrorObject } from '@turbocode/common/util/error'
+import { systemMessage, userMessage } from '@turbocode/common/util/messages'
 
 import { withSystemInstructionTags } from './util/messages'
 
 import type { SummaryStream } from './conversation-summary'
-import type { TurnReview } from '@codebuff/common/constants/turn-review'
-import type { ModelUsageData } from '@codebuff/common/types/contracts/llm'
-import type { Logger } from '@codebuff/common/types/contracts/logger'
-import type { Message } from '@codebuff/common/types/messages/codebuff-message'
+import type { TurnReview } from '@turbocode/common/constants/turn-review'
+import type { ModelUsageData } from '@turbocode/common/types/contracts/llm'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
+import type { Message } from '@turbocode/common/types/messages/turbocode-message'
 
 /** Asks for the review. `history` must be what the agent's next request sends. */
 export async function reviewTurn(params: {
@@ -55,7 +55,7 @@ export async function reviewTurn(params: {
         }),
       ],
       signal: AbortSignal.timeout(TURN_REVIEW_TIMEOUT_MS),
-      extraCodebuffMetadata: { [TURN_REVIEW_METADATA_KEY]: '1' },
+      extraTurboCodeMetadata: { [TURN_REVIEW_METADATA_KEY]: '1' },
       onFinishReason: (reason) => {
         finishReason = reason
       },
@@ -88,7 +88,7 @@ export async function reviewTurn(params: {
           model: params.model,
           // A handle is reissued every session: it would key a model per session.
           ...(params.resolvedModel &&
-          !isFreebuffModelHandle(params.resolvedModel)
+          !isTurboCodeModelHandle(params.resolvedModel)
             ? { resolved_model: params.resolvedModel }
             : {}),
           outcome,

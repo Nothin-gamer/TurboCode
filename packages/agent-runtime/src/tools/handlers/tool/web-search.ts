@@ -1,18 +1,18 @@
-import { jsonToolResult } from '@codebuff/common/util/messages'
+import { jsonToolResult } from '@turbocode/common/util/messages'
 
-import { callWebSearchAPI } from '../../../llm-api/codebuff-web-api'
+import { callWebSearchAPI } from '../../../llm-api/turbocode-web-api'
 
-import type { CodebuffToolHandlerFunction } from '../handler-function-type'
+import type { TurboCodeToolHandlerFunction } from '../handler-function-type'
 import type {
-  CodebuffToolCall,
-  CodebuffToolOutput,
-} from '@codebuff/common/tools/list'
-import type { ClientEnv, CiEnv } from '@codebuff/common/types/contracts/env'
-import type { Logger } from '@codebuff/common/types/contracts/logger'
+  TurboCodeToolCall,
+  TurboCodeToolOutput,
+} from '@turbocode/common/tools/list'
+import type { ClientEnv, CiEnv } from '@turbocode/common/types/contracts/env'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
 
 export const handleWebSearch = (async (params: {
   previousToolCallFinished: Promise<void>
-  toolCall: CodebuffToolCall<'web_search'>
+  toolCall: TurboCodeToolCall<'web_search'>
   logger: Logger
   apiKey: string
 
@@ -29,7 +29,7 @@ export const handleWebSearch = (async (params: {
   clientEnv: ClientEnv
   ciEnv: CiEnv
 }): Promise<{
-  output: CodebuffToolOutput<'web_search'>
+  output: TurboCodeToolOutput<'web_search'>
   creditsUsed: number
 }> => {
   const {
@@ -156,4 +156,4 @@ export const handleWebSearch = (async (params: {
     )
     return { output: jsonToolResult({ errorMessage }), creditsUsed }
   }
-}) satisfies CodebuffToolHandlerFunction<'web_search'>
+}) satisfies TurboCodeToolHandlerFunction<'web_search'>

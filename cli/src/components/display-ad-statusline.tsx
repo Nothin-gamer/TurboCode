@@ -1,5 +1,5 @@
 /**
- * `cliStatusline`: the mock sponsor row at the bottom of the Freebuff footer.
+ * `cliStatusline`: the mock sponsor row at the bottom of the TurboCode footer.
  *
  * One full-width row in the sponsor's fill with its ink: an inverse
  * "Ad │ Name" chip (ink background, fill text), the tagline, a "/deals" hint
@@ -15,7 +15,7 @@
  * impression on insertion, billed click before opening its clickUrl. No fill
  * draws nothing. × stays local (this session only).
  */
-import { sponsorFor } from '@codebuff/common/ads/display-ads/sponsors'
+import { sponsorFor } from '@turbocode/common/ads/display-ads/sponsors'
 import { useRef } from 'react'
 
 import { Button } from './button'
@@ -41,7 +41,7 @@ import { useTheme } from '../hooks/use-theme'
 import { safeOpen } from '../utils/open-url'
 
 import type { CliSponsorColors } from '../ads/display-ads'
-import type { DisplaySponsor } from '@codebuff/common/ads/display-ads/served'
+import type { DisplaySponsor } from '@turbocode/common/ads/display-ads/served'
 
 export const DEALS_HINT = '/deals'
 

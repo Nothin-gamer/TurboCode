@@ -12,7 +12,7 @@ export function realtimeWorkerSource(local = false): string {
 export const REALTIME_WORKER_SOURCE = String.raw`
 import { DurableObject } from 'cloudflare:workers';
 const LOCAL = false;
-const PATH = '/.well-known/freebuff/realtime';
+const PATH = '/.well-known/turbocode/realtime';
 const MAX_CONNECTIONS = 128,
   MAX_ROOM_CONNECTIONS = 32,
   MAX_ROOMS = 32;
@@ -113,7 +113,7 @@ function spend(bucket, amount, rate, capacity, now = Date.now()) {
 }
 const bucket = (capacity) => ({ tokens: capacity, at: Date.now() });
 
-export class FreebuffRealtime extends DurableObject {
+export class TurboCodeRealtime extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     // A namespace binding must not let tenant code multiply its free limits by
@@ -141,7 +141,7 @@ export class FreebuffRealtime extends DurableObject {
     this.observation = null;
     this.checking = (async () => {
       try {
-        const response = await fetch(this.env.FREEBUFF_SERVING_URL, {
+        const response = await fetch(this.env.TURBOCODE_SERVING_URL, {
           redirect: 'manual',
           signal: AbortSignal.timeout(5000),
           headers: { Accept: 'application/json' },
@@ -153,10 +153,10 @@ export class FreebuffRealtime extends DurableObject {
         const value = await response.json();
         const hostname =
           value.canonicalHostname ??
-          new URL(this.env.FREEBUFF_SERVING_URL).searchParams.get('hostname');
+          new URL(this.env.TURBOCODE_SERVING_URL).searchParams.get('hostname');
         if (
           value.allowed !== true ||
-          value.worker !== this.env.FREEBUFF_SITE_WORKER ||
+          value.worker !== this.env.TURBOCODE_SITE_WORKER ||
           typeof hostname !== 'string' ||
           !/^[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?$/.test(hostname)
         )

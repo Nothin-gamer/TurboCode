@@ -1,6 +1,6 @@
 import { z } from 'zod/v4'
 import type { SponsoredProposalRow } from './sponsored-proposal-view'
-import type { SponsoredSurveyOffer } from '../constants/freebuff-sponsored-survey-client'
+import type { SponsoredSurveyOffer } from '../constants/turbocode-sponsored-survey-client'
 
 export const AD_REPORT_REASON_MIN_LENGTH = 20
 export const AD_REPORT_REASON_MAX_LENGTH = 2000

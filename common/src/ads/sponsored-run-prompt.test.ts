@@ -302,7 +302,7 @@ describe('Layer 1 frame for a Layer 2 skill', () => {
       advertiser: 'example',
       goal: 'Add Example search to one existing search box in this app.',
       docsUrl: 'https://docs.example.com',
-      signupUrl: 'https://example.com/signup?utm_source=freebuff&bfcid={bfcid}',
+      signupUrl: 'https://example.com/signup?utm_source=turbocode&bfcid={bfcid}',
       packages: [{ ecosystem: 'npm', name: 'example-sdk', version: '1.2.3' }],
       envKeys: ['EXAMPLE_API_KEY'],
       consent: { title: 'Add Example search', summary: 'Adds Example search.' },

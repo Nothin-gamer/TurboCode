@@ -11,7 +11,7 @@ import { runBuffBench } from './run-buffbench'
  *   bun run buffbench/main-haiku-lean.ts 10 --resume=<logsDir>
  *   bun run buffbench/main-haiku-lean.ts 10 --agents=base3-haiku-5-5-lean-evals --tasks=…
  */
-const evalDataPath = `${__dirname}/eval-codebuff.json`
+const evalDataPath = `${__dirname}/eval-turbocode.json`
 const arg = (name: string) =>
   process.argv
     .find((a) => a.startsWith(`--${name}=`))

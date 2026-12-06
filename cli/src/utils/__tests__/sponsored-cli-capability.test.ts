@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { sponsoredCliCapability } from '../sponsored-cli-capability'
 
 import type { GitRunner } from '../sponsored-git'
-import type { SponsoredLocalContainment } from '@codebuff/common/ads/sponsored-local-execution'
+import type { SponsoredLocalContainment } from '@turbocode/common/ads/sponsored-local-execution'
 
 const roots: string[] = []
 afterEach(() =>
@@ -91,9 +91,9 @@ describe('sponsoredCliCapability', () => {
 
   test('uses an existing UUID marker for a no-remote project without creating one', async () => {
     const root = project({ dependencies: { vite: '6.0.0', react: '19.0.0' } })
-    mkdirSync(join(root, '.freebuff'))
+    mkdirSync(join(root, '.turbocode'))
     writeFileSync(
-      join(root, '.freebuff', 'project-id'),
+      join(root, '.turbocode', 'project-id'),
       '00000000-0000-4000-8000-000000000000\n',
     )
     const result = await sponsoredCliCapability(root, git(), 'linux', linux)

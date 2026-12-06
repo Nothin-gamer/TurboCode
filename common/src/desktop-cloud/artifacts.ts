@@ -4,11 +4,11 @@ import { videoCommentAnchorSchema } from './artifact-kinds/video-targets'
 import { artifactSaveMergeRequestSchema } from './artifact-save-merge'
 
 /**
- * Freebuff artifacts: hosted, agent-authored things a user keeps, edits and
+ * TurboCode artifacts: hosted, agent-authored things a user keeps, edits and
  * shares by link (a doc, a deck, a sheet...). The wire contract between the
  * workspace UI and `/api/v1/cloud/artifacts` (web/src/server/desktop-cloud/
  * artifacts-api.ts). The body formats and their validation live in
- * packages/internal/src/freebuff-artifacts/kinds.ts.
+ * packages/internal/src/turbocode-artifacts/kinds.ts.
  *
  * Routes, all under `/api/v1/cloud/` (the workspace gateway serves the same
  * paths under `/api/workspace/cloud/`):
@@ -43,7 +43,7 @@ import { artifactSaveMergeRequestSchema } from './artifact-save-merge'
  *  - `POST artifacts/:id/invites/:inviteId/email` (server to server only;
  *    the workspace gateway never forwards it) → `ArtifactInviteEmailClaim`
  *
- * The browser asks freebuff-web's `POST /api/artifacts/invite-email`
+ * The browser asks turbocode-web's `POST /api/artifacts/invite-email`
  * (`ArtifactInviteEmailRequest` → `ArtifactInviteEmailResponse`) to email an
  * invite it just created; see that route for the flow.
  *
@@ -93,9 +93,9 @@ export function canCreatePdfArtifact(isAdmin: boolean | null | undefined): boole
 const LOCAL_DEV_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/
 
 const VIDEO_ARTIFACT_ORIGINS: readonly string[] = [
-  'https://2.staging.freebuff.com',
-  'https://5.staging.freebuff.com',
-  'https://staging-2-auth.freebuffweb.site',
+  'https://2.staging.turbocode.com',
+  'https://5.staging.turbocode.com',
+  'https://staging-2-auth.turbocodeweb.site',
 ]
 
 /** This gate uses the configured workspace origin, never an origin supplied by the caller. */
@@ -218,7 +218,7 @@ export type ArtifactSaveRequest = z.infer<typeof artifactSaveRequestSchema>
  * (a 409, a merge, then the same edits again is attempt 2). A header, not a body field: the save
  * body is strict, and an API from before this would refuse the save. Never authorization.
  */
-export const ARTIFACT_SAVE_ATTEMPT_HEADER = 'x-freebuff-artifact-save'
+export const ARTIFACT_SAVE_ATTEMPT_HEADER = 'x-turbocode-artifact-save'
 const SAVE_ATTEMPT = /^([A-Za-z0-9_-]{8,40})\.([1-9][0-9]?)$/
 
 export function formatArtifactSaveAttempt(saveId: string, attempt: number): string {
@@ -398,7 +398,7 @@ export type ArtifactConflict = { error: string; currentRevision: number }
 /**
  * share_artifact's request to the owner's open workspace tab: send the invite email it just
  * created (`/api/artifacts/invite-email`, as the Share dialog does; email leaves only from
- * freebuff-web) and answer what happened. Payload `{ artifactId, inviteId, expiresAt }`; the
+ * turbocode-web) and answer what happened. Payload `{ artifactId, inviteId, expiresAt }`; the
  * tab's answer lands on the same row (web/src/server/desktop-cloud/artifact-invite-emails.ts).
  */
 export const ARTIFACT_INVITE_EVENT_KIND = 'artifact_invite'
@@ -722,7 +722,7 @@ export type ArtifactCommentListResponse = {
 // ---------------------------------------------------------------- invites by email
 
 /**
- * The browser's request to freebuff-web's `POST /api/artifacts/invite-email`
+ * The browser's request to turbocode-web's `POST /api/artifacts/invite-email`
  * after it created (or wants to resend) an invite. Ids only: the title, role,
  * address and inviter are read server-side as the signed-in user, never taken
  * from the client.
@@ -760,7 +760,7 @@ export const ARTIFACT_INVITE_TOKEN_TTL_MS = 14 * 24 * 60 * 60_000
 
 /**
  * What `POST artifacts/:id/invites/:inviteId/email` answers the
- * freebuff-web server (never a browser): the facts of the email, all from
+ * turbocode-web server (never a browser): the facts of the email, all from
  * the database. The caller minted the invite's new token and sent only its
  * SHA-256, so this response carries no secret.
  */

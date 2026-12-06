@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
-import { FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID } from '@codebuff/common/constants/freebuff-model-ids'
+import { TURBOCODE_DEEPSEEK_V4_FLASH_MODEL_ID } from '@turbocode/common/constants/turbocode-model-ids'
 import { createTestRenderer } from '@opentui/core/testing'
 import { createRoot, flushSync } from '@opentui/react'
 import React from 'react'
@@ -7,12 +7,12 @@ import React from 'react'
 import { StatusBar } from '../status-bar'
 import { initializeThemeStore } from '../../hooks/use-theme'
 import { useChatStore } from '../../state/chat-store'
-import { IS_FREEBUFF } from '../../utils/constants'
+import { IS_TURBOCODE } from '../../utils/constants'
 import { useByokSelectionStore } from '../../utils/byok'
 import { getStatusIndicatorState } from '../../utils/status-indicator-state'
 
-import type { FreebuffSessionResponse } from '../../types/freebuff-session'
-import type { RunState } from '@codebuff/sdk'
+import type { TurboCodeSessionResponse } from '../../types/turbocode-session'
+import type { RunState } from '@turbocode/sdk'
 
 beforeAll(() => {
   initializeThemeStore()
@@ -42,7 +42,7 @@ describe('StatusBar', () => {
           isAtBottom
           scrollToLatest={() => {}}
           statusIndicatorState={statusIndicatorState}
-          freebuffSession={null}
+          turbocodeSession={null}
         />,
       )
     })
@@ -57,8 +57,8 @@ describe('StatusBar', () => {
   })
 
   // The idle session line (and therefore the context readout) only renders in
-  // freebuff builds — useFreebuffSessionProgress returns null otherwise.
-  test.skipIf(!IS_FREEBUFF)(
+  // turbocode builds — useTurboCodeSessionProgress returns null otherwise.
+  test.skipIf(!IS_TURBOCODE)(
     'renders context usage next to the unlimited label',
     async () => {
       const now = Date.now()
@@ -66,11 +66,11 @@ describe('StatusBar', () => {
         status: 'active',
         accessTier: 'full',
         instanceId: 'test-instance',
-        model: FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID,
+        model: TURBOCODE_DEEPSEEK_V4_FLASH_MODEL_ID,
         admittedAt: new Date(now - 60_000).toISOString(),
         expiresAt: new Date(now + 3_600_000).toISOString(),
         remainingMs: 3_600_000,
-      } as FreebuffSessionResponse
+      } as TurboCodeSessionResponse
       useChatStore.getState().setRunState({
         sessionState: {
           mainAgentState: { contextTokenCount: 142_310 },
@@ -94,7 +94,7 @@ describe('StatusBar', () => {
             isAtBottom
             scrollToLatest={() => {}}
             statusIndicatorState={statusIndicatorState}
-            freebuffSession={null}
+            turbocodeSession={null}
             onEndSession={() => {}}
           />,
         )
@@ -107,7 +107,7 @@ describe('StatusBar', () => {
             isAtBottom
             scrollToLatest={() => {}}
             statusIndicatorState={statusIndicatorState}
-            freebuffSession={session}
+            turbocodeSession={session}
             onEndSession={() => {}}
           />,
         )
@@ -131,7 +131,7 @@ describe('StatusBar', () => {
     },
   )
 
-  test.skipIf(!IS_FREEBUFF)(
+  test.skipIf(!IS_TURBOCODE)(
     'draws no clock on a row the server marks untimed',
     async () => {
       const now = Date.now()
@@ -140,7 +140,7 @@ describe('StatusBar', () => {
         daily: { limit: 150, spent: 0, remaining: 150, resetAt: '' },
         wallet: { balance: 0, monthlyBonus: 0 },
         planId: null,
-        prices: { [FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID]: 15 },
+        prices: { [TURBOCODE_DEEPSEEK_V4_FLASH_MODEL_ID]: 15 },
         spendWithoutAsking: true,
       }
       const session = (untimed: boolean) =>
@@ -148,17 +148,17 @@ describe('StatusBar', () => {
           status: 'active',
           accessTier: 'full',
           instanceId: 'test-instance',
-          model: FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID,
+          model: TURBOCODE_DEEPSEEK_V4_FLASH_MODEL_ID,
           admittedAt: new Date(now - 60_000).toISOString(),
           expiresAt: new Date(now + 3_540_000).toISOString(),
           remainingMs: 3_540_000,
           freebucks: untimed
             ? {
                 ...freebucks,
-                untimedModelIds: [FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID],
+                untimedModelIds: [TURBOCODE_DEEPSEEK_V4_FLASH_MODEL_ID],
               }
             : freebucks,
-        }) as FreebuffSessionResponse
+        }) as TurboCodeSessionResponse
       useChatStore.getState().setRunState({
         sessionState: {
           mainAgentState: { contextTokenCount: 142_310 },
@@ -181,7 +181,7 @@ describe('StatusBar', () => {
                 isAtBottom
                 scrollToLatest={() => {}}
                 statusIndicatorState={idle}
-                freebuffSession={session(untimed)}
+                turbocodeSession={session(untimed)}
                 onEndSession={() => {}}
               />,
             )

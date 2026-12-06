@@ -46,9 +46,9 @@ describe('readClientEventId', () => {
 
 describe('clientFamilyFromUserAgent', () => {
   test('classifies our clients by product token and browsers as web', () => {
-    expect(clientFamilyFromUserAgent('Freebuff-CLI/1.2.3')).toBe('cli')
-    expect(clientFamilyFromUserAgent('codebuff-cli/0.9')).toBe('cli')
-    expect(clientFamilyFromUserAgent('Freebuff-Desktop/2.0 (darwin)')).toBe(
+    expect(clientFamilyFromUserAgent('TurboCode-CLI/1.2.3')).toBe('cli')
+    expect(clientFamilyFromUserAgent('turbocode-cli/0.9')).toBe('cli')
+    expect(clientFamilyFromUserAgent('TurboCode-Desktop/2.0 (darwin)')).toBe(
       'desktop',
     )
     expect(

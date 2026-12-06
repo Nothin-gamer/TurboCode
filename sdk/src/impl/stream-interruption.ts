@@ -34,11 +34,11 @@
  * mid-thinking with no error anywhere (2026-07-17 incident).
  */
 
-import type { StreamRecoverySource } from '@codebuff/common/types/contracts/llm'
+import type { StreamRecoverySource } from '@turbocode/common/types/contracts/llm'
 import {
   isFetchIdleTimeoutError,
   isTransientNetworkError,
-} from '@codebuff/common/util/error'
+} from '@turbocode/common/util/error'
 import { APICallError } from 'ai'
 
 export interface StreamFinishInfo {

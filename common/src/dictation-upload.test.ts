@@ -6,7 +6,7 @@ import { DictationUploadError, readDictationUpload } from './dictation-upload'
 function request(body: BodyInit | null, options: { type?: string; length?: string; signal?: AbortSignal } = {}) {
   const headers = new Headers({ 'Content-Type': options.type ?? 'audio/wav' })
   if (options.length !== undefined) headers.set('Content-Length', options.length)
-  return new Request('https://freebuff.com/api/workspace/dictation', {
+  return new Request('https://turbocode.com/api/workspace/dictation', {
     method: 'POST', headers, body, signal: options.signal, duplex: 'half',
   } as RequestInit)
 }

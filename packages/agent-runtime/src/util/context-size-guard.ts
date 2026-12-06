@@ -1,13 +1,13 @@
-import { contextPrunerBudgetForModel } from '@codebuff/common/constants/model-config'
+import { contextPrunerBudgetForModel } from '@turbocode/common/constants/model-config'
 
 import { fitToolResults } from './fit-tool-results'
 import { countTokensMessages } from './token-counter'
 
-import type { AgentTemplate } from '@codebuff/common/types/agent-template'
+import type { AgentTemplate } from '@turbocode/common/types/agent-template'
 import type {
   Message,
   ToolMessage,
-} from '@codebuff/common/types/messages/codebuff-message'
+} from '@turbocode/common/types/messages/turbocode-message'
 
 type ContextPolicy = Pick<AgentTemplate, 'model' | 'compactContext'>
 

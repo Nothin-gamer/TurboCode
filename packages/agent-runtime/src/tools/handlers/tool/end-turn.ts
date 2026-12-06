@@ -1,15 +1,15 @@
-import type { CodebuffToolHandlerFunction } from '../handler-function-type'
+import type { TurboCodeToolHandlerFunction } from '../handler-function-type'
 import type {
-  CodebuffToolCall,
-  CodebuffToolOutput,
-} from '@codebuff/common/tools/list'
+  TurboCodeToolCall,
+  TurboCodeToolOutput,
+} from '@turbocode/common/tools/list'
 
 export const handleEndTurn = (async (params: {
   previousToolCallFinished: Promise<any>
-  toolCall: CodebuffToolCall<'end_turn'>
-}): Promise<{ output: CodebuffToolOutput<'end_turn'> }> => {
+  toolCall: TurboCodeToolCall<'end_turn'>
+}): Promise<{ output: TurboCodeToolOutput<'end_turn'> }> => {
   const { previousToolCallFinished } = params
 
   await previousToolCallFinished
   return { output: [{ type: 'json', value: { message: 'Turn ended.' } }] }
-}) satisfies CodebuffToolHandlerFunction<'end_turn'>
+}) satisfies TurboCodeToolHandlerFunction<'end_turn'>

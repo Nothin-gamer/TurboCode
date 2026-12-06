@@ -14,10 +14,10 @@ describe('gravity-index schemas', () => {
     ]) {
       const parsed = gravityIndexApiInputSchema.parse({
         ...body,
-        metadata: { surface: 'freebuff_cli', client_platform: 'web' },
+        metadata: { surface: 'turbocode_cli', client_platform: 'web' },
       })
       expect('metadata' in parsed && parsed.metadata).toEqual({
-        surface: 'freebuff_cli',
+        surface: 'turbocode_cli',
         client_platform: 'web',
       })
     }
@@ -28,7 +28,7 @@ describe('gravity-index schemas', () => {
       const result = gravityIndexApiInputSchema.safeParse({
         action,
         query: 'email',
-        metadata: 'freebuff_web',
+        metadata: 'turbocode_web',
       })
       expect(result.success).toBe(false)
     }

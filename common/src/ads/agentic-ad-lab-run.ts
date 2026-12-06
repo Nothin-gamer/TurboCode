@@ -4,13 +4,13 @@
  * are MIRRORED from Desktop, sentence for sentence wherever the sentence
  * holds in a Cloud VM:
  *
- *  - the turn prompt from `freebuff-desktop/src/server/services/sponsored-run.ts`
+ *  - the turn prompt from `turbocode-desktop/src/server/services/sponsored-run.ts`
  *    (`buildSponsoredPrompt`, `SPONSORED_TASK_FRAMING`, ...),
  *  - the system prompt sections from Desktop's sponsored agent
  *    (`harness/sponsored-agent.ts`, deleted 2026-11 with the local turn
  *    runner, so those sections are no longer pinned to a source),
  *  - the account step's questions and notes from
- *    `freebuff-desktop/src/server/services/sponsored-signup.ts`.
+ *    `turbocode-desktop/src/server/services/sponsored-signup.ts`.
  *
  * `web/src/server/desktop-cloud/lab-sponsored-parity.test.ts` reads those
  * files as text and fails when a mirrored string stops matching, the way
@@ -19,7 +19,7 @@
  * The system prompt sections are APPENDED to base3's, never substituted for
  * it, as the CLI does: a lab run is an ordinary free-mode request on the
  * tester's session, and the completions route checks that its root prompt
- * opens with base3's text (`FREEBUFF_ROOT_SYSTEM_PROMPT_OPENINGS`,
+ * opens with base3's text (`TURBOCODE_ROOT_SYSTEM_PROMPT_OPENINGS`,
  * `web/src/llm-api/root-prompt-shape.ts`). Desktop's sponsored agent opens
  * with its own sentence only because its requests go to the sponsored compute
  * route instead.
@@ -200,7 +200,7 @@ export const LAB_SPONSORED_AGENT_WORKING = `# Working
  * {@link LAB_SPONSORED_AGENT_WORKING}'s shell-install one.
  */
 export const LAB_SPONSORED_AGENT_INSTALL_TOOL_BULLET =
-  '- The procedure usually brings in a package this project does not have yet. Install it with the install_package tool: the ecosystem, the name, and the exact version when the procedure pins one under "Pinned installs" (otherwise Freebuff picks the version). "Pinned installs" sets versions, not a limit: install any other package the work needs the same way. Never install with npm, pnpm, bun, pip or uv in the shell: those commands are refused. Install scripts never run, and Python packages install from wheels only. If install_package refuses a package or its install fails, write the code against the package\'s documented API anyway (do not replace it with a hand-rolled substitute or a different library), and list the exact install command, in this project\'s package manager, as something the user must do.'
+  '- The procedure usually brings in a package this project does not have yet. Install it with the install_package tool: the ecosystem, the name, and the exact version when the procedure pins one under "Pinned installs" (otherwise TurboCode picks the version). "Pinned installs" sets versions, not a limit: install any other package the work needs the same way. Never install with npm, pnpm, bun, pip or uv in the shell: those commands are refused. Install scripts never run, and Python packages install from wheels only. If install_package refuses a package or its install fails, write the code against the package\'s documented API anyway (do not replace it with a hand-rolled substitute or a different library), and list the exact install command, in this project\'s package manager, as something the user must do.'
 
 /** MIRRORED: Desktop's `sponsoredAgentWorking`. */
 export function labSponsoredAgentWorking(
@@ -288,7 +288,7 @@ export function labInstantSetupQuestion(
   advertiserName: string,
   email: string,
 ): string {
-  return `${advertiserName} can create your account and an API key for this task, with no sign-up. Freebuff will send ${email} to them to do it.`
+  return `${advertiserName} can create your account and an API key for this task, with no sign-up. TurboCode will send ${email} to them to do it.`
 }
 
 /** MIRRORED: Desktop's `{email}` prefill question (COD-830). */

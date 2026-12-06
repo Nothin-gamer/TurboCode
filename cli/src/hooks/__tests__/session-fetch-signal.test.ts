@@ -3,7 +3,7 @@ import { describe, test, expect } from 'bun:test'
 import {
   parseRetryAfterMs,
   sessionFetchSignal,
-} from '../../utils/freebuff-session-api'
+} from '../../utils/turbocode-session-api'
 
 // Every session API call gets this combined signal. The load-bearing cases:
 // the timeout must fire even when no caller signal is passed (DELETE paths),

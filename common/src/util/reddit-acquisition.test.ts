@@ -18,9 +18,9 @@ test('bounded Reddit IDs survive installer serialization without renewing their 
     normalizeRedditAttribution(JSON.parse(JSON.stringify(input)), now),
   ).toEqual(input)
   const cookies: Record<string, string> = {
-    freebuff_rdt_cid: input.clickId,
+    turbocode_rdt_cid: input.clickId,
     _rdt_uuid: input.uuid,
-    freebuff_rdt_captured_at: String(input.capturedAt),
+    turbocode_rdt_captured_at: String(input.capturedAt),
   }
   expect(redditAttributionFromCookies((n) => cookies[n], now)).toEqual(input)
 })

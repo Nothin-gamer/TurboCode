@@ -1,5 +1,5 @@
 /**
- * Freebuff Sheets — the protection INVARIANT, checked independently of the guard that enforces
+ * TurboCode Sheets — the protection INVARIANT, checked independently of the guard that enforces
  * it (`protectionRefusal` in sheet-guard.ts), for property tests:
  *
  *   For a non-owner, any accepted write leaves (1) the stored value and formula (and format) of

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 
-import { cliLoginBindProof } from '@codebuff/common/util/cli-login-loopback'
+import { cliLoginBindProof } from '@turbocode/common/util/cli-login-loopback'
 
 import {
   loginLoopbackSupported,
@@ -11,7 +11,7 @@ import {
 import type { CliEnv } from '../../types/env'
 
 const HOSTED =
-  'https://freebuff.com/login?auth_code=ownToken1234567890abc&cli_flow=5b6e7cae-dae8-4ea0-95cb-bc6c38efdd33'
+  'https://turbocode.com/login?auth_code=ownToken1234567890abc&cli_flow=5b6e7cae-dae8-4ea0-95cb-bc6c38efdd33'
 const HASH = 'a'.repeat(64)
 const CHALLENGE = 'c'.repeat(43)
 
@@ -53,7 +53,7 @@ describe('startLoginLoopback', () => {
     const res = await get(loopback.launchUrl)
     expect(res.status).toBe(302)
     const hosted = new URL(res.headers.get('location')!)
-    expect(hosted.origin).toBe('https://freebuff.com')
+    expect(hosted.origin).toBe('https://turbocode.com')
     expect(hosted.searchParams.get('auth_code')).toBe('ownToken1234567890abc')
     expect(hosted.searchParams.get('loopback_port')).toBe(launch.port)
     expect(res.headers.get('referrer-policy')).toBe('no-referrer')

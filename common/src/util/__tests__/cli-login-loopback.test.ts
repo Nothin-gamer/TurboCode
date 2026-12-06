@@ -112,12 +112,12 @@ describe('confirm URLs', () => {
     const redirect = new URL(
       cliLoginConfirmRedirect({
         hostedLoginUrl:
-          'https://freebuff.com/login?auth_code=tok_1234567890abcdefgh&desktop_flow=f&loopback_port=8787#x',
+          'https://turbocode.com/login?auth_code=tok_1234567890abcdefgh&desktop_flow=f&loopback_port=8787#x',
         fingerprintHash: HASH,
         challenge: c,
       }),
     )
-    expect(redirect.origin).toBe('https://freebuff.com')
+    expect(redirect.origin).toBe('https://turbocode.com')
     expect(redirect.pathname).toBe('/onboard')
     expect(redirect.hash).toBe('')
     expect(redirect.searchParams.get('auth_code')).toBe(

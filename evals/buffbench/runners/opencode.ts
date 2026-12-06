@@ -4,8 +4,8 @@ import type { AgentStep, Runner, RunnerResult } from './runner'
 import type {
   PrintModeToolCall,
   PrintModeToolResult,
-} from '@codebuff/common/types/print-mode'
-import type { JSONValue } from '@codebuff/common/types/json'
+} from '@turbocode/common/types/print-mode'
+import type { JSONValue } from '@turbocode/common/types/json'
 
 const OPENCODE_MODEL = 'opencode/kimi-k2.6'
 

@@ -1,18 +1,18 @@
 import { HelpBanner } from './components/help-banner'
-import { FreebuffChatFooter } from './components/freebuff-chat-footer'
-import { FreebuffChatHeader } from './components/freebuff-chat-header'
-import { FreebuffChatControls } from './components/freebuff-chat-controls'
-import { useFreebuffChatStore } from './state/freebuff-chat-store'
-import { freebuffAdmissionNotice } from './hooks/use-freebuff-chat-admission'
-import { AnalyticsEvent } from '@codebuff/common/constants/analytics-events'
-import type { FeedbackCategory } from '@codebuff/common/constants/feedback'
-import { setFreeModeCapacityDeferralListener } from '@codebuff/sdk'
+import { TurboCodeChatFooter } from './components/turbocode-chat-footer'
+import { TurboCodeChatHeader } from './components/turbocode-chat-header'
+import { TurboCodeChatControls } from './components/turbocode-chat-controls'
+import { useTurboCodeChatStore } from './state/turbocode-chat-store'
+import { turbocodeAdmissionNotice } from './hooks/use-turbocode-chat-admission'
+import { AnalyticsEvent } from '@turbocode/common/constants/analytics-events'
+import type { FeedbackCategory } from '@turbocode/common/constants/feedback'
+import { setFreeModeCapacityDeferralListener } from '@turbocode/sdk'
 import { safeOpen } from './utils/open-url'
 import { getAuthToken } from './utils/auth'
 import { isSponsoredProposalBlock } from './types/chat'
 import { runSponsoredProposalControl } from './utils/sponsored-proposal-control'
 import { patchSponsoredProposalBlock } from './utils/sponsored-proposal-state'
-import { toSponsoredProposalAdReport } from '@codebuff/common/ads/ad-report'
+import { toSponsoredProposalAdReport } from '@turbocode/common/ads/ad-report'
 import {
   replaySponsoredTerminalReports,
   sponsoredRunFor,
@@ -57,12 +57,12 @@ import { adEngagementRegistry } from './ads/use-ad-engagement'
 import {
   DOCK_PANEL_MAX_WIDTH,
   getDockPanelLayout,
-} from '@codebuff/common/ads/inline-ad-layout'
+} from '@turbocode/common/ads/inline-ad-layout'
 import { ChatInputBar } from './components/chat-input-bar'
 import { AdReportPrompt, useAdReportPrompt } from './components/ad-report-prompt'
 import { adReports } from './ads/ad-reports'
 import { ChatHeader } from './components/chat-header'
-import { FreebuffActiveSessionSummary } from './components/freebuff-active-session-summary'
+import { TurboCodeActiveSessionSummary } from './components/turbocode-active-session-summary'
 import { LoadPreviousButton } from './components/load-previous-button'
 import { QueuePanel } from './components/queue-panel'
 import { ReviewScreen } from './components/review-screen'
@@ -119,8 +119,8 @@ import { stopActiveRun } from './utils/active-run'
 import { trackEvent } from './utils/analytics'
 import { showClipboardMessage } from './utils/clipboard'
 import { readClipboardImage } from './utils/clipboard-image'
-import { returnToFreebuffLanding } from './hooks/use-freebuff-session'
-import { END_SESSION_MESSAGE, IS_FREEBUFF } from './utils/constants'
+import { returnToTurboCodeLanding } from './hooks/use-turbocode-session'
+import { END_SESSION_MESSAGE, IS_TURBOCODE } from './utils/constants'
 import { getSystemMessage } from './utils/message-history'
 import { ProfileSurveyBox } from './components/profile-survey-box'
 import {
@@ -162,10 +162,10 @@ import { computeInputLayoutMetrics } from './utils/text-layout'
 import type { CommandResult } from './commands/command-registry'
 import type { MultilineInputHandle } from './components/multiline-input'
 import type { MatchedSlashCommand } from './hooks/use-suggestion-engine'
-import type { FreebuffSessionResponse } from './types/freebuff-session'
+import type { TurboCodeSessionResponse } from './types/turbocode-session'
 import type { User } from './utils/auth'
 import type { AgentMode } from './utils/constants'
-import type { FileTreeNode } from '@codebuff/common/util/file'
+import type { FileTreeNode } from '@turbocode/common/util/file'
 import type { BoxRenderable, ScrollBoxRenderable } from '@opentui/core'
 import type { UseMutationResult } from '@tanstack/react-query'
 import type { SponsoredProposalContentBlock } from './types/chat'
@@ -182,9 +182,9 @@ export const Chat = ({
   initialMode,
   gitRoot,
   onSwitchToGitRoot,
-  freebuffSession,
-  freebuffLastRefund = null,
-  freebuffRefundPending = false,
+  turbocodeSession,
+  turbocodeLastRefund = null,
+  turbocodeRefundPending = false,
 }: {
   consumeInitialPrompt: () => string | null
   fileTree: FileTreeNode[]
@@ -196,10 +196,10 @@ export const Chat = ({
   initialMode?: AgentMode
   gitRoot?: string | null
   onSwitchToGitRoot?: () => void
-  freebuffSession: FreebuffSessionResponse | null
-  /** The ended hour's Freebucks receipt, shown in the Freebuff panel. */
-  freebuffLastRefund?: number | null
-  freebuffRefundPending?: boolean
+  turbocodeSession: TurboCodeSessionResponse | null
+  /** The ended hour's Freebucks receipt, shown in the TurboCode panel. */
+  turbocodeLastRefund?: number | null
+  turbocodeRefundPending?: boolean
 }) => {
   const [forceFileOnlyMentions, setForceFileOnlyMentions] = useState(false)
   const headerRef = useRef<BoxRenderable | null>(null)
@@ -210,9 +210,9 @@ export const Chat = ({
   useEffect(() => setTodoPanelOpen(false), [chatSessionId])
 
   // First-time onboarding: show clickable starter prompts until the user
-  // submits their first prompt ever (persisted in settings). Freebuff only.
+  // submits their first prompt ever (persisted in settings). TurboCode only.
   const [showSuggestedPrompts, setShowSuggestedPrompts] = useState(
-    () => IS_FREEBUFF && !hasSubmittedFirstPrompt(),
+    () => IS_TURBOCODE && !hasSubmittedFirstPrompt(),
   )
 
   // Subscribe to ask_user bridge to trigger form display
@@ -257,10 +257,10 @@ export const Chat = ({
     removeQueuedMessage,
     moveQueuedMessage,
   } = useChatRuntime()
-  const freebuffPickerOpen = useFreebuffChatStore((s) => s.pickerOpen)
-  const freebuffAdmission = useFreebuffChatStore((s) => s.admission)
-  const freebuffControlsOpen =
-    IS_FREEBUFF && (freebuffPickerOpen || freebuffAdmission !== null)
+  const turbocodePickerOpen = useTurboCodeChatStore((s) => s.pickerOpen)
+  const turbocodeAdmission = useTurboCodeChatStore((s) => s.admission)
+  const turbocodeControlsOpen =
+    IS_TURBOCODE && (turbocodePickerOpen || turbocodeAdmission !== null)
   const hasSubscription = subscriptionData?.hasSubscription ?? false
   const hasSelectedByokConnection = useByokSelectionStore(
     (state) => state.selected !== undefined,
@@ -302,11 +302,11 @@ export const Chat = ({
     recordClick,
     recordImpression,
   } = useGravityAd({
-    enabled: !hasSelectedByokConnection && (IS_FREEBUFF || !hasSubscription),
+    enabled: !hasSelectedByokConnection && (IS_TURBOCODE || !hasSubscription),
     provider: 'gravity',
     inline: true,
     surface: 'cli_chat',
-    forceStart: IS_FREEBUFF,
+    forceStart: IS_TURBOCODE,
     // One card per answer, after its last content, once it has completed.
     // Canonical ids (COD-1043; legacy `CLI-Chat-Inline`, `Single-Ad-Unit-1`):
     // the server maps them to the registered Gravity slugs.
@@ -324,7 +324,7 @@ export const Chat = ({
     slotYielded: dockYielded,
   })
   const showInlineAds =
-    !hasSelectedByokConnection && (IS_FREEBUFF || getAdsEnabled())
+    !hasSelectedByokConnection && (IS_TURBOCODE || getAdsEnabled())
 
   // What the dock HOLDS (drawn or blank while a card has the screen), so our
   // own units give way to a network ad it holds. Held, not visible: the dock
@@ -1209,10 +1209,10 @@ export const Chat = ({
         })
     }
 
-    globalThis.addEventListener('codebuff:send-followup', handleFollowupClick)
+    globalThis.addEventListener('turbocode:send-followup', handleFollowupClick)
     return () => {
       globalThis.removeEventListener(
-        'codebuff:send-followup',
+        'turbocode:send-followup',
         handleFollowupClick,
       )
     }
@@ -1344,7 +1344,7 @@ export const Chat = ({
     }
   }, [queuePanelOpen, reviewMode, askUserState, closeQueuePanel])
 
-  // The panel store outlives this component and a Freebuff session can end on
+  // The panel store outlives this component and a TurboCode session can end on
   // its own, unmounting chat mid-edit. Without this, the next session would
   // open onto a panel for a queue that no longer exists.
   useEffect(() => () => useQueuePanelStore.getState().closeQueuePanel(), [])
@@ -1356,7 +1356,7 @@ export const Chat = ({
       reviewMode ||
       askUserState !== null ||
       queuePanelOpen ||
-      freebuffControlsOpen ||
+      turbocodeControlsOpen ||
       sponsoredProposalMenuOpen
     ) {
       setTodoPanelOpen(false)
@@ -1365,7 +1365,7 @@ export const Chat = ({
     reviewMode,
     askUserState,
     queuePanelOpen,
-    freebuffControlsOpen,
+    turbocodeControlsOpen,
     sponsoredProposalMenuOpen,
   ])
 
@@ -2000,7 +2000,7 @@ export const Chat = ({
       queuePanelOpen ||
       todoPanelOpen ||
       sponsoredProposalMenuOpen ||
-      freebuffControlsOpen,
+      turbocodeControlsOpen,
   })
 
   // Sync message block context to zustand store for child components
@@ -2220,14 +2220,14 @@ export const Chat = ({
     }
   }, [subscriptionRateLimit?.limited, fallbackToALaCarte])
 
-  const hasActiveFreebuffSession =
+  const hasActiveTurboCodeSession =
     !hasSelectedByokConnection &&
-    IS_FREEBUFF &&
-    freebuffSession?.status === 'active'
-  const isFreebuffSessionOver =
+    IS_TURBOCODE &&
+    turbocodeSession?.status === 'active'
+  const isTurboCodeSessionOver =
     !hasSelectedByokConnection &&
-    IS_FREEBUFF &&
-    freebuffSession?.status === 'ended'
+    IS_TURBOCODE &&
+    turbocodeSession?.status === 'ended'
 
   // A takeover screen owns both the keyboard and the rows above the composer.
   // Rather than teach the panel to arbitrate with four other Escape handlers,
@@ -2241,20 +2241,20 @@ export const Chat = ({
     queuePanelOpen ||
     todoPanelOpen ||
     sponsoredProposalMenuOpen ||
-    isFreebuffSessionOver ||
-    freebuffControlsOpen
+    isTurboCodeSessionOver ||
+    turbocodeControlsOpen
   useEffect(() => {
     if (dockTakeoverActive) dockPanel.collapse('outside')
   }, [dockTakeoverActive, dockPanel])
 
-  // THE PROFILE SURVEY BOX (COD-779): Freebuff only, only while a turn is
+  // THE PROFILE SURVEY BOX (COD-779): TurboCode only, only while a turn is
   // running, only over an empty default-mode draft with no takeover screen
   // up. The first busy turn of the process fetches it once. Typing a prompt
   // while it is up closes it silently (answers stay server-side). Its keys
   // are routed in `keyboard-actions.ts`; it reports nothing to the ad rail.
   const isTurnBusy = isStreaming || isWaitingForResponse
   const profileSurveyEligible =
-    IS_FREEBUFF &&
+    IS_TURBOCODE &&
     isTurnBusy &&
     inputMode === 'default' &&
     inputValue.length === 0 &&
@@ -2263,7 +2263,7 @@ export const Chat = ({
     !dockTakeoverActive
   const hasDraft = inputValue.length > 0
   useEffect(() => {
-    if (IS_FREEBUFF && isTurnBusy) void startProfileSurveyOnce()
+    if (IS_TURBOCODE && isTurnBusy) void startProfileSurveyOnce()
   }, [isTurnBusy])
   useEffect(() => {
     if (hasDraft && isProfileSurveyOnScreen()) closeProfileSurveyForTyping()
@@ -2280,7 +2280,7 @@ export const Chat = ({
     (hasStatusIndicatorContent ||
       shouldShowQueuePreview ||
       !isAtBottom ||
-      hasActiveFreebuffSession)
+      hasActiveTurboCodeSession)
 
   // Track mouse movement for ad activity (throttled)
   const lastMouseActivityRef = useRef<number>(0)
@@ -2334,7 +2334,7 @@ export const Chat = ({
             flexDirection: 'column',
             gap: 0,
             shouldFill: true,
-            justifyContent: IS_FREEBUFF ? 'flex-start' : 'flex-end',
+            justifyContent: IS_TURBOCODE ? 'flex-start' : 'flex-end',
             backgroundColor: 'transparent',
             paddingLeft: 1,
             paddingRight: 2,
@@ -2347,12 +2347,12 @@ export const Chat = ({
           ref={headerRef as React.Ref<BoxRenderable>}
           style={{ flexDirection: 'column' }}
         >
-          {IS_FREEBUFF && !hasSelectedByokConnection ? (
-            <FreebuffChatHeader
+          {IS_TURBOCODE && !hasSelectedByokConnection ? (
+            <TurboCodeChatHeader
               projectRoot={getProjectRoot()}
-              session={freebuffSession}
-              lastRefund={freebuffLastRefund}
-              refundPending={freebuffRefundPending}
+              session={turbocodeSession}
+              lastRefund={turbocodeLastRefund}
+              refundPending={turbocodeRefundPending}
             />
           ) : (
             <ChatHeader
@@ -2361,8 +2361,8 @@ export const Chat = ({
             />
           )}
         </box>
-        {IS_FREEBUFF && (
-          <FreebuffActiveSessionSummary session={freebuffSession} />
+        {IS_TURBOCODE && (
+          <TurboCodeActiveSessionSummary session={turbocodeSession} />
         )}
         {hiddenMessageCount > 0 && (
           <LoadPreviousButton
@@ -2393,7 +2393,7 @@ export const Chat = ({
           backgroundColor: 'transparent',
         }}
       >
-        {showOnboardingPrompts && !reviewMode && !freebuffControlsOpen && (
+        {showOnboardingPrompts && !reviewMode && !turbocodeControlsOpen && (
           <SuggestedPrompts
             onSelect={handleSelectSuggestedPrompt}
             maxItems={isCompactHeight ? 2 : undefined}
@@ -2459,16 +2459,16 @@ export const Chat = ({
         )}
 
         {/* Beside the ad surfaces above, never in place of one. */}
-        {IS_FREEBUFF && <ProfileSurveyBox width={separatorWidth} />}
+        {IS_TURBOCODE && <ProfileSurveyBox width={separatorWidth} />}
 
-        {IS_FREEBUFF &&
-          !freebuffControlsOpen &&
-          freebuffAdmissionNotice(freebuffSession) && (
+        {IS_TURBOCODE &&
+          !turbocodeControlsOpen &&
+          turbocodeAdmissionNotice(turbocodeSession) && (
             <text style={{ fg: theme.secondary, wrapMode: 'word' }}>
-              {freebuffAdmissionNotice(freebuffSession)}
+              {turbocodeAdmissionNotice(turbocodeSession)}
             </text>
           )}
-        {inputMode === 'help' && !freebuffControlsOpen && <HelpBanner />}
+        {inputMode === 'help' && !turbocodeControlsOpen && <HelpBanner />}
 
         {shouldShowStatusLine && (
           <StatusBar
@@ -2482,16 +2482,16 @@ export const Chat = ({
                 ...prev,
                 getSystemMessage(END_SESSION_MESSAGE),
               ])
-              returnToFreebuffLanding().catch(() => {})
+              returnToTurboCodeLanding().catch(() => {})
             }}
-            freebuffSession={freebuffSession}
+            turbocodeSession={turbocodeSession}
           />
         )}
 
         {adReportPrompt ? (
           <AdReportPrompt prompt={adReportPrompt} />
-        ) : freebuffControlsOpen && !askUserState ? (
-          <FreebuffChatControls />
+        ) : turbocodeControlsOpen && !askUserState ? (
+          <TurboCodeChatControls />
         ) : reviewMode ? (
           // Review and ask_user take precedence over the session-ended banner:
           // during the grace window the agent may still be asking to run tools
@@ -2584,7 +2584,7 @@ export const Chat = ({
             />
           </>
         )}
-        {IS_FREEBUFF && !hasSelectedByokConnection && <FreebuffChatFooter projectRoot={getProjectRoot()} />}
+        {IS_TURBOCODE && !hasSelectedByokConnection && <TurboCodeChatFooter projectRoot={getProjectRoot()} />}
       </box>
     </box>
   )

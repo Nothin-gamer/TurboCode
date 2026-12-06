@@ -1,4 +1,4 @@
-import { FREEBUFF_MUSE_SPARK_12_CONTRIBUTOR_MODEL_ID } from '@codebuff/common/constants/freebuff-models'
+import { TURBOCODE_MUSE_SPARK_12_CONTRIBUTOR_MODEL_ID } from '@turbocode/common/constants/turbocode-models'
 
 import { createBase3CliRoot } from './base3'
 
@@ -8,13 +8,13 @@ import { createBase3CliRoot } from './base3'
  * Restored on 2026-09-07, when 1.3 was withdrawn.
  *
  * Uses the single-loop harness, which keeps the provider request count per
- * turn low. No `reasoningOptions`, like every Freebuff root — the catalog owns the ladder
+ * turn low. No `reasoningOptions`, like every TurboCode root — the catalog owns the ladder
  * and the server fills it in, so the picker and the wire cannot drift.
  */
 const definition = {
   ...createBase3CliRoot({
-    model: FREEBUFF_MUSE_SPARK_12_CONTRIBUTOR_MODEL_ID,
-    isFreebuff: true,
+    model: TURBOCODE_MUSE_SPARK_12_CONTRIBUTOR_MODEL_ID,
+    isTurboCode: true,
   }),
   id: 'base3-free-muse-spark',
   displayName: 'Buffy on Muse Spark 1.2',

@@ -6,7 +6,7 @@ import {
   ADS_BREAK_SHOWN_EVENT,
 } from '../ads/sponsor-break-events'
 import { canonicalPlacementId } from '../ads/placement-aliases'
-import { PLACEMENT_SLOTS } from '../constants/freebuff-placements'
+import { PLACEMENT_SLOTS } from '../constants/turbocode-placements'
 import {
   FIRST_PARTY_VIEW_ACK_CLIENT_FAMILIES,
   FIRST_PARTY_VIEW_ACK_MAX_DURATION_MS,
@@ -218,7 +218,7 @@ export function createWebShowcasePresentationTelemetry(
   const row = value as Record<string, unknown>
   if (
     row.placement_id !== 'Desktop-Showcase:web' ||
-    row.surface !== 'freebuff_web_chat' ||
+    row.surface !== 'turbocode_web_chat' ||
     row.format !== 'showcase' ||
     row.client_family !== 'web' ||
     !readClientEventId(row.client_event_id)
@@ -575,7 +575,7 @@ const TURN_REVIEW_FIELDS = {
   /** The canonical model id a catalog handle resolved to (`fbc/...`), never
    *  the handle; absent when `model` is already a plain id. */
   resolved_model: 'string',
-  /** `claude-code` or `codex` for a review of a turn on the user's computer; absent for Freebuff's agent. */
+  /** `claude-code` or `codex` for a review of a turn on the user's computer; absent for TurboCode's agent. */
   harness: 'string',
   /** `completed`, `empty` (nothing to suggest), `unrecognized` (no review in the reply) or `failed`. */
   outcome: 'string',
@@ -830,7 +830,7 @@ const ADS_FETCH_COMPLETED_FIELDS = {
   experiment_arm: 'string',
   /**
    * Which ad Redis held this user's per-user ad state ('shared' |
-   * 'dedicated'); under FREEBUFF_AD_SERVING_REDIS=split it is the store A/B
+   * 'dedicated'); under TURBOCODE_AD_SERVING_REDIS=split it is the store A/B
    * arm, the same value the request's `ad_impression.ad_redis_store` carries.
    */
   ad_redis_store: 'string',
@@ -953,7 +953,7 @@ const ADS_FETCH_COMPLETED_FIELDS = {
    * PERSON, and the inline delivery a `reduced` user gets is exactly what the
    * arm has to be compared on.
    *
-   * While `FREEBUFF_SPONSOR_BREAK_EXPERIMENT` is `off` this reads `control`
+   * While `TURBOCODE_SPONSOR_BREAK_EXPERIMENT` is `off` this reads `control`
    * for everyone, which is the same value it carried before the field
    * existed -- so the knob's `off` state remains a true no-op.
    */
@@ -1084,7 +1084,7 @@ const ADS_FIRST_PARTY_DECISION_FIELDS = {
   frequency_late_replies: 'number',
   duration_ms: 'number',
   /**
-   * The L2 v0 ranker, present only while `FREEBUFF_FIRST_PARTY_RANKER` is not
+   * The L2 v0 ranker, present only while `TURBOCODE_FIRST_PARTY_RANKER` is not
    * `off`: its mode and model version, the state of its evidence -- `ready`
    * (scoring produced scores), `unscored` (evidence, but nothing scorable),
    * `uncovered` (the newest window is not covered and nothing was retained)
@@ -1367,14 +1367,14 @@ const ADS_EXTERNAL_CONVERSION_POSTBACK_FIELDS = {
   settlement_status: 'string',
   charged_cents: 'number',
   duration_ms: 'number',
-  // Identity rail only (docs/freebuff-placements-conversions.md §16): how the
+  // Identity rail only (docs/turbocode-placements-conversions.md §16): how the
   // hashed-email lookup ended — matched | observed_match |
   // observed_bridged_match | unmatched | ambiguous | gated | consent_denied —
   // and 'none' on every click-id row. Bounded by construction; never a
   // digest, never a user.
   match_outcome: 'string',
   // The identity rail's observe-only bridged pass
-  // (docs/freebuff-identity-bridging.md, "Phase 3"): matched | unmatched |
+  // (docs/turbocode-identity-bridging.md, "Phase 3"): matched | unmatched |
   // ambiguous | gated | error, absent when it did not run; which linked
   // address named the matched account (work_email | personal_email |
   // student_email); and on `ambiguous`, how many distinct accounts clicked.

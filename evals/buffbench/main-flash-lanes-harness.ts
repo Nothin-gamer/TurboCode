@@ -14,13 +14,13 @@ import { runBuffBench } from './run-buffbench'
  * run PAIRED on each task, so a slow minute lands on all of them.
  *
  * Run as an admin or god account (the CLI's token), with --freestyle. NOT
- * with .env.local's CODEBUFF_API_KEY: that is the freebuff-web service
+ * with .env.local's TURBOCODE_API_KEY: that is the turbocode-web service
  * account, which may not pin a lane, so every arm silently gets ordinary
  * routing (2026-11-22: all three arms were served by Pareto). Pass your own
- * token as CODEBUFF_API_KEY (the Freebuff CLI keeps it in the keychain,
- * service `freebuff-cli`, name = the credentials.json path), then check the
+ * token as TURBOCODE_API_KEY (the TurboCode CLI keeps it in the keychain,
+ * service `turbocode-cli`, name = the credentials.json path), then check the
  * arms' `message.provider` before trusting a result. Your own account is
- * METERED: the agents and the judge spend its Codebuff credits, and a 402
+ * METERED: the agents and the judge spend its TurboCode credits, and a 402
  * ("Out of credits") zeroes every task after it (2026-11-22: ~14 of 62 tasks
  * before the balance ran out; a full run took ~5,000 credits), so top up
  * first. --resume does NOT retry those: a failed task still writes its result
@@ -51,7 +51,7 @@ async function main() {
     ?.slice('--resume='.length)
     .split(',')
     .filter(Boolean)
-  const evalDataPath = path.join(__dirname, 'eval-codebuff.json')
+  const evalDataPath = path.join(__dirname, 'eval-turbocode.json')
   const taskIds = resume
     ? remainingTaskIds({
         evalDataPath,

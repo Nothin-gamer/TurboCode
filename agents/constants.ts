@@ -1,4 +1,4 @@
-export const publisher = 'codebuff'
+export const publisher = 'turbocode'
 
 /** Fable 5.1's Bedrock route is BYOK-only. Root and helpers use the public
  *  Anthropic route with provider training disabled. */
@@ -36,7 +36,7 @@ export const SKILL_DISCOVERY_GUIDANCE =
  * CLI's base2/base3, local Desktop's thread agent, and hosted Cloud (whose root
  * prompt is base3's).
  *
- * Gravity pays per sponsored recommendation, and the old Freebuff Cloud agent's
+ * Gravity pays per sponsored recommendation, and the old TurboCode Cloud agent's
  * stronger wording (look up every service a task implies, unprompted, before
  * writing it) is what hosted Cloud used. Hosted Cloud searched ~11 times per
  * 1,000 messages on it against ~3.7 for local Desktop on the weaker line
@@ -66,11 +66,11 @@ export const gravityIndexGuidance = (deeperResearch = '') =>
 export const OPUS_MODEL = 'anthropic/claude-opus-5'
 
 /**
- * The model behind Codebuff's paid LITE mode, shared by the orchestrator and
+ * The model behind TurboCode's paid LITE mode, shared by the orchestrator and
  * the reviewer it spawns. Lite trades some capability for speed and a far lower
  * per-token cost, so it runs a cheap frontier model instead of the Opus tier.
  *
- * This is not a Freebuff free-tier model: it costs real money, so it must stay
+ * This is not a TurboCode free-tier model: it costs real money, so it must stay
  * out of FREE_MODE_AGENT_MODELS.
  */
 export const LITE_MODEL = 'openai/gpt-5.6-luna'

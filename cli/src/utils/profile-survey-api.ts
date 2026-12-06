@@ -1,18 +1,18 @@
 /**
  * The CLI's transport for the profile survey (COD-779): GET/POST
- * `/api/profile-survey` on freebuff.com, wire types from the shared contract.
+ * `/api/profile-survey` on turbocode.com, wire types from the shared contract.
  *
  * Same origin, auth and User-Agent as the sponsored-proposal calls
- * (`sponsored-proposal-api.ts`): `FREEBUFF_WEB_URL` (localhost:3002 in a dev
+ * (`sponsored-proposal-api.ts`): `TURBOCODE_WEB_URL` (localhost:3002 in a dev
  * build), the CLI's session token as a Bearer, and the product User-Agent.
  *
  * Fails soft. A survey is optional; a network error reads as "don't show" on
  * GET and as `{ ok: false }` on POST, logged at debug, never surfaced.
  */
 
-import { sanitizeTerminalStrings } from '@codebuff/common/util/terminal-safe-text'
+import { sanitizeTerminalStrings } from '@turbocode/common/util/terminal-safe-text'
 
-import { FREEBUFF_WEB_URL } from '../login/constants'
+import { TURBOCODE_WEB_URL } from '../login/constants'
 
 import { getCliAdRequestUserAgent } from './ad-client-identity'
 import { getAuthToken } from './auth'
@@ -22,7 +22,7 @@ import type {
   ProfileSurveyRequest,
   ProfileSurveyResponse,
   ProfileSurveyStateResponse,
-} from '@codebuff/common/constants/freebuff-profile-survey'
+} from '@turbocode/common/constants/turbocode-profile-survey'
 
 export const PROFILE_SURVEY_PATH = '/api/profile-survey'
 const REQUEST_TIMEOUT_MS = 10_000
@@ -54,7 +54,7 @@ type HttpClientDeps = {
 export function createHttpProfileSurveyClient(
   deps: HttpClientDeps = {},
 ): ProfileSurveyClient {
-  const base = (deps.baseUrl ?? FREEBUFF_WEB_URL).replace(/\/+$/, '')
+  const base = (deps.baseUrl ?? TURBOCODE_WEB_URL).replace(/\/+$/, '')
   const getToken = deps.getToken ?? getAuthToken
   const fetchImpl = deps.fetchImpl ?? fetch
 

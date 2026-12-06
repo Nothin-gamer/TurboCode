@@ -37,7 +37,7 @@ import { basename, join, resolve as resolvePath } from 'path'
 import {
   ALLOW_CUSTOM_APP_URL_ENV_VAR,
   RUNTIME_APP_URL_ENV_VARS,
-} from '@codebuff/common/util/runtime-app-url'
+} from '@turbocode/common/util/runtime-app-url'
 
 // Any one of these strings appearing in stdout/stderr proves the binary
 // reached its post-init UI: React tree mounted, OpenTUI rendered, async
@@ -45,12 +45,12 @@ import {
 // (not shimmer / animated) so they survive ANSI styling as contiguous
 // substrings. Cover the multiple boot states the binary might land on:
 //
-//   - "will run commands on your behalf" — codebuff/freebuff main surface
+//   - "will run commands on your behalf" — turbocode/turbocode main surface
 //     header (authed + session ready)
 //   - "Press ENTER to login" / "Open this URL" — login modal (no cached
 //     creds — typical CI smoke)
-//   - "Pick a model to start" — freebuff model-picker landing screen
-//   - "Free mode isn't available" — freebuff country-block screen (CI
+//   - "Pick a model to start" — turbocode model-picker landing screen
+//   - "Free mode isn't available" — turbocode country-block screen (CI
 //     runners with anonymized-network egress like GitHub Actions land here)
 //   - "Enter a coding task" — chat input prompt
 //   - OpenTUI terminal handshakes such as alternate-screen / Kitty keyboard
@@ -79,7 +79,7 @@ const BOOT_SIGNAL_PATTERNS = [
 // startup" (earlyFatalHandler in cli/src/index.tsx, fires while main()
 // is still wiring up) and "Unhandled rejection:" / "Uncaught exception:"
 // (installProcessCleanupHandlers in cli/src/utils/renderer-cleanup.ts,
-// fires after the renderer is up). The wasm-load rejection on freebuff
+// fires after the renderer is up). The wasm-load rejection on turbocode
 // 0.0.62 surfaced through the *late* renderer-cleanup path, after the
 // boot screen had already rendered.
 const FATAL_PATTERNS = [
@@ -91,26 +91,26 @@ const FATAL_PATTERNS = [
   /Cannot find module/i,
 ] as const
 
-// Codebuff shut down: its binaries (codebuff, and codecane on staging) print
-// this notice from cli/src/codebuff-shutdown.ts instead of booting. It is the
+// TurboCode shut down: its binaries (turbocode, and codecane on staging) print
+// this notice from cli/src/turbocode-shutdown.ts instead of booting. It is the
 // only boot signal for them, and fatal in any other product's binary.
-const CODEBUFF_SHUTDOWN_SIGNAL = /Codebuff has shut down/
-const CODEBUFF_BINARY_NAME = /^(codebuff|codecane)(\.exe)?$/
+const TURBOCODE_SHUTDOWN_SIGNAL = /TurboCode has shut down/
+const TURBOCODE_BINARY_NAME = /^(turbocode|codecane)(\.exe)?$/
 
 type BootSignals = { boot: readonly RegExp[]; fatal: readonly RegExp[] }
 
 function bootSignalsFor(binary: string): BootSignals {
-  return CODEBUFF_BINARY_NAME.test(basename(binary))
-    ? { boot: [CODEBUFF_SHUTDOWN_SIGNAL], fatal: FATAL_PATTERNS }
+  return TURBOCODE_BINARY_NAME.test(basename(binary))
+    ? { boot: [TURBOCODE_SHUTDOWN_SIGNAL], fatal: FATAL_PATTERNS }
     : {
         boot: BOOT_SIGNAL_PATTERNS,
-        fatal: [...FATAL_PATTERNS, CODEBUFF_SHUTDOWN_SIGNAL],
+        fatal: [...FATAL_PATTERNS, TURBOCODE_SHUTDOWN_SIGNAL],
       }
 }
 
 // Long enough that an unhandled rejection from the eager Parser.init has
 // time to surface through the renderer-cleanup handler — that path is
-// what tripped freebuff 0.0.62 in the wild while a 5s window let CI pass.
+// what tripped turbocode 0.0.62 in the wild while a 5s window let CI pass.
 // Async wasm rejections can fire >5s after spawn (after React mounts and
 // the renderer is up).
 const DEFAULT_RUN_SECONDS = 10
@@ -238,7 +238,7 @@ async function probeApiUrl(
   const env: NodeJS.ProcessEnv = { ...process.env }
   for (const key of RUNTIME_APP_URL_ENV_VARS) delete env[key]
   delete env[ALLOW_CUSTOM_APP_URL_ENV_VAR]
-  if (override !== undefined) env.NEXT_PUBLIC_CODEBUFF_APP_URL = override
+  if (override !== undefined) env.NEXT_PUBLIC_TURBOCODE_APP_URL = override
   // The SDK honours a non-first-party host only with this explicit opt-in.
   if (allowCustomHost) env[ALLOW_CUSTOM_APP_URL_ENV_VAR] = '1'
 
@@ -288,7 +288,7 @@ async function runDotenvIsolationSmoke(binary: string): Promise<void> {
     }
 
     // Positive control: a real environment variable, with the documented
-    // CODEBUFF_ALLOW_CUSTOM_APP_URL=1 opt-in for a non-first-party host, must
+    // TURBOCODE_ALLOW_CUSTOM_APP_URL=1 opt-in for a non-first-party host, must
     // still be honoured, so the equality above is evidence of isolation
     // rather than of a probe that ignores env.
     const overridden = await probeApiUrl(binary, cleanDir, ENV_OVERRIDE_URL, {
@@ -296,7 +296,7 @@ async function runDotenvIsolationSmoke(binary: string): Promise<void> {
     })
     if (overridden !== ENV_OVERRIDE_URL) {
       throw new SmokeFailure(
-        `NEXT_PUBLIC_CODEBUFF_APP_URL in the environment was not honoured: ` +
+        `NEXT_PUBLIC_TURBOCODE_APP_URL in the environment was not honoured: ` +
           `printed ${overridden}, expected ${ENV_OVERRIDE_URL}.`,
       )
     }
@@ -307,7 +307,7 @@ async function runDotenvIsolationSmoke(binary: string): Promise<void> {
     const refused = await probeApiUrl(binary, cleanDir, ENV_OVERRIDE_URL)
     if (refused !== baseline) {
       throw new SmokeFailure(
-        `A non-first-party NEXT_PUBLIC_CODEBUFF_APP_URL was honoured without ` +
+        `A non-first-party NEXT_PUBLIC_TURBOCODE_APP_URL was honoured without ` +
           `${ALLOW_CUSTOM_APP_URL_ENV_VAR}=1: printed ${refused}, expected ` +
           `the bundled ${baseline}.`,
       )
@@ -376,7 +376,7 @@ async function main(): Promise<void> {
     console.error(`smoke-binary: bad seconds arg: ${process.argv[3]}`)
     process.exit(2)
   }
-  // CI passes `./freebuff`; the dotenv probes run from other directories.
+  // CI passes `./turbocode`; the dotenv probes run from other directories.
   const binary = resolvePath(binaryArg)
 
   console.log(`smoke-binary: spawning ${binaryArg} for ${runSeconds}s…`)

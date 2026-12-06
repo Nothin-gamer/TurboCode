@@ -1,6 +1,6 @@
-// User hooks on Freebuff Desktop: the user's own shell commands, run on their computer before and
+// User hooks on TurboCode Desktop: the user's own shell commands, run on their computer before and
 // after the agent uses a tool there. The file is Claude Code's hooks format, so hooks written for
-// Claude Code carry over. Desktop reads and runs them (freebuff-desktop services/hooks/); these are
+// Claude Code carry over. Desktop reads and runs them (turbocode-desktop services/hooks/); these are
 // the names and limits both sides of the bridge share.
 
 /** Every event name Claude Code's hooks file can hold. All parse; see `RUNNABLE_HOOK_EVENTS`. */
@@ -25,8 +25,8 @@ export const HOOK_TIMEOUT_MAX_SECONDS = 60
 export const HOOK_MESSAGE_CHARS = 4000
 
 /**
- * Claude Code tool names a matcher may use, and the Freebuff tool each one means. A matcher may
- * also name a Freebuff tool directly. Hook input carries the Claude Code name when one maps.
+ * Claude Code tool names a matcher may use, and the TurboCode tool each one means. A matcher may
+ * also name a TurboCode tool directly. Hook input carries the Claude Code name when one maps.
  */
 export const CLAUDE_CODE_TOOL_NAMES = {
   Bash: 'run_terminal_command',
@@ -43,7 +43,7 @@ export const CLAUDE_CODE_TOOL_NAMES = {
 } as const satisfies Record<string, string>
 
 /**
- * Claude Code tool names with no Freebuff tool behind them. A matcher naming one (or a mapped name
+ * Claude Code tool names with no TurboCode tool behind them. A matcher naming one (or a mapped name
  * in the wrong letter case, `bash`) is an entry error, so a carried-over guard is never silently
  * inert. Any other unknown name still loads: it may be an integration tool that exists only at run
  * time.
@@ -69,9 +69,9 @@ export const CLAUDE_CODE_UNMAPPED_TOOL_NAMES = [
 ] as const
 
 /**
- * Freebuff tools with no Claude Code name of their own that a Claude Code matcher also selects, so
+ * TurboCode tools with no Claude Code name of their own that a Claude Code matcher also selects, so
  * a carried-over `Bash` or `Edit|Write` guard does not miss the same kind of step. For matching
- * only: hook input names the tool by the matcher name that selected it (or its Freebuff name).
+ * only: hook input names the tool by the matcher name that selected it (or its TurboCode name).
  */
 export const CLAUDE_CODE_ALSO_MATCHES = {
   // Every step that runs a command: a PTY's stdin, the user's own terminal, an elevated command.
@@ -121,8 +121,8 @@ export const isWildcardName = (name: string): boolean => name === '*' || name ==
 const REGEX_CHARS = /[.*+?()[\]{}^$\\]/
 
 const ALSO_MATCHES: Record<string, readonly string[]> = CLAUDE_CODE_ALSO_MATCHES
-/** Freebuff tools a Claude Code name selects; `glob` is one, so it is never `Glob` in the wrong case. */
-const MAPPED_FREEBUFF_TOOLS = new Set<string>([
+/** TurboCode tools a Claude Code name selects; `glob` is one, so it is never `Glob` in the wrong case. */
+const MAPPED_TURBOCODE_TOOLS = new Set<string>([
   ...Object.values(CLAUDE_CODE_TOOL_NAMES),
   ...Object.values(ALSO_MATCHES).flat(),
 ])
@@ -132,10 +132,10 @@ const MAPPED_BY_CASE = new Map(
 )
 const UNMAPPED = new Set<string>(CLAUDE_CODE_UNMAPPED_TOOL_NAMES)
 
-/** A Claude Code tool name no Freebuff tool answers to: unmapped, or a mapped one in the wrong case. */
+/** A Claude Code tool name no TurboCode tool answers to: unmapped, or a mapped one in the wrong case. */
 const isDeadClaudeCodeName = (name: string): boolean => {
   if (UNMAPPED.has(name)) return true
-  if (MAPPED_FREEBUFF_TOOLS.has(name)) return false
+  if (MAPPED_TURBOCODE_TOOLS.has(name)) return false
   const known = MAPPED_BY_CASE.get(name.toLowerCase())
   return known !== undefined && known !== name
 }
@@ -145,7 +145,7 @@ const isDeadClaudeCodeName = (name: string): boolean => {
  * carried-over regex (`Bash.*`, `(Write|Edit)`) is reported as broken rather than silently never
  * matching; `*` and `.*` alone mean every tool. A matcher that is written but names nothing (`|`,
  * spaces) is an error too, never "every tool"; only an absent or empty one means that. So is a
- * Claude Code tool name Freebuff has no tool for (`WebFetch`), or a mapped one in another letter
+ * Claude Code tool name TurboCode has no tool for (`WebFetch`), or a mapped one in another letter
  * case (`bash`). Any other unknown name loads: it may be an integration tool known only at run time.
  */
 export function matcherProblem(matcher: string): string | null {
@@ -155,7 +155,7 @@ export function matcherProblem(matcher: string): string | null {
   if (names.some((name) => !isWildcardName(name) && REGEX_CHARS.test(name)))
     return 'Enter tool names separated by |, not a pattern'
   const dead = names.find(isDeadClaudeCodeName)
-  if (dead !== undefined) return `Freebuff has no ${dead} tool`
+  if (dead !== undefined) return `TurboCode has no ${dead} tool`
   return null
 }
 
@@ -174,7 +174,7 @@ const PLAIN_MATCHER = /^[\x20-\x7e]*$/
 
 /**
  * Why the consent bridge would refuse to show this command for a click, or null: in its words and
- * its order (`readHook` and `commandRefusal` in freebuff-desktop electron/mcp-consent-bridge.cjs,
+ * its order (`readHook` and `commandRefusal` in turbocode-desktop electron/mcp-consent-bridge.cjs,
  * pinned equal by hosted-hooks.test.ts). A command is printable ASCII plus newlines, so two
  * different commands never look the same in the dialog.
  */

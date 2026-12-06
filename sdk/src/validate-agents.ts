@@ -1,13 +1,13 @@
-import { isTransientNetworkError } from '@codebuff/common/util/error'
+import { isTransientNetworkError } from '@turbocode/common/util/error'
 import {
   validateAgents as validateAgentsCommon,
   type DynamicAgentValidationError,
-} from '@codebuff/common/templates/agent-validation'
+} from '@turbocode/common/templates/agent-validation'
 
 import { getWebsiteUrl } from './constants'
-import { getCodebuffApiKeyFromEnv } from './env'
+import { getTurboCodeApiKeyFromEnv } from './env'
 
-import type { AgentDefinition } from '@codebuff/common/templates/initial-agents-dir/types/agent-definition'
+import type { AgentDefinition } from '@turbocode/common/templates/initial-agents-dir/types/agent-definition'
 
 export interface ValidationResult {
   success: boolean
@@ -26,17 +26,17 @@ export interface ValidateAgentsOptions {
   remote?: boolean
 
   /**
-   * The base URL of the Codebuff website API.
-   * Optional - defaults to NEXT_PUBLIC_CODEBUFF_APP_URL or environment-based URL.
-   * Example: 'https://codebuff.com'
+   * The base URL of the TurboCode website API.
+   * Optional - defaults to NEXT_PUBLIC_TURBOCODE_APP_URL or environment-based URL.
+   * Example: 'https://turbocode.com'
    */
   websiteUrl?: string
 
   /**
-   * Codebuff API key to send with remote validation.
+   * TurboCode API key to send with remote validation.
    * Optional — the endpoint is anonymous, but past its per-IP budget (shared
    * NAT, CI runners) an authenticated caller is admitted on its own per-user
-   * budget. Defaults to the CODEBUFF_API_KEY environment variable.
+   * budget. Defaults to the TURBOCODE_API_KEY environment variable.
    */
   apiKey?: string
 
@@ -66,7 +66,7 @@ export interface ValidateAgentsOptions {
  * // Remote validation
  * const result = await validateAgents(definitions, {
  *   remote: true,
- *   websiteUrl: 'https://codebuff.com'
+ *   websiteUrl: 'https://turbocode.com'
  * })
  * ```
  */
@@ -103,7 +103,7 @@ export async function validateAgents(
     // Remote validation: call the web API
     // Use provided websiteUrl or fall back to the default from environment
     const websiteUrl = options.websiteUrl || getWebsiteUrl()
-    const apiKey = options.apiKey ?? getCodebuffApiKeyFromEnv()
+    const apiKey = options.apiKey ?? getTurboCodeApiKeyFromEnv()
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
     }

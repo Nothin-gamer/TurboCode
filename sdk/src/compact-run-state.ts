@@ -1,16 +1,16 @@
-import { compactHistoryNow } from '@codebuff/agent-runtime/compact-history'
-import { summaryMatchesHistory } from '@codebuff/agent-runtime/conversation-summary'
+import { compactHistoryNow } from '@turbocode/agent-runtime/compact-history'
+import { summaryMatchesHistory } from '@turbocode/agent-runtime/conversation-summary'
 import {
   countTokens,
   countTokensJson,
   countTokensMessages,
-} from '@codebuff/agent-runtime/util/token-counter'
+} from '@turbocode/agent-runtime/util/token-counter'
 
 import { cloneSessionState } from './run'
 
 import type { RunState } from './run-state'
-import type { Logger } from '@codebuff/common/types/contracts/logger'
-import type { ConversationSummary } from '@codebuff/common/types/session-state'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
+import type { ConversationSummary } from '@turbocode/common/types/session-state'
 
 /**
  * A compaction applied to a run's persisted state, not to a live request.
@@ -105,7 +105,7 @@ export function compactRunState(params: {
  * the same conversation: the transcript it shows, and the `RunState` the model
  * actually resumes from. Deleting from the transcript alone leaves the model
  * remembering turns the user can no longer see. Clearing the state instead —
- * which is what Freebuff Desktop did until 2026-09-19 — leaves the transcript
+ * which is what TurboCode Desktop did until 2026-09-19 — leaves the transcript
  * intact and the model with no memory of any of it, so editing the third
  * message of a long thread made the assistant behave as though the
  * conversation had just started. That is the bug this closes; the two

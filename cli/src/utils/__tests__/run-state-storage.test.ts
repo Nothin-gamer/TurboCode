@@ -14,10 +14,10 @@ import {
   settleCheckpointSave,
 } from '../run-state-storage'
 import type { ChatMessage } from '../../types/chat'
-import type { RunState } from '@codebuff/sdk'
+import type { RunState } from '@turbocode/sdk'
 
 /** Every directory below hangs off a root this run owns. They were fixed
- *  `os.tmpdir()/codebuff-test-*` paths that `beforeEach` deletes recursively,
+ *  `os.tmpdir()/turbocode-test-*` paths that `beforeEach` deletes recursively,
  *  so an overlapping run wiped the chat state this one was still writing (4 of
  *  10 overlapped runs failed; solo always passed). Only the parent is unique —
  *  the names below stay stable, which is what the assertions read. See
@@ -29,7 +29,7 @@ afterAll(() => {
 })
 
 // Mock the project-files module
-const mockProjectDataDir = path.join(TEST_ROOT, 'codebuff-test-project')
+const mockProjectDataDir = path.join(TEST_ROOT, 'turbocode-test-project')
 const mockCurrentChatDir = path.join(
   mockProjectDataDir,
   'chats',
@@ -132,7 +132,7 @@ describe('live chat state provider', () => {
   // Point persistence at a temp dir via the explicit test override — module
   // seams (mock.module, HOME, spyOn on auth) are unreliable across bun test
   // files and platforms.
-  const chatDir = path.join(TEST_ROOT, 'codebuff-test-live-chatdir')
+  const chatDir = path.join(TEST_ROOT, 'turbocode-test-live-chatdir')
 
   const testRunState = (marker: string): RunState =>
     ({
@@ -221,7 +221,7 @@ describe('live chat state provider', () => {
 })
 
 describe('atomic save and resilient load', () => {
-  const chatDir = path.join(TEST_ROOT, 'codebuff-test-resilient-chatdir')
+  const chatDir = path.join(TEST_ROOT, 'turbocode-test-resilient-chatdir')
 
   const runState = { output: { type: 'error', message: 'x' } } as RunState
   const messages: ChatMessage[] = [
@@ -310,7 +310,7 @@ describe('atomic save and resilient load', () => {
 })
 
 describe('scheduleCheckpointSave (async, coalescing)', () => {
-  const chatDir = path.join(TEST_ROOT, 'codebuff-test-checkpoint-chatdir')
+  const chatDir = path.join(TEST_ROOT, 'turbocode-test-checkpoint-chatdir')
 
   const runState = (marker: string) =>
     ({ output: { type: 'error', message: marker } }) as unknown as RunState
@@ -390,8 +390,8 @@ describe('chat switches while saves are pending', () => {
   // be resolved at write time from the mutable current chat id, so a pending
   // write from chat A could land in chat B's directory after a /new or
   // /history resume rotated the id in between.
-  const chatDirA = path.join(TEST_ROOT, 'codebuff-test-switch-chat-a')
-  const chatDirB = path.join(TEST_ROOT, 'codebuff-test-switch-chat-b')
+  const chatDirA = path.join(TEST_ROOT, 'turbocode-test-switch-chat-a')
+  const chatDirB = path.join(TEST_ROOT, 'turbocode-test-switch-chat-b')
 
   const runState = (marker: string) =>
     ({ output: { type: 'error', message: marker } }) as unknown as RunState
@@ -515,7 +515,7 @@ describe('chat switches while saves are pending', () => {
 })
 
 describe('poisoned payload persistence', () => {
-  const chatDir = path.join(TEST_ROOT, 'codebuff-test-poisoned-chatdir')
+  const chatDir = path.join(TEST_ROOT, 'turbocode-test-poisoned-chatdir')
 
   const messages: ChatMessage[] = [
     {
@@ -595,7 +595,7 @@ describe('poisoned payload persistence', () => {
  * that, and both of them are one-way doors unless the bytes are kept.
  */
 describe('a transcript is never destroyed', () => {
-  const chatDir = path.join(TEST_ROOT, 'codebuff-test-nulled-chatdir')
+  const chatDir = path.join(TEST_ROOT, 'turbocode-test-nulled-chatdir')
 
   const runState = { output: { type: 'error', message: 'x' } } as RunState
   const messages: ChatMessage[] = [

@@ -1,6 +1,6 @@
 /** Advertiser acquisition never reads the coding-product click cookie. */
-export const X_ADVERTISER_CLICK_COOKIE = 'freebuff_x_advertiser_click'
-export const X_ADVERTISER_PERMISSION_COOKIE = 'freebuff_x_advertiser_allowed'
+export const X_ADVERTISER_CLICK_COOKIE = 'turbocode_x_advertiser_click'
+export const X_ADVERTISER_PERMISSION_COOKIE = 'turbocode_x_advertiser_allowed'
 export type XAdvertiserEvent =
   | 'AccountCreated'
   | 'Login'

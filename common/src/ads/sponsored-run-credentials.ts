@@ -66,8 +66,8 @@ const RESERVED_PREFIXES: readonly string[] = Object.freeze([
   'GIT_',
   'SSH_',
   'GCM_',
-  'CODEBUFF_',
-  'FREEBUFF_',
+  'TURBOCODE_',
+  'TURBOCODE_',
 ])
 
 /** Whether `name` may be declared, injected and redacted as a run credential. */

@@ -10,12 +10,12 @@ import {
 import os from 'os'
 import path from 'path'
 
-import { AnalyticsEvent } from '@codebuff/common/constants/analytics-events'
+import { AnalyticsEvent } from '@turbocode/common/constants/analytics-events'
 import type {
   TerminalCommandBroker,
   TerminalCommandProcess,
   TerminalCommandSpawnRequest,
-} from '@codebuff/sdk'
+} from '@turbocode/sdk'
 import type { ChildProcess } from 'child_process'
 
 import { getCliEnv, getSystemProcessEnv } from './env'
@@ -25,9 +25,9 @@ import { reportWindowsTerminalFailure } from './windows-terminal-health'
 export const TERMINAL_COMMAND_BROKER_FLAG = '--terminal-command-broker'
 /** Beside it: a signal from outside the owning CLI stops the command in its own time. */
 const STOPS_ON_SIGNAL_FLAG = '--stops-on-signal'
-const TERMINAL_COMMAND_BROKER_ENV = 'CODEBUFF_TERMINAL_COMMAND_BROKER'
+const TERMINAL_COMMAND_BROKER_ENV = 'TURBOCODE_TERMINAL_COMMAND_BROKER'
 const TERMINAL_COMMAND_BROKER_PROTOCOL_ENV =
-  'CODEBUFF_TERMINAL_COMMAND_BROKER_PROTOCOL'
+  'TURBOCODE_TERMINAL_COMMAND_BROKER_PROTOCOL'
 
 const MAX_REQUEST_BYTES = 4 * 1024 * 1024
 const MAX_PROTOCOL_BYTES = 64 * 1024
@@ -43,8 +43,8 @@ const ORPHAN_GROUP_GRACE_MS = 250
 const ORPHAN_PIPE_RELEASE_MS = 750
 const STOP_SIGNAL_NUMBERS = { SIGHUP: 1, SIGINT: 2, SIGTERM: 15 } as const
 type StopSignal = keyof typeof STOP_SIGNAL_NUMBERS
-const PROTOCOL_FILE_PREFIX = 'freebuff-terminal-command-broker-'
-const TERMINAL_COMMAND_BROKER_RECOVERY = 'Restart Freebuff and try again.'
+const PROTOCOL_FILE_PREFIX = 'turbocode-terminal-command-broker-'
+const TERMINAL_COMMAND_BROKER_RECOVERY = 'Restart TurboCode and try again.'
 const INCOMPLETE_RESPONSE_MESSAGE =
   'terminal command broker returned an invalid response: the result file was empty or cut off'
 
@@ -137,7 +137,7 @@ export function probeTempDirectory(
 }
 
 function tempDirectoryRecovery(problem: string): string {
-  return `${problem} Free up space there (or set TMPDIR to a writable directory), then run the command again. Freebuff does not need to be restarted.`
+  return `${problem} Free up space there (or set TMPDIR to a writable directory), then run the command again. TurboCode does not need to be restarted.`
 }
 
 function brokerFailure(
@@ -257,7 +257,7 @@ export function writeProtocolResponse(
     removeFile(protocolPath)
     try {
       writeDiagnostic(
-        `\nFreebuff could not record this command's result in ${path.dirname(protocolPath)}: ${errorMessage(error)}\n`,
+        `\nTurboCode could not record this command's result in ${path.dirname(protocolPath)}: ${errorMessage(error)}\n`,
       )
     } catch {
       // The diagnostic is best-effort; the parent still reports the failure.
@@ -694,7 +694,7 @@ function defaultBrokerInvocation(): {
   return {
     executable: process.execPath,
     args:
-      getCliEnv().CODEBUFF_IS_BINARY === 'true'
+      getCliEnv().TURBOCODE_IS_BINARY === 'true'
         ? [TERMINAL_COMMAND_BROKER_FLAG]
         : [
             path.join(import.meta.dir, '..', 'entry.ts'),

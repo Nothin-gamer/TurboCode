@@ -1,8 +1,8 @@
 /**
- * A staged Freebuff Desktop rollout, carried as one hidden line in a GitHub
+ * A staged TurboCode Desktop rollout, carried as one hidden line in a GitHub
  * release's notes:
  *
- *   <!-- freebuff-desktop-rollout {"since":"0.1.0","percent":10} -->
+ *   <!-- turbocode-desktop-rollout {"since":"0.1.0","percent":10} -->
  *
  * The release notes, not an attached asset, because GitHub edits a body in one
  * PATCH. Replacing an asset is a delete followed by an upload, and a feed that
@@ -13,12 +13,12 @@
  * `since` or later is past the gate and always gets the newest release.
  * `percent` is electron-updater's `stagingPercentage` for every other install,
  * and also holds new downloads on the last release before `since`. At 100 the
- * rollout is over. Read by freebuff-web's desktop update and download routes,
- * written by freebuff-desktop/scripts/release-rollout.ts.
+ * rollout is over. Read by turbocode-web's desktop update and download routes,
+ * written by turbocode-desktop/scripts/release-rollout.ts.
  */
 export type DesktopRollout = { since: string; percent: number }
 
-const MARKER_RE = /<!-- freebuff-desktop-rollout (.*?) -->/g
+const MARKER_RE = /<!-- turbocode-desktop-rollout (.*?) -->/g
 const RELEASE_VERSION_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 
 export function isDesktopRolloutPercent(value: unknown): value is number {
@@ -30,7 +30,7 @@ export function isDesktopRolloutPercent(value: unknown): value is number {
 }
 
 export function formatDesktopRolloutMarker(rollout: DesktopRollout): string {
-  return `<!-- freebuff-desktop-rollout ${JSON.stringify({
+  return `<!-- turbocode-desktop-rollout ${JSON.stringify({
     since: rollout.since,
     percent: rollout.percent,
   })} -->`

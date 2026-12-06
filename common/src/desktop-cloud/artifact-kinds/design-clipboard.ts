@@ -24,7 +24,7 @@ import { allIds, findNode, getBoard, insertNode, reidSubtree } from './design-tr
  * the target does not have, so a paste always validates. Pure.
  */
 
-export const CLIPBOARD_KIND = 'freebuff-design-nodes'
+export const CLIPBOARD_KIND = 'turbocode-design-nodes'
 
 export type ClipboardPayload = {
   kind: typeof CLIPBOARD_KIND

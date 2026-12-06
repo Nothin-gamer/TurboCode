@@ -35,7 +35,7 @@ describe('artifactSpeechText', () => {
 
   const DOC = [
     '# Launch plan',
-    '*As of 2026-11-16 · Freebuff*',
+    '*As of 2026-11-16 · TurboCode*',
     'We ship **Friday**. See [the board](https://example.com) for `details`',
     '- First item\n- [x] Second item\n  continues here',
     '```ts\nconst secret = 1\n```',
@@ -53,7 +53,7 @@ describe('artifactSpeechText', () => {
     expect(speech.title).toBe('Launch plan')
     expect(speech.sentences).toEqual([
       'Launch plan.',
-      'As of 2026-11-16 · Freebuff.',
+      'As of 2026-11-16 · TurboCode.',
       'We ship Friday.',
       'See the board for details.',
       'First item.',
@@ -78,7 +78,7 @@ describe('artifactSpeechText', () => {
     title: 'Q4 launch',
     aspect: '16:9',
     slides: [
-      { id: 'cover', layout: 'title', title: 'Q4 launch plan', subtitle: 'Freebuff team' },
+      { id: 'cover', layout: 'title', title: 'Q4 launch plan', subtitle: 'TurboCode team' },
       {
         id: 'why',
         layout: 'title-body',
@@ -99,7 +99,7 @@ describe('artifactSpeechText', () => {
     expect(speech.sentences).toEqual([
       'Slide 1.',
       'Q4 launch plan.',
-      'Freebuff team.',
+      'TurboCode team.',
       'Slide 2.',
       'Why now.',
       'Users asked.',

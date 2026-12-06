@@ -54,7 +54,7 @@ const ALWAYS_TRACK_EVENTS = new Set<AnalyticsEvent>([
   AnalyticsEvent.DESKTOP_TURN_COMPLETED,
   AnalyticsEvent.DESKTOP_FUNNEL_STEP,
   AnalyticsEvent.DESKTOP_ACQUISITION_STEP,
-  AnalyticsEvent.FREEBUFF_AUTH_STEP,
+  AnalyticsEvent.TURBOCODE_AUTH_STEP,
   // Low-volume recovery funnel. Sampling any stage independently would make
   // creation-to-success and repeated-failure rates impossible to measure.
   AnalyticsEvent.DESKTOP_FAILED_TURN_RECOVERY,
@@ -85,7 +85,7 @@ const ALWAYS_TRACK_EVENTS = new Set<AnalyticsEvent>([
   AnalyticsEvent.CLI_HELPER_PROCESS_FLOOD,
   AnalyticsEvent.CLI_HELPER_OUTLIVED_PARENT,
   AnalyticsEvent.DESKTOP_HELPER_PROCESS_FLOOD,
-  AnalyticsEvent.UPDATE_CODEBUFF_FAILED,
+  AnalyticsEvent.UPDATE_TURBOCODE_FAILED,
   // Crash counts per version must be whole to be comparable.
   AnalyticsEvent.CLI_FATAL_CRASH,
 ])
@@ -137,13 +137,13 @@ export function isFullTelemetryEnabled(params: {
   distinctId?: string
   properties?: AnalyticsProperties
 }): boolean {
-  if (isTruthyEnv(process.env.CODEBUFF_FULL_TELEMETRY)) {
+  if (isTruthyEnv(process.env.TURBOCODE_FULL_TELEMETRY)) {
     return true
   }
 
   const ids = splitEnvList(
-    process.env.CODEBUFF_FULL_TELEMETRY_IDS ??
-      process.env.CODEBUFF_FULL_TELEMETRY_USER_IDS,
+    process.env.TURBOCODE_FULL_TELEMETRY_IDS ??
+      process.env.TURBOCODE_FULL_TELEMETRY_USER_IDS,
   )
   if (ids.size === 0) {
     return false

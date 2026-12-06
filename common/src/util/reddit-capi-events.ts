@@ -1,4 +1,4 @@
-import type { FreebuffRedditRetentionMilestoneDays } from '@codebuff/common/util/reddit-freebuff-retention'
+import type { TurboCodeRedditRetentionMilestoneDays } from '@turbocode/common/util/reddit-turbocode-retention'
 
 export type RedditConversionSurface =
   | 'cli'
@@ -16,7 +16,7 @@ export type RedditCapiEventName =
 export const REDDIT_FIRST_PROMPT_EVENT = 'FirstPrompt' as const
 
 export function redditRetentionCapiEventName(
-  milestone: FreebuffRedditRetentionMilestoneDays,
+  milestone: TurboCodeRedditRetentionMilestoneDays,
 ): RedditCapiEventName {
   return `Retention${milestone}d`
 }

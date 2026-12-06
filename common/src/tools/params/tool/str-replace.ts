@@ -87,7 +87,7 @@ ${$getNativeToolCallExampleString({
       },
       {
         oldString:
-          '\n\t\t// @codebuff delete this log line please\n\t\tconsole.log("Hello, world!");\n',
+          '\n\t\t// @turbocode delete this log line please\n\t\tconsole.log("Hello, world!");\n',
         newString: '\n',
       },
       {

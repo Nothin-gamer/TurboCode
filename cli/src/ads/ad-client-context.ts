@@ -1,7 +1,7 @@
 /**
  * The CLI's ad client context (COD-757): what the terminal, the session and
  * the agent look like at the moment an ad is requested, as the closed
- * vocabulary of `@codebuff/common/types/ad-client-context`.
+ * vocabulary of `@turbocode/common/types/ad-client-context`.
  *
  * TRAINING FEATURES ONLY. Nothing here may decide billing, invalid traffic or
  * eligibility: every field is client-reported. Nothing raw leaves the machine:
@@ -18,7 +18,7 @@
 import { existsSync, promises as fsPromises, realpathSync } from 'fs'
 import os from 'os'
 
-import { env as buildEnv } from '@codebuff/common/env'
+import { env as buildEnv } from '@turbocode/common/env'
 import {
   AD_CLIENT_CONTEXT_VERSION,
   bucketAdsThisSession,
@@ -58,7 +58,7 @@ import {
   type SHELLS,
   type TERMINALS,
   type TypingSummary,
-} from '@codebuff/common/types/ad-client-context'
+} from '@turbocode/common/types/ad-client-context'
 
 import {
   ensureAdTerminalFocusWatch,
@@ -72,14 +72,14 @@ import {
   type AdSessionSnapshot,
   type AdWorkSnapshot,
 } from './ad-signals'
-import { freebuffChatModel } from '../state/freebuff-chat-store'
-import { getEffectiveFreebuffReasoningEffort } from '../state/freebuff-model-store'
+import { turbocodeChatModel } from '../state/turbocode-chat-store'
+import { getEffectiveTurboCodeReasoningEffort } from '../state/turbocode-model-store'
 import { useChatStore } from '../state/chat-store'
 import { getIdleTime } from '../utils/activity-tracker'
 import { getConfigDir } from '../utils/config-dir'
-import { IS_FREEBUFF } from '../utils/constants'
+import { IS_TURBOCODE } from '../utils/constants'
 import { getCliEnv, getSystemProcessEnv } from '../utils/env'
-import { getAgentIdForMode } from '../utils/freebuff-agent-selection'
+import { getAgentIdForMode } from '../utils/turbocode-agent-selection'
 import { getSkillCount, isSkillRegistryLoaded } from '../utils/skill-registry'
 
 type Terminal = (typeof TERMINALS)[number]
@@ -511,7 +511,7 @@ export function installMethodOfPath(
  * How this CLI was installed. The package manager that launched it wins
  * (`npm_config_user_agent`, which npm/npx/bunx/pnpm/yarn set for what they
  * run, and which a global bin run from the shell never has). Otherwise the npm
- * wrapper, which marks its child with `CODEBUFF_LAUNCHER_PID`, is located by
+ * wrapper, which marks its child with `TURBOCODE_LAUNCHER_PID`, is located by
  * `launcherPath` (resolved by the caller) or the path the shell ran (`_`). A
  * compiled binary started without the wrapper was run directly.
  */
@@ -525,7 +525,7 @@ export function installMethodOf(
   if (agent.startsWith('bun/')) return 'bunx'
   if (agent.startsWith('pnpm/')) return 'pnpm'
   if (agent.startsWith('yarn/')) return 'yarn'
-  if (set(env.CODEBUFF_LAUNCHER_PID)) {
+  if (set(env.TURBOCODE_LAUNCHER_PID)) {
     return (
       installMethodOfPath(host.launcherPath) ??
       installMethodOfPath(env._) ??
@@ -536,8 +536,8 @@ export function installMethodOf(
 }
 
 /** The wrapper's bin names: the npm package's `bin` entries. */
-export const launcherBinNames = (freebuff: boolean): readonly string[] =>
-  freebuff ? ['freebuff'] : ['codebuff', 'cb']
+export const launcherBinNames = (turbocode: boolean): readonly string[] =>
+  turbocode ? ['turbocode'] : ['turbocode', 'cb']
 
 const binNameOf = (path: string): string =>
   (path.split(/[\\/]/).pop() ?? '')
@@ -971,33 +971,33 @@ function countUserTurns(): number {
 }
 
 /**
- * `agent.mode` in Desktop's vocabulary (`build` / `plan`). Freebuff is locked
- * to Codebuff's `LITE`, which is a billing mode rather than anything the user
- * chose, so sending it made the field a constant on every Freebuff CLI row.
+ * `agent.mode` in Desktop's vocabulary (`build` / `plan`). TurboCode is locked
+ * to TurboCode's `LITE`, which is a billing mode rather than anything the user
+ * chose, so sending it made the field a constant on every TurboCode CLI row.
  * The CLI's one planning mode is the composer's `/plan`; every turn otherwise
- * builds. Codebuff keeps its own, user-chosen mode.
+ * builds. TurboCode keeps its own, user-chosen mode.
  */
-export function freebuffAgentModeOf(inputMode: string | undefined): string {
+export function turbocodeAgentModeOf(inputMode: string | undefined): string {
   return inputMode === 'plan' ? 'plan' : 'build'
 }
 
 function liveAgent(): AdContextAgent {
   const { agentMode, inputMode } = useChatStore.getState()
   const agent: AdContextAgent = {
-    mode: IS_FREEBUFF ? freebuffAgentModeOf(inputMode) : agentMode,
+    mode: IS_TURBOCODE ? turbocodeAgentModeOf(inputMode) : agentMode,
   }
   try {
     agent.harness = getAgentIdForMode(agentMode)
   } catch {
     // unknown harness
   }
-  // Codebuff's model is chosen per agent, not by the user, so only Freebuff
+  // TurboCode's model is chosen per agent, not by the user, so only TurboCode
   // has a model (and an effort) to report.
-  if (IS_FREEBUFF) {
+  if (IS_TURBOCODE) {
     try {
-      const model = freebuffChatModel()
+      const model = turbocodeChatModel()
       agent.model = model
-      agent.effort = getEffectiveFreebuffReasoningEffort(model) ?? 'default'
+      agent.effort = getEffectiveTurboCodeReasoningEffort(model) ?? 'default'
     } catch {
       // unknown model
     }
@@ -1033,7 +1033,7 @@ const diskFree = createLazyAsyncValue<number>(async () => {
 
 /**
  * When the CLI's config directory was created: the first launch of any
- * Codebuff/Freebuff CLI on this account. Read once; a filesystem without
+ * TurboCode/TurboCode CLI on this account. Read once; a filesystem without
  * birth times (some Linux mounts report 0) is unknown.
  */
 const configDirBirth = createLazyAsyncValue<number>(async () => {
@@ -1074,7 +1074,7 @@ function launcherOnPath(env: AdTermEnv): { done: boolean; path?: string } {
     started = findLauncherOnPath(
       env,
       process.platform,
-      launcherBinNames(IS_FREEBUFF),
+      launcherBinNames(IS_TURBOCODE),
       { access: fsPromises.access, realpath: fsPromises.realpath },
     )
   } catch {
@@ -1101,16 +1101,16 @@ function launcherOnPath(env: AdTermEnv): { done: boolean; path?: string } {
 function liveInstallMethod(): InstallMethod | undefined {
   if (cachedInstallMethod) return cachedInstallMethod
   const env = getSystemProcessEnv()
-  // A compile-time define: only the literal `process.env.CODEBUFF_IS_BINARY`
+  // A compile-time define: only the literal `process.env.TURBOCODE_IS_BINARY`
   // is replaced in the binary, so it must be read through getCliEnv(), never
   // off the runtime process.env (where it is always undefined).
-  const isBinary = getCliEnv().CODEBUFF_IS_BINARY === 'true'
-  const names = launcherBinNames(IS_FREEBUFF)
+  const isBinary = getCliEnv().TURBOCODE_IS_BINARY === 'true'
+  const names = launcherBinNames(IS_TURBOCODE)
   const quick = installMethodOf(env, {
     isBinary,
     launcherPath: invokedLauncherPath(env, names, realpathSync),
   })
-  if (quick !== 'other' || !set(env.CODEBUFF_LAUNCHER_PID)) {
+  if (quick !== 'other' || !set(env.TURBOCODE_LAUNCHER_PID)) {
     cachedInstallMethod = quick
     return quick
   }

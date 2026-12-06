@@ -1,5 +1,5 @@
 /**
- * The client half of project understanding (docs/freebuff-project-understanding.md):
+ * The client half of project understanding (docs/turbocode-project-understanding.md):
  * ask the backend whether a run is due and for its template, count the
  * project's files, run the project-understanding agent, and report the result.
  *
@@ -8,37 +8,37 @@
  * whose files live elsewhere (a Cloud sandbox) would pass its own tools. Everything here fails soft — a
  * run is background work and never surfaces an error to anyone.
  */
-import { FREEBUFF_ACTING_USER_HEADER } from '@codebuff/common/constants/freebuff-models'
+import { TURBOCODE_ACTING_USER_HEADER } from '@turbocode/common/constants/turbocode-models'
 import {
   PROJECT_UNDERSTANDING_MAX_AGENT_STEPS,
   buildProjectUnderstandingAgent,
   buildProjectUnderstandingPrompt,
-} from '@codebuff/common/project-understanding/agent'
+} from '@turbocode/common/project-understanding/agent'
 import {
   PROJECT_STATS_READ_LIMITS,
   computeProjectStats,
   countLines,
   shouldCountLines,
-} from '@codebuff/common/project-understanding/stats'
+} from '@turbocode/common/project-understanding/stats'
 import {
   normalizeProjectUnderstanding,
   projectUnderstandingTemplateSchema,
-} from '@codebuff/common/project-understanding/template'
-import { getErrorObject } from '@codebuff/common/util/error'
+} from '@turbocode/common/project-understanding/template'
+import { getErrorObject } from '@turbocode/common/util/error'
 import z from 'zod/v4'
 
 import { getWebsiteUrl } from './constants'
 
-import type { AgentDefinition } from '@codebuff/common/templates/initial-agents-dir/types/agent-definition'
-import type { Logger } from '@codebuff/common/types/contracts/logger'
+import type { AgentDefinition } from '@turbocode/common/templates/initial-agents-dir/types/agent-definition'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
 import type {
   ProjectStats,
   ProjectStatsFile,
-} from '@codebuff/common/project-understanding/stats'
+} from '@turbocode/common/project-understanding/stats'
 import type {
   ProjectUnderstanding,
   ProjectUnderstandingTemplate,
-} from '@codebuff/common/project-understanding/template'
+} from '@turbocode/common/project-understanding/template'
 
 export const PROJECT_UNDERSTANDING_PATH = '/api/v1/project-understanding'
 
@@ -76,7 +76,7 @@ export type ProjectUnderstandingApi = {
 
 export function createProjectUnderstandingClient(params: {
   apiKey: string
-  /** The acting user, when the caller is the Freebuff Web service account. */
+  /** The acting user, when the caller is the TurboCode Web service account. */
   userId?: string
   projectKey: string
   surface: string
@@ -86,7 +86,7 @@ export function createProjectUnderstandingClient(params: {
   const headers = {
     Authorization: `Bearer ${params.apiKey}`,
     'Content-Type': 'application/json',
-    ...(params.userId ? { [FREEBUFF_ACTING_USER_HEADER]: params.userId } : {}),
+    ...(params.userId ? { [TURBOCODE_ACTING_USER_HEADER]: params.userId } : {}),
   }
   return {
     checkDue: async ({ signal, logger }) => {

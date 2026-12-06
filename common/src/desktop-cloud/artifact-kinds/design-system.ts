@@ -345,7 +345,7 @@ export function systemPackage(design: Design): PackageFile[] {
     content: [
       `# ${name}${design.system?.version !== undefined ? ` v${design.system.version}` : ''}`,
       '',
-      design.system?.description ?? 'A design system exported from Freebuff.',
+      design.system?.description ?? 'A design system exported from TurboCode.',
       '',
       '- `tokens.css`: colours, fonts, radius and spacing as CSS variables (`[data-theme="dark"]` for dark).',
       '- `tokens.json`: the same tokens as data.',

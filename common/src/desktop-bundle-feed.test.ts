@@ -63,7 +63,7 @@ describe('desktopBundleFeedSchema', () => {
   })
 
   test('the version pattern is the client one', () => {
-    // freebuff-desktop/electron/orchestrator-bundle.cjs VERSION_PATTERN
+    // turbocode-desktop/electron/orchestrator-bundle.cjs VERSION_PATTERN
     expect(DESKTOP_BUNDLE_VERSION_PATTERN.source).toBe('^[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}$')
   })
 })

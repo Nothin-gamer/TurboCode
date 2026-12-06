@@ -544,13 +544,13 @@ describe('wave 2 fields and helpers', () => {
     expect(primaryLanguageOf('pt_BR.UTF-8')).toBe('pt')
     expect(primaryLanguageOf('C')).toBeUndefined()
     expect(bucketLanguageCount(3)).toBe('3+')
-    expect(referrerClassOf(undefined, 'freebuff.com')).toBe('none')
-    expect(referrerClassOf('https://www.google.co.uk/search?q=x', 'freebuff.com')).toBe('search')
-    expect(referrerClassOf('https://t.co/abc', 'freebuff.com')).toBe('social')
-    expect(referrerClassOf('https://news.ycombinator.com/item?id=1', 'freebuff.com')).toBe('community')
-    expect(referrerClassOf('https://github.com/org/repo', 'freebuff.com')).toBe('github')
-    expect(referrerClassOf('https://freebuff.com/chat', 'www.freebuff.com')).toBe('internal')
-    expect(referrerClassOf('https://someone.dev/post', 'freebuff.com')).toBe('other')
+    expect(referrerClassOf(undefined, 'turbocode.com')).toBe('none')
+    expect(referrerClassOf('https://www.google.co.uk/search?q=x', 'turbocode.com')).toBe('search')
+    expect(referrerClassOf('https://t.co/abc', 'turbocode.com')).toBe('social')
+    expect(referrerClassOf('https://news.ycombinator.com/item?id=1', 'turbocode.com')).toBe('community')
+    expect(referrerClassOf('https://github.com/org/repo', 'turbocode.com')).toBe('github')
+    expect(referrerClassOf('https://turbocode.com/chat', 'www.turbocode.com')).toBe('internal')
+    expect(referrerClassOf('https://someone.dev/post', 'turbocode.com')).toBe('other')
     expect(utmSourceOf('Reddit_Ads')).toBe('reddit')
     expect(utmSourceOf('')).toBe('none')
     expect(utmSourceOf('partner-xyz')).toBe('other')
@@ -646,7 +646,7 @@ describe('wave 2 fields', () => {
     ['a full locale', { ui: { language: 'en-US' } }],
     ['a language list', { ui: { language: 'en,fr' } }],
     ['a runtime with a patch version', { app: { runtime: 'bun-1.3.2' } }],
-    ['a free-text runtime', { app: { runtime: 'electron /Applications/Freebuff.app' } }],
+    ['a free-text runtime', { app: { runtime: 'electron /Applications/TurboCode.app' } }],
     ['a referrer URL', { web: { referrer: 'https://www.google.com/search?q=supabase' } }],
     ['a raw utm_source', { web: { utm: 'my-newsletter-42' } }],
     ['a raw error message', { work: { lastError: 'Cannot find module ./secret' } }],
@@ -667,7 +667,7 @@ describe('wave 2 fields', () => {
       parseAdClientContext({
         v: 1,
         sys: { cores: '5-8', cpuModel: 'Apple M3 Max', homedir: '/Users/x' },
-        app: { channel: 'beta', execPath: '/opt/homebrew/bin/freebuff' },
+        app: { channel: 'beta', execPath: '/opt/homebrew/bin/turbocode' },
         ui: { language: 'en', languages: ['en-US', 'fr-FR'] },
         work: { tool: 'read', lastErrorText: 'ENOENT /Users/x/repo' },
         web: { referrer: 'search', referrerUrl: 'https://google.com/?q=x' },
@@ -819,7 +819,7 @@ describe('Android fields', () => {
   })
 
   test('landing parses and is bounded', () => {
-    const base = { v: 1, impUrl: 'https://freebuff.com/api/ads/first-party/impression/x' }
+    const base = { v: 1, impUrl: 'https://turbocode.com/api/ads/first-party/impression/x' }
     const landing = { source: 'custom_tabs', loaded: true, loadMs: 800, maxScrollPct: 75, interacted: false, visibleMs: 30_000 }
     expect(parseAdEngagement({ ...base, landing })?.landing).toEqual(landing)
     expect(parseAdEngagement({ ...base, landing: { maxScrollPct: 101 } })).toBeUndefined()

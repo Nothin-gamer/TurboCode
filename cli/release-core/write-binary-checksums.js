@@ -4,8 +4,8 @@
  * Stamp the sha256 of every release archive into a launcher package.json, and
  * verify the result.
  *
- *   node write-binary-checksums.js write  --binary-name freebuff --binaries-dir binaries --package-dir freebuff/cli/release
- *   node write-binary-checksums.js verify --package-dir freebuff/cli/release
+ *   node write-binary-checksums.js write  --binary-name turbocode --binaries-dir binaries --package-dir turbocode/cli/release
+ *   node write-binary-checksums.js verify --package-dir turbocode/cli/release
  *
  * `write` hashes `<binaries-dir>/<name>-<target>/<name>-<target>.tar.gz` for
  * every target in TARGET_KEYS — the artifact layout actions/download-artifact

@@ -14,7 +14,7 @@ const {
   sponsoredProcedureSha256,
 } = await import('../sponsored-proposal-api')
 const { SPONSORED_INSTALL_CAP_REFUSAL } = await import(
-  '@codebuff/common/ads/sponsored-install-tool'
+  '@turbocode/common/ads/sponsored-install-tool'
 )
 const { getCliAdRequestUserAgent } = await import('../ad-client-identity')
 
@@ -165,7 +165,7 @@ describe('funded CLI procedure binding', () => {
         proposalId: 'proposal-1',
         runId: '00000000-0000-4000-8000-000000000099',
         procedureSha256: binding().procedureSha256,
-        modelId: 'freebuff/deepseek-v4-flash',
+        modelId: 'turbocode/deepseek-v4-flash',
         expiresAtMs: Date.now() + 60_000,
         allowanceUsdMicros: 500_000,
       },
@@ -208,7 +208,7 @@ describe('acceptSponsoredProposal renders a refusal, never a code', () => {
       {
         error: 'funded_accept_required',
         message:
-          'Update Freebuff Desktop to accept sponsored tasks. Nothing was started.',
+          'Update TurboCode Desktop to accept sponsored tasks. Nothing was started.',
       },
       409,
     )
@@ -221,7 +221,7 @@ describe('acceptSponsoredProposal renders a refusal, never a code', () => {
     if (result.ok) return
     expect(result.status).toBe(409)
     expect(result.message).not.toContain('funded_accept_required')
-    expect(result.message).toContain('Update Freebuff')
+    expect(result.message).toContain('Update TurboCode')
     expect(result.message).not.toContain('Desktop')
     expect(result.message.endsWith('.')).toBe(true)
     expect(result.code).toBe('funded_accept_required')
@@ -275,7 +275,7 @@ describe('acceptSponsoredProposal renders a refusal, never a code', () => {
     )
     expect(result.ok).toBe(false)
     if (result.ok) return
-    expect(result.message).toBe('Freebuff refused this sponsored task.')
+    expect(result.message).toBe('TurboCode refused this sponsored task.')
   })
 
   test('genuine prose in `error` is still shown as-is', async () => {
@@ -323,7 +323,7 @@ describe('every proposal request names this CLI build (I3)', () => {
     )
     expect(seen).toHaveLength(5)
     const userAgent = getCliAdRequestUserAgent()
-    expect(userAgent).toMatch(/^(Freebuff|Codebuff)-CLI\//)
+    expect(userAgent).toMatch(/^(TurboCode|TurboCode)-CLI\//)
     for (const request of seen) expect(request.userAgent).toBe(userAgent)
   })
 })

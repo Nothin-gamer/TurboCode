@@ -1,19 +1,19 @@
-import * as analytics from '@codebuff/common/analytics'
-import { TEST_USER_ID } from '@codebuff/common/old-constants'
-import { TEST_AGENT_RUNTIME_IMPL } from '@codebuff/common/testing/impl/agent-runtime'
+import * as analytics from '@turbocode/common/analytics'
+import { TEST_USER_ID } from '@turbocode/common/old-constants'
+import { TEST_AGENT_RUNTIME_IMPL } from '@turbocode/common/testing/impl/agent-runtime'
 import {
   createMockDbOperations,
   setupDbSpies,
-} from '@codebuff/common/testing/mocks/database'
-import { getInitialSessionState } from '@codebuff/common/types/session-state'
-import { promptSuccess } from '@codebuff/common/util/error'
+} from '@turbocode/common/testing/mocks/database'
+import { getInitialSessionState } from '@turbocode/common/types/session-state'
+import { promptSuccess } from '@turbocode/common/util/error'
 import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 
 import { loopAgentSteps } from '../../run-agent-step'
 
 import type { AgentTemplate } from '../../templates/types'
-import type { DbSpies } from '@codebuff/common/testing/mocks/database'
-import type { ProjectFileContext } from '@codebuff/common/util/file'
+import type { DbSpies } from '@turbocode/common/testing/mocks/database'
+import type { ProjectFileContext } from '@turbocode/common/util/file'
 
 /**
  * Application-tier regression test: toolDefinitions live in agent state

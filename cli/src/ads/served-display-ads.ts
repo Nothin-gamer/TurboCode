@@ -27,9 +27,9 @@ import {
   servedDisplayAdToSponsor,
   type DisplaySponsor,
   type ServedPlacedSponsor,
-} from '@codebuff/common/ads/display-ads/served'
-import { isDisplayAdPlacementId } from '@codebuff/common/ads/display-ads/serving'
-import { sanitizeTerminalStrings } from '@codebuff/common/util/terminal-safe-text'
+} from '@turbocode/common/ads/display-ads/served'
+import { isDisplayAdPlacementId } from '@turbocode/common/ads/display-ads/serving'
+import { sanitizeTerminalStrings } from '@turbocode/common/util/terminal-safe-text'
 import { useEffect, useState } from 'react'
 
 import { isAdExpired, noteAdDrawn, useAdExpired } from './ad-expiry-clock'

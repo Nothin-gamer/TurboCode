@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import {
   AD_MS_CAP,
   parseAdEngagement,
-} from '@codebuff/common/types/ad-client-context'
+} from '@turbocode/common/types/ad-client-context'
 
 import {
   createViewDwellGate,
@@ -27,7 +27,7 @@ import {
 } from '../use-ad-engagement'
 
 import type { EngagementTrackerOptions, FocusState } from '../ad-engagement'
-import type { AdEngagement } from '@codebuff/common/types/ad-client-context'
+import type { AdEngagement } from '@turbocode/common/types/ad-client-context'
 
 function clock() {
   let now = 1_000

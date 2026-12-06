@@ -1,5 +1,5 @@
 /**
- * Freebuff Sheets — rich text inside one cell, as styled runs (`cell.runs`) over the plain text
+ * TurboCode Sheets — rich text inside one cell, as styled runs (`cell.runs`) over the plain text
  * `cell.v`. The editor types it Markdown-ish: **bold**, *italic*, ~~strike~~, ++underline++ and
  * [label](https://url); a cell that holds runs edits back as the same markup. Pure.
  *

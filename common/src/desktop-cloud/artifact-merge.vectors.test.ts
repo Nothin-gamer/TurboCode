@@ -26,7 +26,7 @@ import type { ArtifactKind } from './artifacts'
  * - `anchorChecks` (sheet): a comment anchor written against a side and where it lands.
  * - `rule`: the server rule's outcome with a live and with a stale base: `merged`, `reject` (409),
  *   a side, or a map of key to side; `liveBody` is the body the live outcome commits. The rule is
- *   the server's (packages/internal/src/freebuff-artifacts/merge-rule.ts), and its test
+ *   the server's (packages/internal/src/turbocode-artifacts/merge-rule.ts), and its test
  *   (`__tests__/merge-rule.test.ts` there) checks these fields against it.
  */
 

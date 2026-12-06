@@ -1,37 +1,37 @@
-import type { SponsoredRunEvidence } from '@codebuff/common/ads/sponsored-run-evidence'
-import type { SponsoredProposalStep } from '@codebuff/common/ads/sponsored-proposal-view'
+import type { SponsoredRunEvidence } from '@turbocode/common/ads/sponsored-run-evidence'
+import type { SponsoredProposalStep } from '@turbocode/common/ads/sponsored-proposal-view'
 import {
   AGENTIC_OFFER_PATH,
   agenticOfferResponseSchema,
-} from '@codebuff/common/ads/agentic-offer'
-import { SPONSORED_IN_PLACE_VERSION } from '@codebuff/common/ads/sponsored-in-place'
-import { SPONSORED_RUN_SPEC_VERSION } from '@codebuff/common/ads/sponsored-run-spec'
-import { sponsoredPackageResolveOutcome } from '@codebuff/common/ads/sponsored-install-tool'
+} from '@turbocode/common/ads/agentic-offer'
+import { SPONSORED_IN_PLACE_VERSION } from '@turbocode/common/ads/sponsored-in-place'
+import { SPONSORED_RUN_SPEC_VERSION } from '@turbocode/common/ads/sponsored-run-spec'
+import { sponsoredPackageResolveOutcome } from '@turbocode/common/ads/sponsored-install-tool'
 import {
   SPONSORED_INSTALL_TOOL_VERSION,
   SPONSORED_PACKAGE_RESOLVE_PATH,
-} from '@codebuff/common/ads/sponsored-package-resolve'
-import { sanitizeTerminalStrings } from '@codebuff/common/util/terminal-safe-text'
-import { normalizeRepoFullName } from '@codebuff/common/ads/sponsored-proposal-target'
+} from '@turbocode/common/ads/sponsored-package-resolve'
+import { sanitizeTerminalStrings } from '@turbocode/common/util/terminal-safe-text'
+import { normalizeRepoFullName } from '@turbocode/common/ads/sponsored-proposal-target'
 import type {
   AgenticOfferRequest,
   AgenticOfferResponse,
-} from '@codebuff/common/ads/agentic-offer'
-import type { SponsoredLocalTarget } from '@codebuff/common/ads/sponsored-capability'
-import type { SponsoredComputeGrant } from '@codebuff/common/ads/sponsored-compute-contract'
-import type { SponsoredFrictionInput } from '@codebuff/common/ads/sponsored-run-friction'
+} from '@turbocode/common/ads/agentic-offer'
+import type { SponsoredLocalTarget } from '@turbocode/common/ads/sponsored-capability'
+import type { SponsoredComputeGrant } from '@turbocode/common/ads/sponsored-compute-contract'
+import type { SponsoredFrictionInput } from '@turbocode/common/ads/sponsored-run-friction'
 import type {
   SponsoredPackageResolveBody,
   SponsoredPackageResolveResponse,
-} from '@codebuff/common/ads/sponsored-package-resolve'
+} from '@turbocode/common/ads/sponsored-package-resolve'
 import { createHash } from 'node:crypto'
 
-import { FREEBUFF_WEB_URL } from '../login/constants'
+import { TURBOCODE_WEB_URL } from '../login/constants'
 
 import { getCliAdRequestUserAgent } from './ad-client-identity'
 import { logger } from './logger'
 
-import type { SponsoredProposalRow } from '@codebuff/common/ads/sponsored-proposal-view'
+import type { SponsoredProposalRow } from '@turbocode/common/ads/sponsored-proposal-view'
 
 /**
  * The CLI's transport for sponsored proposals (COD-376, Decision 2).
@@ -40,8 +40,8 @@ import type { SponsoredProposalRow } from '@codebuff/common/ads/sponsored-propos
  * `git grep convex -- cli/` is empty, and a websocket subscription to reach one
  * card is a dependency the terminal would carry on every launch.
  *
- * FREEBUFF.COM, not codebuff.com, which is where the display-ad calls go. The
- * Convex functions live on freebuff.com and the two web apps share one Postgres,
+ * TURBOCODE.COM, not turbocode.com, which is where the display-ad calls go. The
+ * Convex functions live on turbocode.com and the two web apps share one Postgres,
  * so the session token the CLI already holds signs in on either.
  *
  * ACCEPT AND STATE REPORTING ARRIVED WITH COD-396, and they are the two writes
@@ -194,18 +194,18 @@ export function sponsoredProcedureSha256(procedure: string): string {
 }
 
 /**
- * The freebuff.com origin these calls go to.
+ * The turbocode.com origin these calls go to.
  *
  * THE SAME CONSTANT THE LOGIN FLOW USES, deliberately. This read
- * `process.env.NEXT_PUBLIC_FREEBUFF_APP_URL` raw, which skipped both things
- * that constant does: the `@codebuff/common/env` schema, so an unset or
+ * `process.env.NEXT_PUBLIC_TURBOCODE_APP_URL` raw, which skipped both things
+ * that constant does: the `@turbocode/common/env` schema, so an unset or
  * mistyped variable fell back to production with nothing said; and the
  * `IS_DEV` localhost branch, so a developer's proposal traffic left their
  * laptop for production while every other CLI call stayed on :3002 -- writing
  * real prefs and real dismissals against their real account from a dev build.
  */
 function baseUrl(): string {
-  return FREEBUFF_WEB_URL.replace(/\/+$/, '')
+  return TURBOCODE_WEB_URL.replace(/\/+$/, '')
 }
 
 /**
@@ -427,7 +427,7 @@ async function callDetailed<T>(
     return {
       ok: false,
       status: 0,
-      message: 'Could not reach Freebuff.',
+      message: 'Could not reach TurboCode.',
       code: null,
     }
   }
@@ -468,7 +468,7 @@ async function getDetailed<T>(
     })
   } catch (error) {
     logger.debug({ error, path }, '[sponsored-proposal] request failed')
-    return { ok: false, status: 0, message: 'Could not reach Freebuff.' }
+    return { ok: false, status: 0, message: 'Could not reach TurboCode.' }
   }
   if (!response.ok) {
     return {
@@ -487,7 +487,7 @@ async function getDetailed<T>(
     return {
       ok: false,
       status: 502,
-      message: 'Freebuff did not return the reviewed task.',
+      message: 'TurboCode did not return the reviewed task.',
     }
   }
 }
@@ -541,18 +541,18 @@ async function upstreamRefusal(
     code,
     message:
       response.status === 401
-        ? 'Sign in to Freebuff to accept a sponsored task.'
-        : 'Freebuff refused this sponsored task.',
+        ? 'Sign in to TurboCode to accept a sponsored task.'
+        : 'TurboCode refused this sponsored task.',
   }
 }
 
 /**
  * The accept and state routes' refusal codes, as sentences a person can act on.
  *
- * THE SAME KEYS as Desktop's map (`freebuff-desktop/src/server/services/
- * proposals.ts`), in this surface's words: where Desktop says "update Freebuff
- * Desktop", a terminal says "update Freebuff". Before the funded codes were
- * mapped every one of them reached the terminal as "Freebuff refused this
+ * THE SAME KEYS as Desktop's map (`turbocode-desktop/src/server/services/
+ * proposals.ts`), in this surface's words: where Desktop says "update TurboCode
+ * Desktop", a terminal says "update TurboCode". Before the funded codes were
+ * mapped every one of them reached the terminal as "TurboCode refused this
  * sponsored task."
  */
 const PROPOSAL_ERROR_SENTENCES: Record<string, string> = {
@@ -564,9 +564,9 @@ const PROPOSAL_ERROR_SENTENCES: Record<string, string> = {
     'This sponsored task has nothing to do yet. Nothing was started.',
   invalid_state: 'This proposal is no longer on offer.',
   cloud_keyed:
-    'This proposal belongs to a Freebuff Cloud project. Open it in the web app.',
+    'This proposal belongs to a TurboCode Cloud project. Open it in the web app.',
   funded_accept_required:
-    'Update Freebuff to accept sponsored tasks. Nothing was started.',
+    'Update TurboCode to accept sponsored tasks. Nothing was started.',
   invalid_transition:
     'This sponsored task has already finished, so it could not be updated.',
   report_conflict:
@@ -581,7 +581,7 @@ const PROPOSAL_ERROR_SENTENCES: Record<string, string> = {
   accept_target_mismatch:
     'This sponsored task was offered for a different project. Nothing was started.',
   accept_surface_mismatch:
-    'This sponsored task was offered in a different Freebuff app. Nothing was started.',
+    'This sponsored task was offered in a different TurboCode app. Nothing was started.',
   execution_surface_mismatch:
     'This sponsored task was offered for a different kind of computer. Nothing was started.',
   execution_surface_unavailable:
@@ -589,7 +589,7 @@ const PROPOSAL_ERROR_SENTENCES: Record<string, string> = {
   unsupported_surface:
     'Sponsored tasks can’t be started here yet. Nothing was started.',
   client_update_required:
-    'Update Freebuff to accept this sponsored task. Nothing was started.',
+    'Update TurboCode to accept this sponsored task. Nothing was started.',
   invalid_binding:
     'This sponsored task no longer matches what you approved. Nothing was started.',
   accept_binding_changed:
@@ -597,18 +597,18 @@ const PROPOSAL_ERROR_SENTENCES: Record<string, string> = {
   accept_identity_conflict:
     'This sponsored task was already started with a different approval. Nothing new was started.',
   acceptance_evidence_missing:
-    'Freebuff could not finish starting this sponsored task. Try again in a moment.',
+    'TurboCode could not finish starting this sponsored task. Try again in a moment.',
   sponsor_billing_failed:
-    'Freebuff could not finish starting this sponsored task. Try again in a moment.',
+    'TurboCode could not finish starting this sponsored task. Try again in a moment.',
   sponsor_funding_unavailable:
-    'Freebuff could not finish starting this sponsored task. Try again in a moment.',
+    'TurboCode could not finish starting this sponsored task. Try again in a moment.',
   // Both permanent: the Accept is refused, and asking again changes nothing.
   sponsor_funding_refused:
     'The sponsor could not fund this task, so it was not started. Nothing in your project changed.',
   accept_expired:
     'This sponsored task can no longer be started: too much time has passed since it was accepted. Nothing in your project changed.',
   compute_grant_persistence_failed:
-    'Freebuff could not finish starting this sponsored task. Try again in a moment.',
+    'TurboCode could not finish starting this sponsored task. Try again in a moment.',
 }
 
 /** `snake_case` or a bare lowercase word: how the routes spell a code. */
@@ -684,7 +684,7 @@ export async function acceptSponsoredProposal(
       ok: false,
       status: 502,
       message:
-        'Freebuff accepted the proposal but did not return the task to run.',
+        'TurboCode accepted the proposal but did not return the task to run.',
     }
   }
   return { ok: true, accept: attempt.value }
@@ -735,7 +735,7 @@ export async function previewSponsoredProposal(
     return {
       ok: false,
       status: 502,
-      message: 'Freebuff returned an invalid reviewed task.',
+      message: 'TurboCode returned an invalid reviewed task.',
     }
   }
   return { ok: true, preview }

@@ -2,18 +2,18 @@ import {
   SPONSORED_CARD_DISCLOSURE,
   SPONSORED_CONSENT_NO_NAME,
   sponsoredConsentName,
-} from '@codebuff/common/ads/sponsored-consent'
+} from '@turbocode/common/ads/sponsored-consent'
 import {
   SPONSORED_STEP_STATE_LABEL,
   sponsoredProposalAction,
   sponsoredProposalMenu,
   sponsoredProposalViewModel,
-} from '@codebuff/common/ads/sponsored-proposal-view'
-import { sponsoredProgressPill } from '@codebuff/common/ads/sponsored-offer-plan'
+} from '@turbocode/common/ads/sponsored-proposal-view'
+import { sponsoredProgressPill } from '@turbocode/common/ads/sponsored-offer-plan'
 import {
   sanitizeTerminalStrings,
   sanitizeTerminalText,
-} from '@codebuff/common/util/terminal-safe-text'
+} from '@turbocode/common/util/terminal-safe-text'
 import { TextAttributes } from '@opentui/core'
 import { useKeyboard } from '@opentui/react'
 import React, { useCallback, useEffect, useState } from 'react'
@@ -35,7 +35,7 @@ import type { SponsoredProposalContentBlock } from '../../types/chat'
 import type {
   SponsoredProposalMenuKey,
   SponsoredProposalStep,
-} from '@codebuff/common/ads/sponsored-proposal-view'
+} from '@turbocode/common/ads/sponsored-proposal-view'
 import type { KeyEvent } from '@opentui/core'
 
 /**
@@ -632,7 +632,7 @@ export const SponsoredProposalBlock: React.FC<{
       {refreshUnavailable && (
         <text style={{ fg: theme.muted }}>
           Could not refresh this proposal. Its controls will return when
-          Freebuff reconnects.
+          TurboCode reconnects.
         </text>
       )}
 
@@ -758,7 +758,7 @@ export const SponsoredProposalBlock: React.FC<{
 
 /**
  * Two choices, refusal first. The words themselves and the sentence above them
- * live in `@codebuff/common/ads/sponsored-consent`, which the desktop dialog
+ * live in `@turbocode/common/ads/sponsored-consent`, which the desktop dialog
  * mirrors -- the two surfaces ask the same question, and a reader who has seen
  * one must recognise the other.
  */

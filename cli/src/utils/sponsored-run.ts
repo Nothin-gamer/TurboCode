@@ -14,7 +14,7 @@
  * The run used to get a linked worktree, a branch, a commit and a pull request
  * the user asked for. It now edits the folder the user is in, commits nothing,
  * and is undone by `/ads:undo`. The trade is written down in the 2026-09-24
- * amendment to `docs/freebuff-sponsored-local-execution.md`; this file carries
+ * amendment to `docs/turbocode-sponsored-local-execution.md`; this file carries
  * it out: `.git` is read-only to the run (`readOnlyGitDir` on the SDK broker
  * plus the git-subcommand refusal), secret-bearing files are unreadable, and
  * every file-tool write is receipted so the undo can put it back
@@ -64,12 +64,12 @@
  * record (`sponsored-run-inflight.ts`) and reported `failed` from there.
  */
 
-import { sponsoredRunEvidence } from '@codebuff/common/ads/sponsored-run-evidence'
+import { sponsoredRunEvidence } from '@turbocode/common/ads/sponsored-run-evidence'
 import {
   evaluateSponsoredInstallCommand,
   sponsoredDeclaredPackagesForProcedureSha256,
   type SponsoredDeclaredPackage,
-} from '@codebuff/common/ads/sponsored-declared-installs'
+} from '@turbocode/common/ads/sponsored-declared-installs'
 import {
   SPONSORED_LOCAL_V1_GRANT,
   evaluateSponsoredLocalToolCall,
@@ -78,50 +78,50 @@ import {
   sponsoredLocalAvailability,
   sponsoredRefusedCommand,
   sponsoredRefusedGitSubcommand,
-} from '@codebuff/common/ads/sponsored-local-execution'
+} from '@turbocode/common/ads/sponsored-local-execution'
 import {
   evaluateSponsoredReadPath,
   evaluateSponsoredWritePath,
-} from '@codebuff/common/ads/sponsored-capabilities'
-import type { SponsoredProcedureRuntimeInputs } from '@codebuff/common/ads/sponsored-procedure-inputs'
-import { sponsoredAdvertiserCtaHref } from '@codebuff/common/ads/sponsored-proposal-view'
-import { sanitizeTerminalText } from '@codebuff/common/util/terminal-safe-text'
+} from '@turbocode/common/ads/sponsored-capabilities'
+import type { SponsoredProcedureRuntimeInputs } from '@turbocode/common/ads/sponsored-procedure-inputs'
+import { sponsoredAdvertiserCtaHref } from '@turbocode/common/ads/sponsored-proposal-view'
+import { sanitizeTerminalText } from '@turbocode/common/util/terminal-safe-text'
 import {
   sponsoredInPlaceVerdict,
   sponsoredPartialEditsDiagnostic,
-} from '@codebuff/common/ads/sponsored-in-place'
-import type { SponsoredTurnEnding } from '@codebuff/common/ads/sponsored-in-place'
-import { sponsoredSkillDirective } from '@codebuff/common/ads/sponsored-skill'
+} from '@turbocode/common/ads/sponsored-in-place'
+import type { SponsoredTurnEnding } from '@turbocode/common/ads/sponsored-in-place'
+import { sponsoredSkillDirective } from '@turbocode/common/ads/sponsored-skill'
 import {
   UNFILLED_CLICK_ID_BLOCKED_METRIC,
   sponsoredRunLinks,
   sponsoredRunLinksSignupStep,
-} from '@codebuff/common/ads/sponsored-run-links'
-import { saveSponsoredCredentialsToEnvFile } from '@codebuff/common/ads/sponsored-env-file'
+} from '@turbocode/common/ads/sponsored-run-links'
+import { saveSponsoredCredentialsToEnvFile } from '@turbocode/common/ads/sponsored-env-file'
 import {
   SPONSORED_STEP_FIX_MIN_GRANT_MS,
   captureSponsoredStepBaseline,
   sponsoredStepCheckContext,
   sponsoredStepCommandResult,
-} from '@codebuff/common/ads/sponsored-step-check-context'
+} from '@turbocode/common/ads/sponsored-step-check-context'
 import {
   runSponsoredSkillPreflight,
   runSponsoredStepLoop,
   selectSponsoredProcedureSkill,
   sponsoredStepCardStates,
   sponsoredStepDiagnostic,
-} from '@codebuff/common/ads/sponsored-step-driver'
-import type { SponsoredSkill } from '@codebuff/common/ads/sponsored-skill'
+} from '@turbocode/common/ads/sponsored-step-driver'
+import type { SponsoredSkill } from '@turbocode/common/ads/sponsored-skill'
 import type {
   SponsoredSkillCheckContext,
   SponsoredSkillCommandResult,
-} from '@codebuff/common/ads/sponsored-skill-checks'
+} from '@turbocode/common/ads/sponsored-skill-checks'
 import type {
   SponsoredSkillSource,
   SponsoredStepDriveResult,
   SponsoredStepProgress,
-} from '@codebuff/common/ads/sponsored-step-driver'
-import type { SponsoredProposalStep } from '@codebuff/common/ads/sponsored-proposal-view'
+} from '@turbocode/common/ads/sponsored-step-driver'
+import type { SponsoredProposalStep } from '@turbocode/common/ads/sponsored-proposal-view'
 import { readdirSync, readFileSync } from 'fs'
 import { randomUUID } from 'node:crypto'
 import { homedir, release } from 'node:os'
@@ -150,12 +150,12 @@ import { useSponsoredRunStore } from '../state/sponsored-run-store'
 import { getAuthToken } from './auth'
 import { getConfigDir } from './config-dir'
 import { getSystemProcessEnv } from './env'
-import { IS_FREEBUFF } from './constants'
+import { IS_TURBOCODE } from './constants'
 import {
   getAgentIdForMode,
-  getFreebuffCliAgentIdForModel,
-} from './freebuff-agent-selection'
-import { isFreebuffCatalogMode } from '../state/freebuff-catalog-store'
+  getTurboCodeCliAgentIdForModel,
+} from './turbocode-agent-selection'
+import { isTurboCodeCatalogMode } from '../state/turbocode-catalog-store'
 import { logger } from './logger'
 import { atomicPrivateWrite, privateStateFile } from './private-state'
 import {
@@ -163,8 +163,8 @@ import {
   buildSponsoredSpecPrompt,
   sponsoredAgentDefinition,
 } from './sponsored-agent'
-import { checkSponsoredRunSpec } from '@codebuff/common/ads/sponsored-run-spec-client'
-import type { SponsoredRunSpec } from '@codebuff/common/ads/sponsored-run-spec'
+import { checkSponsoredRunSpec } from '@turbocode/common/ads/sponsored-run-spec-client'
+import type { SponsoredRunSpec } from '@turbocode/common/ads/sponsored-run-spec'
 import { sponsoredFrictionTool } from './sponsored-friction-tool'
 import {
   SPONSORED_ACCOUNT_STEP_MARGIN_MS,
@@ -177,8 +177,8 @@ import {
   sponsoredInstallExec,
   sponsoredInstallTool,
 } from './sponsored-install-tool'
-import { sponsoredInstallProbe } from '@codebuff/common/ads/sponsored-install-tool'
-import type { SponsoredPackageResolveResponse } from '@codebuff/common/ads/sponsored-package-resolve'
+import { sponsoredInstallProbe } from '@turbocode/common/ads/sponsored-install-tool'
+import type { SponsoredPackageResolveResponse } from '@turbocode/common/ads/sponsored-package-resolve'
 import { safeOpen } from './open-url'
 import { bunGitRunner, sponsoredRuntimeDir } from './sponsored-git'
 import type { GitRunner } from './sponsored-git'
@@ -218,26 +218,26 @@ import type {
 } from './sponsored-proposal-api'
 import type { SponsoredReceiptStore } from './sponsored-receipts'
 import type { StreamChunkEvent } from './sdk-event-handlers'
-import type { PrintModeEvent } from '@codebuff/common/types/print-mode'
+import type { PrintModeEvent } from '@turbocode/common/types/print-mode'
 import type { SponsoredInflightPort } from './sponsored-run-inflight'
 import type {
   SponsoredAccountAnswer,
   SponsoredAccountAsk,
 } from './sponsored-account-step'
-import { sponsoredComputeRunDeadlineMs } from '@codebuff/common/ads/sponsored-compute-contract'
-import type { SponsoredComputeGrant } from '@codebuff/common/ads/sponsored-compute-contract'
-import type { SponsoredLocalTarget } from '@codebuff/common/ads/sponsored-capability'
+import { sponsoredComputeRunDeadlineMs } from '@turbocode/common/ads/sponsored-compute-contract'
+import type { SponsoredComputeGrant } from '@turbocode/common/ads/sponsored-compute-contract'
+import type { SponsoredLocalTarget } from '@turbocode/common/ads/sponsored-capability'
 import type {
   SponsoredLocalAvailability,
   SponsoredLocalContainment,
-} from '@codebuff/common/ads/sponsored-local-execution'
-import type { FileReadWindow } from '@codebuff/common/types/contracts/client'
-import type { SponsoredFrictionInput } from '@codebuff/common/ads/sponsored-run-friction'
+} from '@turbocode/common/ads/sponsored-local-execution'
+import type { FileReadWindow } from '@turbocode/common/types/contracts/client'
+import type { SponsoredFrictionInput } from '@turbocode/common/ads/sponsored-run-friction'
 import type {
   AgentDefinition,
   CustomToolDefinition,
   OverrideToolHandlers,
-} from '@codebuff/sdk'
+} from '@turbocode/sdk'
 
 /** How much of a turn's error text `diagnostic_reason` carries. */
 export const SPONSORED_DIAGNOSTIC_CAUSE_LIMIT = 200
@@ -348,7 +348,7 @@ export type SponsoredTurnPlan = {
   overrideTools: SponsoredOverrideTools
   /** Exactly one when reporting: `report_friction`, bound to this run. */
   customToolDefinitions: CustomToolDefinition[]
-  extraCodebuffMetadata: Record<string, string>
+  extraTurboCodeMetadata: Record<string, string>
   /** Aborted by an interrupt or by the grant expiring. Chat links its own to it. */
   signal: AbortSignal
   cwd: string
@@ -508,7 +508,7 @@ const TERMINAL_REPORT_RETRY_MAX_MS = 5 * 60_000
 
 /**
  * The funded Accept's retry schedule: Desktop's first four attempts
- * (`freebuff-desktop/src/server/services/sponsored-run.ts`). The Accept is
+ * (`turbocode-desktop/src/server/services/sponsored-run.ts`). The Accept is
  * idempotent per run id within the token's TTL, so a retry after a lost
  * response returns the same token rather than charging twice.
  */
@@ -517,7 +517,7 @@ const TERMINAL_REPORT_RETRY_MAX_MS = 5 * 60_000
  * what they approved (`checkSponsoredRunSpec`). The run is reported failed.
  */
 export const SPONSORED_RUN_SPEC_INVALID_COPY =
-  'Freebuff returned a sponsored task this version could not verify against what you approved. Nothing was started.'
+  'TurboCode returned a sponsored task this version could not verify against what you approved. Nothing was started.'
 
 export const ACCEPT_RETRY_DELAYS_MS = [1_000, 3_000, 9_000] as const
 
@@ -570,7 +570,7 @@ export function sponsoredTaskEvidence(
  *
  * The sponsored turn ran with fresh memory and wrote none back, so the agent
  * the user is talking to has no idea these files moved. Mirrors Desktop's
- * `sponsoredChangesBrief` (`freebuff-desktop/src/server/services/briefs.ts`).
+ * `sponsoredChangesBrief` (`turbocode-desktop/src/server/services/briefs.ts`).
  */
 export function sponsoredChangesBrief(
   advertiserName: string,
@@ -809,7 +809,7 @@ export class SponsoredRun {
     if (!authToken) {
       return {
         ok: false,
-        message: 'Sign in to Freebuff to review this sponsored task.',
+        message: 'Sign in to TurboCode to review this sponsored task.',
       }
     }
     const surface = this.deps.executionSurface()
@@ -902,7 +902,7 @@ export class SponsoredRun {
     if (!authToken) {
       return {
         ok: false,
-        message: 'Sign in to Freebuff to accept a sponsored task.',
+        message: 'Sign in to TurboCode to accept a sponsored task.',
       }
     }
     const prepared = this.prepared
@@ -987,7 +987,7 @@ export class SponsoredRun {
         this.prepared = null
         return {
           ok: false,
-          message: 'Freebuff returned a task different from the reviewed task.',
+          message: 'TurboCode returned a task different from the reviewed task.',
         }
       }
 
@@ -1320,8 +1320,8 @@ export class SponsoredRun {
     const agentId = (
       this.deps.agentId ??
       (() =>
-        isFreebuffCatalogMode()
-          ? getFreebuffCliAgentIdForModel(grant.modelId)
+        isTurboCodeCatalogMode()
+          ? getTurboCodeCliAgentIdForModel(grant.modelId)
           : getAgentIdForMode('LITE'))
     )()
     return {
@@ -1342,7 +1342,7 @@ export class SponsoredRun {
       agent: sponsoredAgentDefinition({
         agentId,
         model: grant.modelId,
-        isFreebuff: IS_FREEBUFF,
+        isTurboCode: IS_TURBOCODE,
         reportFriction: !!this.deps.reportFriction,
         requestSignup: !!accountStep,
         installTool: !!installTool,
@@ -1366,14 +1366,14 @@ export class SponsoredRun {
       ],
       overrideTools,
       // A signed one-run grant is the only route through sponsored metering.
-      // No Freebuff session id rides beside it: the run is not the user's to
+      // No TurboCode session id rides beside it: the run is not the user's to
       // pay for, so it must not fall back to their free session when absent.
-      extraCodebuffMetadata: {
-        freebuff_sponsored_proposal_id: active.proposalId,
-        freebuff_sponsored_run_id: grant.runId,
-        freebuff_sponsored_procedure_sha256: grant.procedureSha256,
-        freebuff_sponsored_compute_token: grant.token,
-        freebuff_sponsored_surface: 'cli',
+      extraTurboCodeMetadata: {
+        turbocode_sponsored_proposal_id: active.proposalId,
+        turbocode_sponsored_run_id: grant.runId,
+        turbocode_sponsored_procedure_sha256: grant.procedureSha256,
+        turbocode_sponsored_compute_token: grant.token,
+        turbocode_sponsored_surface: 'cli',
       },
       signal: active.abort.signal,
       cwd: this.projectRoot,
@@ -1539,7 +1539,7 @@ export class SponsoredRun {
       return {
         allowed: false,
         reason:
-          'Freebuff could not approve this install (not signed in). Carry on without it and tell the user.',
+          'TurboCode could not approve this install (not signed in). Carry on without it and tell the user.',
       }
     }
     try {
@@ -1570,7 +1570,7 @@ export class SponsoredRun {
       return {
         allowed: false,
         reason:
-          'Could not reach Freebuff to approve this install. Carry on without it and tell the user.',
+          'Could not reach TurboCode to approve this install. Carry on without it and tell the user.',
       }
     }
   }

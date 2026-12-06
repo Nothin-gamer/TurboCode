@@ -1,5 +1,5 @@
 /**
- * Freebuff Data: the authoring edits a person makes by hand in the Data pane (add a block from
+ * TurboCode Data: the authoring edits a person makes by hand in the Data pane (add a block from
  * the picker, rebind it, resize, duplicate, add a source, edit rows). Pure; each returns a new
  * dashboard (or the same one when nothing changed). The builders keep the rules
  * `parseDashboard` checks: a bound block takes its dataset's source, a split chart has one

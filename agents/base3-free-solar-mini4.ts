@@ -1,11 +1,11 @@
-import { FREEBUFF_SOLAR_MINI_4_MODEL_ID } from '@codebuff/common/constants/freebuff-models'
+import { TURBOCODE_SOLAR_MINI_4_MODEL_ID } from '@turbocode/common/constants/turbocode-models'
 
 import { createBase3CliRoot } from './base3'
 
 const definition = {
   ...createBase3CliRoot({
-    model: FREEBUFF_SOLAR_MINI_4_MODEL_ID,
-    isFreebuff: true,
+    model: TURBOCODE_SOLAR_MINI_4_MODEL_ID,
+    isTurboCode: true,
   }),
   id: 'base3-free-solar-mini4',
   displayName: 'Buffy on Solar Mini 4.5',

@@ -3,7 +3,7 @@ import path from 'path'
 import { runBuffBench } from './run-buffbench'
 
 /**
- * base2 vs base3 on DeepSeek V4 Flash 07/31 — the Freebuff free-tier model.
+ * base2 vs base3 on DeepSeek V4 Flash 07/31 — the TurboCode free-tier model.
  *
  * The arms run as two separate sweeps rather than paired per task, so each
  * agent gets the full concurrency to itself. Analysis is off: the trace and
@@ -30,7 +30,7 @@ async function main() {
     console.log(`\n########## SWEEP: ${agent} ##########\n`)
     await runBuffBench({
       sandbox: process.argv.includes('--freestyle') ? 'freestyle' : 'local',
-      evalDataPaths: [path.join(__dirname, 'eval-codebuff.json')],
+      evalDataPaths: [path.join(__dirname, 'eval-turbocode.json')],
       agents: [agent],
       taskIds: TASK_IDS,
       taskConcurrency: 10,

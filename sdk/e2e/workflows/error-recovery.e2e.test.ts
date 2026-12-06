@@ -6,7 +6,7 @@
 
 import { describe, test, expect, beforeAll } from 'bun:test'
 
-import { CodebuffClient } from '../../src/client'
+import { TurboCodeClient } from '../../src/client'
 import {
   EventCollector,
   getApiKey,
@@ -16,11 +16,11 @@ import {
 } from '../utils'
 
 describe('Workflows: Error Recovery', () => {
-  let client: CodebuffClient
+  let client: TurboCodeClient
 
   beforeAll(() => {
     if (skipIfNoApiKey()) return
-    client = new CodebuffClient({ apiKey: getApiKey() })
+    client = new TurboCodeClient({ apiKey: getApiKey() })
   })
 
   test(

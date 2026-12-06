@@ -1,14 +1,14 @@
-import { FREEBUFF_DISCORD_INVITE_URL } from './freebuff-community'
+import { TURBOCODE_DISCORD_INVITE_URL } from './turbocode-community'
 
 /**
  * The full-page error screens a person can land on, by a stable id. Each one
  * reports `error_screen.shown` with its id when it is shown (the reliability
- * page counts them, docs/freebuff-reliability.md) and offers "Report the
+ * page counts them, docs/turbocode-reliability.md) and offers "Report the
  * issue" (the /report form, which carries the id) and "Join the Discord".
  * Add a screen here before wiring a new one.
  */
 export const ERROR_SCREENS = {
-  // Freebuff Web and Cloud (ship on deploy)
+  // TurboCode Web and Cloud (ship on deploy)
   'global-error': 'Something went wrong (the page crashed)',
   'global-updating': 'Updating (a stale build reloads)',
   'boundary-project': 'Project failed to load',
@@ -25,8 +25,8 @@ export const ERROR_SCREENS = {
   'signin-link-expired': 'Sign-in link expired',
   maintenance: 'Back soon (maintenance)',
   'github-connect-failed': 'Couldn’t connect GitHub',
-  // Freebuff Desktop's local shell (ships with a Desktop update)
-  'desktop-launch': 'Couldn’t open Freebuff (Desktop)',
+  // TurboCode Desktop's local shell (ships with a Desktop update)
+  'desktop-launch': 'Couldn’t open TurboCode (Desktop)',
 } as const
 
 export type ErrorScreenId = keyof typeof ERROR_SCREENS
@@ -36,7 +36,7 @@ export const ERROR_SCREEN_EVENT = 'error_screen.shown'
 export const isErrorScreenId = (v: unknown): v is ErrorScreenId =>
   typeof v === 'string' && Object.hasOwn(ERROR_SCREENS, v)
 
-export const ERROR_SCREEN_DISCORD_URL = FREEBUFF_DISCORD_INVITE_URL
+export const ERROR_SCREEN_DISCORD_URL = TURBOCODE_DISCORD_INVITE_URL
 
 /** The report form for a screen: the id, and where it was seen. */
 export function errorReportPath(

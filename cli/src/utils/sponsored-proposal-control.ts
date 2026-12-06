@@ -6,7 +6,7 @@ import {
 import {
   AdReportReasonSchema,
   type AdReport,
-} from '@codebuff/common/ads/ad-report'
+} from '@turbocode/common/ads/ad-report'
 import { reportAd } from './ad-report'
 import { getAuthToken } from './auth'
 

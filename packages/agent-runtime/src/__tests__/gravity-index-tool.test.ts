@@ -1,7 +1,7 @@
-import { TEST_USER_ID } from '@codebuff/common/old-constants'
-import { TEST_AGENT_RUNTIME_IMPL } from '@codebuff/common/testing/impl/agent-runtime'
-import { getInitialSessionState } from '@codebuff/common/types/session-state'
-import { promptSuccess } from '@codebuff/common/util/error'
+import { TEST_USER_ID } from '@turbocode/common/old-constants'
+import { TEST_AGENT_RUNTIME_IMPL } from '@turbocode/common/testing/impl/agent-runtime'
+import { getInitialSessionState } from '@turbocode/common/types/session-state'
+import { promptSuccess } from '@turbocode/common/util/error'
 import {
   afterEach,
   beforeEach,
@@ -13,17 +13,17 @@ import {
 } from 'bun:test'
 
 import { createToolCallChunk, mockFileContext } from './test-utils'
-import * as webApi from '../llm-api/codebuff-web-api'
+import * as webApi from '../llm-api/turbocode-web-api'
 import { runAgentStep } from '../run-agent-step'
 import { assembleLocalAgentTemplates } from '../templates/agent-registry'
 
 import type {
   AgentRuntimeDeps,
   AgentRuntimeScopedDeps,
-} from '@codebuff/common/types/contracts/agent-runtime'
-import type { ParamsExcluding } from '@codebuff/common/types/function-params'
-import type { StreamChunk } from '@codebuff/common/types/contracts/llm'
-import type { PrintModeEvent } from '@codebuff/common/types/print-mode'
+} from '@turbocode/common/types/contracts/agent-runtime'
+import type { ParamsExcluding } from '@turbocode/common/types/function-params'
+import type { StreamChunk } from '@turbocode/common/types/contracts/llm'
+import type { PrintModeEvent } from '@turbocode/common/types/print-mode'
 
 let agentRuntimeImpl: AgentRuntimeDeps & AgentRuntimeScopedDeps
 let runAgentStepBaseParams: ParamsExcluding<
@@ -138,7 +138,7 @@ describe('gravity_index tool', () => {
           query: 'transactional email for Next.js',
           external_session_id: 'test-session',
           metadata: expect.objectContaining({
-            surface: 'codebuff_cli',
+            surface: 'turbocode_cli',
             tool_call_id: expect.any(String),
             agent_step_id: expect.any(String),
             fingerprint_id: 'test-fingerprint',
@@ -152,7 +152,7 @@ describe('gravity_index tool', () => {
     expect(spy.mock.calls[0]?.[0]?.input).not.toHaveProperty('external_user_id')
   })
 
-  test('tags base-chat traffic with the freebuff_chat surface', async () => {
+  test('tags base-chat traffic with the turbocode_chat surface', async () => {
     const spy = spyOn(webApi, 'callGravityIndexAPI').mockResolvedValue({
       result: { search_id: 'search-1' },
     })
@@ -171,7 +171,7 @@ describe('gravity_index tool', () => {
         'base-chat': {
           ...gravityTestAgent,
           id: 'base-chat',
-          displayName: 'Freebuff Chat',
+          displayName: 'TurboCode Chat',
         },
       },
     }
@@ -200,20 +200,20 @@ describe('gravity_index tool', () => {
         input: expect.objectContaining({
           external_user_id: 'test-fingerprint',
           metadata: expect.objectContaining({
-            surface: 'freebuff_chat',
+            surface: 'turbocode_chat',
           }),
         }),
       }),
     )
   })
 
-  // Freebuff Desktop's thread agents run on the user's own key, so they attribute like the CLI (no
+  // TurboCode Desktop's thread agents run on the user's own key, so they attribute like the CLI (no
   // external_user_id) but under their own label, not as CLI traffic.
   test.each([
-    'freebuff-desktop-thread-local-v3',
-    'freebuff-desktop-thread-worktree',
+    'turbocode-desktop-thread-local-v3',
+    'turbocode-desktop-thread-worktree',
   ])(
-    'tags %s traffic with the freebuff_desktop surface and no external_user_id',
+    'tags %s traffic with the turbocode_desktop surface and no external_user_id',
     async (rootAgentId) => {
       const spy = spyOn(webApi, 'callGravityIndexAPI').mockResolvedValue({
         result: { search_id: 'search-1' },
@@ -233,7 +233,7 @@ describe('gravity_index tool', () => {
           [rootAgentId]: {
             ...gravityTestAgent,
             id: rootAgentId,
-            displayName: 'Freebuff',
+            displayName: 'TurboCode',
           },
         },
       }
@@ -258,19 +258,19 @@ describe('gravity_index tool', () => {
       })
 
       const input = spy.mock.calls[0]?.[0]?.input
-      expect(input).toMatchObject({ metadata: { surface: 'freebuff_desktop' } })
+      expect(input).toMatchObject({ metadata: { surface: 'turbocode_desktop' } })
       expect(input).not.toHaveProperty('external_user_id')
     },
   )
 
   // Hosted workspace runs (Web, /chat, iOS, Android, Desktop "send to Cloud") run the same root id
-  // as local Desktop; the Cloud worker's run metadata relabels them `freebuff_cloud` with the
+  // as local Desktop; the Cloud worker's run metadata relabels them `turbocode_cloud` with the
   // client's platform. They still run on the user's own workspace token: no external_user_id.
   const runDesktopRootSearch = async (params: {
-    extraCodebuffMetadata?: Record<string, string>
+    extraTurboCodeMetadata?: Record<string, string>
     modelMetadata?: Record<string, string>
   }) => {
-    const rootAgentId = 'freebuff-desktop-thread-local-v3'
+    const rootAgentId = 'turbocode-desktop-thread-local-v3'
     const spy = spyOn(webApi, 'callGravityIndexAPI').mockResolvedValue({
       result: { search_id: 'search-1' },
     })
@@ -288,7 +288,7 @@ describe('gravity_index tool', () => {
         [rootAgentId]: {
           ...gravityTestAgent,
           id: rootAgentId,
-          displayName: 'Freebuff',
+          displayName: 'TurboCode',
         },
       },
     }
@@ -305,8 +305,8 @@ describe('gravity_index tool', () => {
       agentTemplate: agentTemplates[rootAgentId],
       agentState: { ...sessionState.mainAgentState, agentType: rootAgentId },
       prompt: 'Find an email provider',
-      ...(params.extraCodebuffMetadata
-        ? { extraCodebuffMetadata: params.extraCodebuffMetadata }
+      ...(params.extraTurboCodeMetadata
+        ? { extraTurboCodeMetadata: params.extraTurboCodeMetadata }
         : {}),
     })
     return spy.mock.calls[0]?.[0]?.input
@@ -320,33 +320,33 @@ describe('gravity_index tool', () => {
     [undefined, 'web'],
     ['not-a-platform', 'web'],
   ])(
-    'tags a hosted run (client platform %s) as freebuff_cloud with client_platform %s',
+    'tags a hosted run (client platform %s) as turbocode_cloud with client_platform %s',
     async (platform, expected) => {
       const input = await runDesktopRootSearch({
-        extraCodebuffMetadata: {
-          freebuff_instance_id: 'session',
-          freebuff_multi_session: '1',
-          gravity_surface: 'freebuff_cloud',
+        extraTurboCodeMetadata: {
+          turbocode_instance_id: 'session',
+          turbocode_multi_session: '1',
+          gravity_surface: 'turbocode_cloud',
           ...(platform ? { gravity_client_platform: platform } : {}),
         },
       })
       expect(input).toMatchObject({
-        metadata: { surface: 'freebuff_cloud', client_platform: expected },
+        metadata: { surface: 'turbocode_cloud', client_platform: expected },
       })
       expect(input).not.toHaveProperty('external_user_id')
     },
   )
 
-  test('keeps local Desktop as freebuff_desktop with no client_platform', async () => {
+  test('keeps local Desktop as turbocode_desktop with no client_platform', async () => {
     const input = await runDesktopRootSearch({
-      extraCodebuffMetadata: {
-        freebuff_instance_id: 'session',
-        freebuff_multi_session: '1',
+      extraTurboCodeMetadata: {
+        turbocode_instance_id: 'session',
+        turbocode_multi_session: '1',
       },
       // A model-written client_platform is not trusted.
       modelMetadata: { client_platform: 'ios' },
     })
-    expect(input).toMatchObject({ metadata: { surface: 'freebuff_desktop' } })
+    expect(input).toMatchObject({ metadata: { surface: 'turbocode_desktop' } })
     expect(input?.metadata).not.toHaveProperty('client_platform')
     expect(input).not.toHaveProperty('external_user_id')
   })
@@ -379,21 +379,21 @@ describe('gravity_index tool', () => {
       agentTemplate: agentTemplates[rootAgentId],
       agentState: { ...sessionState.mainAgentState, agentType: rootAgentId },
       prompt: 'Find an email provider',
-      extraCodebuffMetadata: { gravity_surface: 'freebuff_cloud' },
+      extraTurboCodeMetadata: { gravity_surface: 'turbocode_cloud' },
     })
     const input = spy.mock.calls[0]?.[0]?.input
     expect(input).toMatchObject({
-      metadata: { surface: 'freebuff_web' },
+      metadata: { surface: 'turbocode_web' },
       external_user_id: 'test-fingerprint',
     })
   })
 
-  // Both freebuff Web root families, because the harness swap changed the id
-  // prefix: a base3 root that fell through to `codebuff_cli` would attribute
+  // Both turbocode Web root families, because the harness swap changed the id
+  // prefix: a base3 root that fell through to `turbocode_cli` would attribute
   // Web clicks to the CLI and would stop forwarding the per-end-user id that
   // keeps the shared service account from collapsing every user into one.
   test.each(['base2-free-deepseek', 'base3-free-deepseek'])(
-    'tags %s traffic with the freebuff_web surface and forwards external_user_id',
+    'tags %s traffic with the turbocode_web surface and forwards external_user_id',
     async (rootAgentId) => {
       const spy = spyOn(webApi, 'callGravityIndexAPI').mockResolvedValue({
         result: { search_id: 'search-1' },
@@ -440,12 +440,12 @@ describe('gravity_index tool', () => {
       expect(spy).toHaveBeenCalledWith(
         expect.objectContaining({
           input: expect.objectContaining({
-            // Freebuff Web runs under a shared service account, so the handler
+            // TurboCode Web runs under a shared service account, so the handler
             // forwards the stable per-end-user signal (fingerprintId) for
             // attribution instead of letting it collapse onto the service account.
             external_user_id: 'test-fingerprint',
             metadata: expect.objectContaining({
-              surface: 'freebuff_web',
+              surface: 'turbocode_web',
             }),
           }),
         }),
@@ -751,7 +751,7 @@ describe('gravity_index tool', () => {
 
     const runToolCall = async (
       toolInput: Record<string, unknown>,
-      extraCodebuffMetadata?: Record<string, string>,
+      extraTurboCodeMetadata?: Record<string, string>,
     ) => {
       const spy = spyOn(webApi, 'callGravityIndexAPI').mockResolvedValue({
         result: { search_id: 'search-1' },
@@ -776,7 +776,7 @@ describe('gravity_index tool', () => {
           agentType: 'gravity-test-agent',
         },
         prompt: 'Find an email provider',
-        ...(extraCodebuffMetadata ? { extraCodebuffMetadata } : {}),
+        ...(extraTurboCodeMetadata ? { extraTurboCodeMetadata } : {}),
       })
       expect(spy).toHaveBeenCalledTimes(1)
       return spy.mock.calls[0]?.[0]?.input as Record<string, unknown>
@@ -799,9 +799,9 @@ describe('gravity_index tool', () => {
     test('copies only the keys that are present and non-blank', async () => {
       const input = await runToolCall(
         { action: 'search', query: 'transactional email' },
-        { gravity_end_user_agent: 'Freebuff-CLI/0.2.38', gravity_end_user_ip: '   ' },
+        { gravity_end_user_agent: 'TurboCode-CLI/0.2.38', gravity_end_user_ip: '   ' },
       )
-      expect(input.end_user_agent).toBe('Freebuff-CLI/0.2.38')
+      expect(input.end_user_agent).toBe('TurboCode-CLI/0.2.38')
       expect(input).not.toHaveProperty('end_user_ip')
       expect(input).not.toHaveProperty('ad_session_id')
     })

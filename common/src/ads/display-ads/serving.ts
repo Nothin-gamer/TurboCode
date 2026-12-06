@@ -20,7 +20,7 @@
  * `'Desktop-Top-Banner'`. Each surface is its own id: the `:web` mirror is
  * NOT implied by its Desktop source, so add `'Desktop-Top-Banner:web'` too
  * when the Cloud/web workspace should serve it. A deploy of `web` (CLI and
- * Desktop rail) and `freebuff-web` (browser rail) is what turns it on. No env
+ * Desktop rail) and `turbocode-web` (browser rail) is what turns it on. No env
  * var, by design: going live is a reviewed code change.
  */
 import { DISPLAY_AD_PLACEMENT_IDS } from './placements'

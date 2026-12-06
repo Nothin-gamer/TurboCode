@@ -2,13 +2,13 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'fs'
 import os from 'os'
 import path from 'path'
 
-import * as mainPromptModule from '@codebuff/agent-runtime/main-prompt'
-import { FILE_READ_STATUS } from '@codebuff/common/old-constants'
-import { getInitialSessionState } from '@codebuff/common/types/session-state'
-import { getStubProjectFileContext } from '@codebuff/common/util/file'
+import * as mainPromptModule from '@turbocode/agent-runtime/main-prompt'
+import { FILE_READ_STATUS } from '@turbocode/common/old-constants'
+import { getInitialSessionState } from '@turbocode/common/types/session-state'
+import { getStubProjectFileContext } from '@turbocode/common/util/file'
 import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
 
-import { CodebuffClient } from '../client'
+import { TurboCodeClient } from '../client'
 import * as databaseModule from '../impl/database'
 
 import type { RunOptions } from '../run'
@@ -16,7 +16,7 @@ import type {
   RequestFilesFn,
   RequestImageFileFn,
   RequestToolCallFn,
-} from '@codebuff/common/types/contracts/client'
+} from '@turbocode/common/types/contracts/client'
 
 type Hooks = {
   requestFiles: RequestFilesFn
@@ -92,7 +92,7 @@ async function withHooks(
       }
     },
   )
-  const client = new CodebuffClient({ apiKey: 'test-key', cwd: project })
+  const client = new TurboCodeClient({ apiKey: 'test-key', cwd: project })
   await client.run({
     agent: 'base2',
     prompt: 'go',

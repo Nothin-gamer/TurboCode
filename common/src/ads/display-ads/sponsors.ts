@@ -13,7 +13,7 @@
  * these. Copy and MCP endpoints are illustrative and must be re-checked with
  * the advertiser before any of this is wired to real serving. Logos are the
  * brands' Simple Icons marks (CC0), the same ones as
- * `freebuff/web/public/logos/services/*.svg`, kept inline as path data so Desktop
+ * `turbocode/web/public/logos/services/*.svg`, kept inline as path data so Desktop
  * and Cloud draw them in the sponsor's ink with no asset pipeline. The CLI
  * draws `lettermark`.
  */

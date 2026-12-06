@@ -14,7 +14,7 @@ test('safeLinkHref keeps web and mail links and drops every other scheme', () =>
 // .docx export, data text blocks, sheet cell links) handled, all on the one allow-list.
 describe('safeLinkHref: the one allow-list (http, https, mailto)', () => {
   test('web and mail links survive, normalised', () => {
-    expect(safeLinkHref('https://freebuff.com/a?b=1')).toBe('https://freebuff.com/a?b=1')
+    expect(safeLinkHref('https://turbocode.com/a?b=1')).toBe('https://turbocode.com/a?b=1')
     expect(safeLinkHref('HTTPS://Example.com/x')).toBe('https://example.com/x')
     expect(safeLinkHref(' mailto:teacher@example.com ')).toBe('mailto:teacher@example.com')
     expect(safeLinkHref('MAILTO:hi@example.com')).toBe('mailto:hi@example.com')

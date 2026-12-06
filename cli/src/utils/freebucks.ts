@@ -3,10 +3,10 @@
  *
  * ## Why this file exists at all
  *
- * Web and Desktop import `@codebuff/common/constants/freebuff-freebucks` for
+ * Web and Desktop import `@turbocode/common/constants/turbocode-freebucks` for
  * the label, the formatter and the price map. **The CLI cannot.** That module
  * is deleted from the public export (`scripts/public-export-manifest.txt`
- * carries `!common/src/constants/freebuff-freebucks.ts`) because it documents
+ * carries `!common/src/constants/turbocode-freebucks.ts`) because it documents
  * measured per-session provider costs, while `cli/` IS exported — so an import
  * of it here builds fine in this repo and fails to resolve in the public one,
  * with nothing in CI to catch it.
@@ -19,38 +19,38 @@
  *
  * The wire still carries Freebucks; users see hours (2026-10-14: one hour is 5
  * Freebucks). Every figure the CLI draws converts through
- * `@codebuff/common/util/freebuff-hours`, which IS exported, and a model's
+ * `@turbocode/common/util/turbocode-hours`, which IS exported, and a model's
  * price reads as its multiplier ("2x").
  */
 
 import {
   formatHours,
   formatHoursWithUnit,
-  freebuffModelMultiplierLabel,
+  turbocodeModelMultiplierLabel,
   hoursClockUsage,
-} from '@codebuff/common/util/freebuff-hours'
-import { freebucksDailyShown } from '@codebuff/common/util/freebucks-open-hours'
-import { compareByFreebucksPrice } from '@codebuff/common/util/freebuff-price-order'
-import { getFreebucksInfo } from '@codebuff/common/types/freebuff-session'
+} from '@turbocode/common/util/turbocode-hours'
+import { freebucksDailyShown } from '@turbocode/common/util/freebucks-open-hours'
+import { compareByFreebucksPrice } from '@turbocode/common/util/turbocode-price-order'
+import { getFreebucksInfo } from '@turbocode/common/types/turbocode-session'
 import {
   FREEBUCKS_REFILL_PENDING_LABEL,
   freebucksRefillPending,
-} from '@codebuff/common/util/freebucks-reset'
+} from '@turbocode/common/util/freebucks-reset'
 
 import type {
-  FreebuffFreebucksInfo,
-  FreebuffFreebucksWindow,
-  FreebuffSessionServerResponse,
-} from '@codebuff/common/types/freebuff-session'
+  TurboCodeFreebucksInfo,
+  TurboCodeFreebucksWindow,
+  TurboCodeSessionServerResponse,
+} from '@turbocode/common/types/turbocode-session'
 
 /** The caller's meter: null when unavailable, undefined when absent. Presence
  *  of the block IS the gate on every surface — there is deliberately no
  *  client-side role check that could drift from what is actually charged. */
 export function freebucksOf(
   session: { status: string } | null | undefined,
-): FreebuffFreebucksInfo | null | undefined {
+): TurboCodeFreebucksInfo | null | undefined {
   return getFreebucksInfo(
-    session as FreebuffSessionServerResponse | null | undefined,
+    session as TurboCodeSessionServerResponse | null | undefined,
   )
 }
 
@@ -63,14 +63,14 @@ export function freebucksOf(
  * is the allowlist, so asking it is the only correct way to know.
  */
 export function freebucksPriceFor(
-  freebucks: FreebuffFreebucksInfo | null | undefined,
+  freebucks: TurboCodeFreebucksInfo | null | undefined,
   modelId: string,
 ): number | undefined {
   return freebucks?.prices[modelId]
 }
 
-export { freebucksRowIntent } from '@codebuff/common/util/freebuff-model-selection'
-export type { FreebucksRowIntent } from '@codebuff/common/util/freebuff-model-selection'
+export { freebucksRowIntent } from '@turbocode/common/util/turbocode-model-selection'
+export type { FreebucksRowIntent } from '@turbocode/common/util/turbocode-model-selection'
 
 /**
  * The picker's rows, CHEAPEST FIRST — the same order Web and Desktop use.
@@ -89,7 +89,7 @@ export function sortModelsByPrice<
   T extends { id: string; displayName: string },
 >(
   models: readonly T[],
-  freebucks: FreebuffFreebucksInfo | null | undefined,
+  freebucks: TurboCodeFreebucksInfo | null | undefined,
 ): readonly T[] {
   if (!freebucks) return models
   // Ties (two rows a catalog discount brought to one price) break on the
@@ -105,7 +105,7 @@ export function sortModelsByPrice<
  * affordability check reads the server's `remaining` and `balance` as sent.
  */
 export function freebucksDailyFigure(
-  daily: FreebuffFreebucksWindow,
+  daily: TurboCodeFreebucksWindow,
   nowMs?: number,
 ): string {
   const clock = hoursClockUsage(
@@ -127,7 +127,7 @@ export function freebucksDailyFigure(
  * width can be reasoned about, and truncated by the caller if it must be.
  */
 export function freebucksHeaderLine(
-  freebucks: FreebuffFreebucksInfo,
+  freebucks: TurboCodeFreebucksInfo,
   /** When given, the daily figure carries "resets in 4h 12m". */
   nowMs?: number,
 ): string {
@@ -165,10 +165,10 @@ export function formatAllowanceUsd(usd: number): string {
 /**
  * A price that must say SOMETHING, such as the off-peak price a row returns
  * to: its multiplier, or "Free" / "1x" where a row's own label stays blank
- * (`freebuffModelMultiplierLabel`, never "0x").
+ * (`turbocodeModelMultiplierLabel`, never "0x").
  */
 export function freebucksPriceText(price: number): string {
-  return freebuffModelMultiplierLabel(price) ?? (price <= 0 ? 'Free' : '1x')
+  return turbocodeModelMultiplierLabel(price) ?? (price <= 0 ? 'Free' : '1x')
 }
 
 /**

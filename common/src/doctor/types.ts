@@ -1,5 +1,5 @@
 /**
- * Freebuff's own diagnostics ("Diagnose" in Desktop Settings, `freebuff doctor` in the CLI).
+ * TurboCode's own diagnostics ("Diagnose" in Desktop Settings, `turbocode doctor` in the CLI).
  *
  * Browser-safe: this file and `report.ts` carry no Node imports, so the hosted Settings page can
  * format a report Desktop produced. The checks themselves live under `node/` (shared) and in each

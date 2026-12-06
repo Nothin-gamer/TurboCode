@@ -20,13 +20,13 @@ dist
 # Shared declarations for typechecks (scripts/emit-shared-dts.ts).
 .types
 # The Convex HTTP edge proxies /api/browser-runtime/dist; this is a Next route, not build output.
-!freebuff/web/src/app/api/browser-runtime/dist/
+!turbocode/web/src/app/api/browser-runtime/dist/
 dist-env
 *.tsbuildinfo
 .manicode
 __mock-projects__
 .aider*
-.codebuff*
+.turbocode*
 **.log
 
 debug/
@@ -49,17 +49,17 @@ docs/specs/
 # Buffbench DEBUG_ERROR dumps
 evals/buffbench/*-error-*.json
 
-# Freebuff Desktop local runtime state in an opened project (SQLite DB, git
+# TurboCode Desktop local runtime state in an opened project (SQLite DB, git
 # worktrees, materialized built-in skills) — never source, always regenerated.
-.freebuff/
+.turbocode/
 
 # Materialized by release package prepack scripts and removed by postpack.
 cli/release/launcher.js
 cli/release/http.js
 cli/release-staging/launcher.js
 cli/release-staging/http.js
-freebuff/cli/release/launcher.js
-freebuff/cli/release/http.js
+turbocode/cli/release/launcher.js
+turbocode/cli/release/http.js
 xcuserdata/
 .claude/settings.local.json
 
@@ -69,7 +69,7 @@ xcuserdata/
 feedback-lab/src/real-data.json
 
 # Design-tooling scratch.
-freebuff/web/.impeccable/
+turbocode/web/.impeccable/
 
 # Throwaway helper scripts written next to the repo during a task. Never part
 # of the build; one reached a PR before review caught it. At the ROOT so it
@@ -102,17 +102,17 @@ gha-creds-*.json
 .local-agentic-ads/
 
 # Desktop Cloud private credentials (loaded by the API and runner)
-.freebuff-cloud.json
-.freebuff-cloud.json.tmp
+.turbocode-cloud.json
+.turbocode-cloud.json.tmp
 web/.cloud-r2/
 
 # Hosted staging build output and mounted credentials
 .staging/
 web/.cloud-worker/
-freebuff-staging-api.json
-freebuff-staging-auth.json
+turbocode-staging-api.json
+turbocode-staging-auth.json
 # Billboard asset storage credentials and the local R2 emulator's data
-.freebuff-ad-assets.json
+.turbocode-ad-assets.json
 web/.ad-assets-r2/
 
 # Python build artifacts

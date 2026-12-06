@@ -13,7 +13,7 @@ import {
   mediaToolResult,
 } from '../messages'
 
-import type { Message } from '../../types/messages/codebuff-message'
+import type { Message } from '../../types/messages/turbocode-message'
 import type { ToolResultPart } from 'ai'
 
 // Test helper types for provider options with cache control
@@ -216,7 +216,7 @@ describe('dropUnansweredToolCalls', () => {
         type: 'tool-call',
         toolCallId: 'provider-call',
         toolName: 'web_search',
-        input: { query: 'Freebuff' },
+        input: { query: 'TurboCode' },
         providerExecuted: true,
       }),
     ]

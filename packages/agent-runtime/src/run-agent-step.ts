@@ -1,18 +1,18 @@
-import { contextPrunerBudgetForModel } from '@codebuff/common/constants/model-config'
-import { isRootStepReminderMessage } from '@codebuff/common/util/system-reminder'
-import { compactionThreshold } from '@codebuff/common/constants/compaction-policy'
-import { BYOK_RUN_ID_PREFIX } from '@codebuff/common/constants/byok'
+import { contextPrunerBudgetForModel } from '@turbocode/common/constants/model-config'
+import { isRootStepReminderMessage } from '@turbocode/common/util/system-reminder'
+import { compactionThreshold } from '@turbocode/common/constants/compaction-policy'
+import { BYOK_RUN_ID_PREFIX } from '@turbocode/common/constants/byok'
 import {
   clearCompactionRequestMetadata,
   SUMMARY_COMPACTION_VERSION,
-} from '@codebuff/common/constants/compaction-telemetry'
+} from '@turbocode/common/constants/compaction-telemetry'
 import {
   supportsAssistantPrefill,
   supportsCacheControl,
-} from '@codebuff/common/old-constants'
-import { PROJECT_PROFILE_TOOL_NAME } from '@codebuff/common/constants/project-profile'
-import { TOOLS_WHICH_WONT_FORCE_NEXT_STEP } from '@codebuff/common/tools/constants'
-import { parseAgentId } from '@codebuff/common/util/agent-id-parsing'
+} from '@turbocode/common/old-constants'
+import { PROJECT_PROFILE_TOOL_NAME } from '@turbocode/common/constants/project-profile'
+import { TOOLS_WHICH_WONT_FORCE_NEXT_STEP } from '@turbocode/common/tools/constants'
+import { parseAgentId } from '@turbocode/common/util/agent-id-parsing'
 import {
   CONTEXT_COMPACTION_COMPLETED_EVENT,
   COMPACTION_ATTEMPT_EVENT,
@@ -20,8 +20,8 @@ import {
   FILE_EDIT_LOOP_EVENT,
   GRAVITY_REPORT_NUDGE_EVENT,
   TODO_PROGRESS_REMINDER_EVENT,
-} from '@codebuff/common/util/axiom-only-log'
-import { buildArray } from '@codebuff/common/util/array'
+} from '@turbocode/common/util/axiom-only-log'
+import { buildArray } from '@turbocode/common/util/array'
 import {
   AbortError,
   FETCH_IDLE_TIMEOUT_USER_MESSAGE,
@@ -31,14 +31,14 @@ import {
   isAbortError,
   isFetchIdleTimeoutError,
   isTransientNetworkError,
-} from '@codebuff/common/util/error'
-import { serializeCacheDebugCorrelation } from '@codebuff/common/util/cache-debug'
+} from '@turbocode/common/util/error'
+import { serializeCacheDebugCorrelation } from '@turbocode/common/util/cache-debug'
 import {
   assistantMessage,
   dropUnansweredToolCalls,
   systemMessage,
   userMessage,
-} from '@codebuff/common/util/messages'
+} from '@turbocode/common/util/messages'
 import { type ToolSet } from 'ai'
 import { cloneDeep, mapValues } from 'lodash'
 import z from 'zod/v4'
@@ -177,44 +177,44 @@ import {
   NO_PROGRESS_STOP_THRESHOLD,
 } from './util/turn-progress'
 
-import type { AgentTemplate } from '@codebuff/common/types/agent-template'
-import type { TrackEventFn } from '@codebuff/common/types/contracts/analytics'
+import type { AgentTemplate } from '@turbocode/common/types/agent-template'
+import type { TrackEventFn } from '@turbocode/common/types/contracts/analytics'
 import type {
   AddAgentStepFn,
   FinishAgentRunFn,
   StartAgentRunFn,
-} from '@codebuff/common/types/contracts/database'
+} from '@turbocode/common/types/contracts/database'
 import type {
   AgentUsageData,
   CacheDebugUsageData,
   ContextCompactionData,
   ModelUsageData,
   PromptAiSdkFn,
-} from '@codebuff/common/types/contracts/llm'
-import type { Logger } from '@codebuff/common/types/contracts/logger'
-import type { TraceWriter } from '@codebuff/common/types/contracts/trace'
-import type { ParamsExcluding } from '@codebuff/common/types/function-params'
+} from '@turbocode/common/types/contracts/llm'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
+import type { TraceWriter } from '@turbocode/common/types/contracts/trace'
+import type { ParamsExcluding } from '@turbocode/common/types/function-params'
 import type {
   Message,
   ToolMessage,
-} from '@codebuff/common/types/messages/codebuff-message'
+} from '@turbocode/common/types/messages/turbocode-message'
 import type {
   TextPart,
   ImagePart,
-} from '@codebuff/common/types/messages/content-part'
-import type { TurnReview } from '@codebuff/common/constants/turn-review'
-import type { PrintModeEvent } from '@codebuff/common/types/print-mode'
+} from '@turbocode/common/types/messages/content-part'
+import type { TurnReview } from '@turbocode/common/constants/turn-review'
+import type { PrintModeEvent } from '@turbocode/common/types/print-mode'
 import type {
   AgentTemplateType,
   AgentState,
   AgentOutput,
   ConversationSummary,
-} from '@codebuff/common/types/session-state'
+} from '@turbocode/common/types/session-state'
 import type {
   CustomToolDefinitions,
   ProjectFileContext,
-} from '@codebuff/common/util/file'
-import type { DrainSteeringMessages } from '@codebuff/common/types/contracts/steering'
+} from '@turbocode/common/util/file'
+import type { DrainSteeringMessages } from '@turbocode/common/types/contracts/steering'
 import type { StepToolCall } from './util/turn-progress'
 
 // Moved to util/to-json-schema.ts so spawn-agent-inline can use it without an
@@ -974,7 +974,7 @@ export const runAgentStep = async (
   }
 
   // Ending on followup cards while the agent's own to-do list is part done
-  // stops a task the user asked to have finished (CodebuffAI/freebuff#1434).
+  // stops a task the user asked to have finished (TurboCode/turbocode#1434).
   // Bounded per user prompt; see util/followup-todo-nudge.ts. An explicit
   // task_completed/end_turn is left alone.
   if (
@@ -1284,7 +1284,7 @@ export async function loopAgentSteps(
   // every main-agent step. Recording its runs in the ledger cost three awaited
   // web-API round trips (start/step/finish) per main-agent step, so it mints a
   // local run id and skips run tracking entirely. Matches bundled and
-  // publisher-qualified ids ('context-pruner', 'codebuff/context-pruner@1.0.0')
+  // publisher-qualified ids ('context-pruner', 'turbocode/context-pruner@1.0.0')
   // by agent name, never by substring: an untracked id is refused by the web
   // API, so any model-calling agent whose id merely CONTAINED the name (e.g.
   // 'context-pruner-test-agent') failed its first LLM call with
@@ -1585,7 +1585,7 @@ export async function loopAgentSteps(
     ? SUMMARY_COMPACTION_VERSION
     : 'not-enabled'
   const inheritedMetadata = clearCompactionRequestMetadata(
-    params.extraCodebuffMetadata,
+    params.extraTurboCodeMetadata,
   )
   const runMetadata = {
     ...inheritedMetadata,
@@ -1609,12 +1609,12 @@ export async function loopAgentSteps(
       : runId,
   }
   // Programmatic spawns also need the root cohort, even before an LLM step.
-  params = { ...params, extraCodebuffMetadata: runMetadata }
+  params = { ...params, extraTurboCodeMetadata: runMetadata }
   const telemetry = {
     compaction_version: compactionVersion,
     compaction_root_version: runMetadata.compaction_root_version,
     compaction_root_run_id: runMetadata.compaction_root_run_id,
-    trace_session_id: params.extraCodebuffMetadata?.trace_session_id ?? runId,
+    trace_session_id: params.extraTurboCodeMetadata?.trace_session_id ?? runId,
     // Lets Axiom count resumed turns and confirm none compacts as idle.
     ...(params.promptIsContinuation ? { continuation_prompt: 'true' } : {}),
   }
@@ -1634,7 +1634,7 @@ export async function loopAgentSteps(
   // Keyed by conversation, so a summary that finishes after this run ended
   // reaches the next turn of the same thread.
   const summaries = conversationSummaries(
-    `${params.extraCodebuffMetadata?.trace_session_id ?? runId}:${initialAgentState.agentId}`,
+    `${params.extraTurboCodeMetadata?.trace_session_id ?? runId}:${initialAgentState.agentId}`,
   )
   let idleChecked = false
   /** The context size the provider reported for this run's latest step:
@@ -1706,10 +1706,10 @@ export async function loopAgentSteps(
           includeCacheControl: supportsCacheControl(agentTemplate.model),
           maxOutputTokens: request.maxOutputTokens,
           signal: request.signal,
-          extraCodebuffMetadata: {
+          extraTurboCodeMetadata: {
             ...runMetadata,
             llm_step_number: String(llmStepNumber + 1),
-            ...request.extraCodebuffMetadata,
+            ...request.extraTurboCodeMetadata,
             ...(options.trigger ? { compaction_trigger: options.trigger } : {}),
           },
           onFinishReason: request.onFinishReason,
@@ -2383,7 +2383,7 @@ export async function loopAgentSteps(
         },
         agentState: currentAgentState,
         agentTemplate,
-        extraCodebuffMetadata: {
+        extraTurboCodeMetadata: {
           ...runMetadata,
           compaction_request_id: crypto.randomUUID(),
           compaction_request_group: appliedCompaction
@@ -2627,7 +2627,7 @@ export async function loopAgentSteps(
                 toolChoice: 'required',
                 includeCacheControl: supportsCacheControl(agentTemplate.model),
                 signal: reportSignal,
-                extraCodebuffMetadata: {
+                extraTurboCodeMetadata: {
                   ...runMetadata,
                   compaction_request_id: crypto.randomUUID(),
                   compaction_request_group: 'other',
@@ -2691,9 +2691,9 @@ export async function loopAgentSteps(
                 includeCacheControl: supportsCacheControl(agentTemplate.model),
                 maxOutputTokens: request.maxOutputTokens,
                 signal: request.signal,
-                extraCodebuffMetadata: {
+                extraTurboCodeMetadata: {
                   ...runMetadata,
-                  ...request.extraCodebuffMetadata,
+                  ...request.extraTurboCodeMetadata,
                 },
                 onFinishReason: request.onFinishReason,
                 onUsageReceived: request.onUsageReceived,

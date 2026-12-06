@@ -2,7 +2,7 @@ import {
   AdReportReasonSchema,
   toAdReport,
   type AdReport,
-} from '@codebuff/common/ads/ad-report'
+} from '@turbocode/common/ads/ad-report'
 
 export type AdReportStatus = 'idle' | 'sending' | 'error'
 export type AdReportPrompt = Readonly<{

@@ -11,7 +11,7 @@ import {
 
 /**
  * Slide overflow, one vocabulary for the editor and the agent. The editor measures its drawn
- * slide (freebuff/web SlideElements.tsx `overflowRegions`, the on-stage flag); the agent, with no
+ * slide (turbocode/web SlideElements.tsx `overflowRegions`, the on-stage flag); the agent, with no
  * DOM, gets `slidesOverflowIssues`, an estimate from the same boxes. Both name a region with
  * `overflowRegionLabel`, so "text box \"callout\"" or "left column" means the same thing in a
  * warning the person sees and in the issue read_artifact returns. Pure and deterministic.
@@ -68,7 +68,7 @@ export type SlideOverflowIssue = {
 }
 
 /*
- * The renderer's boxes, from freebuff/web components/workspace/slides/slides-canvas.css: the
+ * The renderer's boxes, from turbocode/web components/workspace/slides/slides-canvas.css: the
  * canvas pads 52 at the top and 64 each side, a footer takes 44 at the bottom (a cover pads 52
  * there instead), a title is 34px at line-height 1.15 with 24 below it, body text 21px at 1.45.
  * Text does not shrink to fit: what does not fit is cut off at the slide's edge.

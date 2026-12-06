@@ -105,7 +105,7 @@ describe('ad report payload', () => {
     const selected = toAdReport({
       ...ad,
       adText: 'Try this product',
-      surface: 'freebuff_web_chat',
+      surface: 'turbocode_web_chat',
       ...{ messages: ['private prompt'], targeting: { userTags: ['private'] } },
     })
     expect(selected.adText).toBe('Try this product')

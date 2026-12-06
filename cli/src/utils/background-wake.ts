@@ -3,8 +3,8 @@ import path from 'path'
 
 import { getChatEpoch } from './active-run'
 
-import type { PrintModeEvent } from '@codebuff/common/types/print-mode'
-import type { BackgroundCommandExit } from '@codebuff/sdk'
+import type { PrintModeEvent } from '@turbocode/common/types/print-mode'
+import type { BackgroundCommandExit } from '@turbocode/sdk'
 
 /** A background command's exit, waiting for its chat to be idle. */
 export type BackgroundWake = {
@@ -471,13 +471,13 @@ const EXIT_RECORD = /\{\s*"exitCode"\s*:\s*(-?\d+|null)\s*(?:\}|,\s*"error"\s*:)
 /** A whole group's or loop's output going elsewhere. */
 const GROUP_TAKEN = /(?:\bdone|\bfi|[)}])\s*(?:1?>|&>|\|(?!\|))/
 const countOf = (text: string, part: string | RegExp) => text.split(part).length - 1
-const OWN_EXIT_FILE = /\/codebuff-process-\w+\/exit\.json/
+const OWN_EXIT_FILE = /\/turbocode-process-\w+\/exit\.json/
 
 /**
  * The log directories whose `exit.json` a command plainly prints, in order, or
  * null if any look in it is not plain: another file of that name (a label it
  * echoes aside), a log directory whose exit it does not print, a record it
- * wrote itself, or several exits it may print more than once. Freebuff Desktop
+ * wrote itself, or several exits it may print more than once. TurboCode Desktop
  * has a copy (`plainReads` in background-wake.ts), which the CLI cannot import.
  */
 function plainReads(command: string): string[] | null {
@@ -498,7 +498,7 @@ function plainReads(command: string): string[] | null {
           others -= countOf(arg, 'exit.json') - countOf(arg, OWN_EXIT_FILE)
     } else if (EXIT_FILE_READERS.has(name) && !segment.captured) {
       for (const arg of args) {
-        const read = /\/(codebuff-process-\w+)\/exit\.json$/.exec(arg)?.[1]
+        const read = /\/(turbocode-process-\w+)\/exit\.json$/.exec(arg)?.[1]
         if (!read) continue
         reads.push(read)
         looped ||= segment.looped
@@ -506,7 +506,7 @@ function plainReads(command: string): string[] | null {
     }
   }
   const read = new Set(reads)
-  const named = new Set(command.match(/codebuff-process-\w*/g))
+  const named = new Set(command.match(/turbocode-process-\w*/g))
   if (
     others !== 0 ||
     [...named].some((directory) => !read.has(directory)) ||

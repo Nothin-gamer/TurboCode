@@ -62,7 +62,7 @@ function fixture(
 ) {
   const controlEntry = tarEntry(
     './control',
-    'Package: freebuff\nVersion: 0.0.180\nArchitecture: amd64\n',
+    'Package: turbocode\nVersion: 0.0.180\nArchitecture: amd64\n',
   )
   const postinstEntry = tarEntry(
     './postinst',
@@ -159,7 +159,7 @@ describe('Debian acquisition receipt delivery', () => {
         .toString()
       expect(updated).toContain(`printf '%s\\n' '${receipt}'`)
       expect(updated).toContain(
-        '[ ! -e /var/lib/freebuff/install-receipt.txt ] && install -d',
+        '[ ! -e /var/lib/turbocode/install-receipt.txt ] && install -d',
       )
       expect(updated).toContain('( set -C;')
       expect(updated).toEndWith('echo configured\n')

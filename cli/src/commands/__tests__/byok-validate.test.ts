@@ -2,7 +2,7 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 
-import { createBunByokConnectionStore } from '@codebuff/sdk'
+import { createBunByokConnectionStore } from '@turbocode/sdk'
 import { afterEach, describe, expect, mock, test } from 'bun:test'
 
 import { handleByokCommand } from '../byok'
@@ -25,7 +25,7 @@ afterEach(() => {
 })
 
 function useProxy(ids: string[]) {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'freebuff-byok-validate-'))
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'turbocode-byok-validate-'))
   directories.push(directory)
   setCliByokStoreForTests(
     createBunByokConnectionStore({

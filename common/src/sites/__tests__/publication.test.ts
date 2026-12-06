@@ -14,7 +14,7 @@ test('Sites tools return current publication independently of saved deployment m
     fetcher: async (url) => {
       const environment = {
         name: 'production',
-        url: 'https://example.freebuff.page',
+        url: 'https://example.turbocode.page',
         deployed_at: '2026-10-20T00:00:00Z',
         unpublished_at: published ? null : '2026-10-21T00:00:00Z',
         published,
@@ -46,7 +46,7 @@ test('Sites tools return current publication independently of saved deployment m
   expect(
     await run('sites_inspect', { siteId, environment: 'production' }),
   ).toMatchObject({
-    environment: { published: false, url: 'https://example.freebuff.page' },
+    environment: { published: false, url: 'https://example.turbocode.page' },
   })
 })
 
@@ -106,7 +106,7 @@ test('a busy environment relays the server’s refusal, which says what to do', 
       'build',
     ) as Promise<{ error: string; message: string }>
   const message =
-    'An earlier deployment ended without Cloudflare confirming it. Freebuff checks it with Cloudflare 10 minutes after it ended, so try again in 4 minutes.'
+    'An earlier deployment ended without Cloudflare confirming it. TurboCode checks it with Cloudflare 10 minutes after it ended, so try again in 4 minutes.'
   expect(
     await refusal({ error: 'environment_busy', message }),
   ).toMatchObject({ error: 'sites_request_failed', message })
@@ -118,7 +118,7 @@ test('a busy environment relays the server’s refusal, which says what to do', 
 
 test('a deploy the content check refuses relays the server’s message', async () => {
   const message =
-    'This site was not published because it appears to break the Freebuff hosting rules (for example phishing, scams, malware or sexually explicit content). If you think this is a mistake, contact support@freebuff.com.'
+    'This site was not published because it appears to break the TurboCode hosting rules (for example phishing, scams, malware or sexually explicit content). If you think this is a mistake, contact support@turbocode.com.'
   const result = (await new SitesClient({
     getToken: randomUUID,
     host: 'https://example.invalid',

@@ -3,12 +3,12 @@ import { isSameOriginImagePath } from '../artifact-image-src'
 import { STYLE_PACK_GUIDE_LINES } from './design-style-pack-catalog'
 
 /**
- * FREEBUFF DESIGN — the body of a `design` artifact (version 1), written for the agent that
+ * TURBOCODE DESIGN — the body of a `design` artifact (version 1), written for the agent that
  * authors it.
  *
  * A design is a canvas of ARTBOARDS ("boards"): website and landing-page mockups, app screens,
  * wireframes, posters, social posts. Each board is a fixed-size frame placed on an infinite
- * canvas at (x, y), and its content is a TREE OF NODES that Freebuff draws with its own
+ * canvas at (x, y), and its content is a TREE OF NODES that TurboCode draws with its own
  * renderer. There is no HTML, CSS or script anywhere in the body: only the node kinds below, so
  * a shared design is always safe to show. Unknown keys are refused (every object is strict).
  *
@@ -113,8 +113,8 @@ import { STYLE_PACK_GUIDE_LINES } from './design-style-pack-catalog'
  *     }]
  *   }
  *
- * The one source of truth for the design body: the app (freebuff/web components/workspace/design
- * re-exports it) and the server (packages/internal freebuff-artifacts/kinds.ts, through
+ * The one source of truth for the design body: the app (turbocode/web components/workspace/design
+ * re-exports it) and the server (packages/internal turbocode-artifacts/kinds.ts, through
  * `validateDesign`) both validate with it. zod only: no React, no DOM. The agent's full reference
  * (design rules, a responsive worked example and the patch ops) is `DESIGN_GUIDE` at the end.
  */
@@ -1840,11 +1840,11 @@ export const DESIGN_LIBRARY_IDS = [
 ] as const
 const LIBRARY_IDS_FOR_GUIDE = DESIGN_LIBRARY_IDS.join(', ')
 
-export const DESIGN_GUIDE = `Design (kind "design"): mockups, landing pages, app screens, wireframes, posters and social posts as ONE JSON object of artboards ("boards"). Declarative data drawn by Freebuff's renderer: no HTML, CSS or script. Every object is strict (an unknown key is refused).
+export const DESIGN_GUIDE = `Design (kind "design"): mockups, landing pages, app screens, wireframes, posters and social posts as ONE JSON object of artboards ("boards"). Declarative data drawn by TurboCode's renderer: no HTML, CSS or script. Every object is strict (an unknown key is refused).
 
 { "version": 1, "title": "..." (1-200), "tokens"?: Tokens, "styles"?: Styles, "pages"?: [Page, ...] (1-${DESIGN_LIMITS.maxPages}), "boards": [Board, ...] (<= ${DESIGN_LIMITS.maxBoards}), "notes"?: [Note, ...] (<= ${DESIGN_LIMITS.maxNotes}), "startBoard"?: board id (where Present and the prototype start; default the first board), "variables"?, "data"?, "system"?, "installedSystems"?, "links"? (round 5, below) }
 Tokens: { "colors": { "<name>": "#rrggbb" | "#rrggbbaa" } (<= ${DESIGN_LIMITS.maxTokens}; names lowercase-kebab; an 8-digit hex token carries alpha, e.g. "shadow": "#0f172a26"), "fonts"?: { "heading": FontId, "body": FontId, "mono"?: FontId (the mono text style) }, "radius"?: px (buttons and inputs, default 8), "spacingUnit"?: px (default 8) }
-  FontId: system stacks ${FONT_IDS.join(', ')}; or web fonts ${DESIGN_WEB_FONTS.join(', ')} (served by Freebuff inside the app; code export links them; phones draw the nearest native face). The renderer's defaults read these colour names: background, surface, text, muted, border, primary, on-primary.
+  FontId: system stacks ${FONT_IDS.join(', ')}; or web fonts ${DESIGN_WEB_FONTS.join(', ')} (served by TurboCode inside the app; code export links them; phones draw the nearest native face). The renderer's defaults read these colour names: background, surface, text, muted, border, primary, on-primary.
 Styles (shared, applied by reference; editing one restyles every user): { "text"?: [{ "id", "name", "style": TextStyle, "fontSize"?, "weight"?, "lineHeight"?, "letterSpacing"?, "color"? }], "fills"?: [{ "id", "name", "fill": colour, "gradient"?: Gradient }] } (<= ${DESIGN_LIMITS.maxStyles} each). A text node applies one with "textStyle": "<id>", a frame or shape with "fillStyle": "<id>"; the style's fields win over the node's own.
 Board: { "id", "title" (1-120), "x", "y", "w" (64-4096), "h" (64-8192), "background"?: colour, "page"?: page id, "device"?: "phone" | "tablet" (a bezel around the board on the canvas and in Present; never exported), "breakpoints"?: [{ "id", "title", "w", "h"? }] (<= ${DESIGN_LIMITS.maxBreakpoints}; more widths this board designs for, e.g. {"id":"mobile","title":"Mobile","w":390,"h":844}), "guides"?: { "x"?: [px], "y"?: [px] } (ruler guides, editor only), "layoutGrid"?: { "columns", "gutter", "margin" } (a column grid drawn in the editor only), "root": a frame that fills the board }
   Responsive: with "breakpoints", any node may carry "responsive": { "<breakpoint id>": { "hidden"?, "x"?, "y"?, "w"?, "h"?, "layout"?, "gap"?, "padding"?, "columns"?, "align"?, "justify"?, "wrap"?, "style"?, "fontSize"?, "weight"?, "size"?, "colSpan"?, "rowSpan"? } }: at that width the board is drawn at the breakpoint's size with those values (keys a node type lacks are ignored). Breakpoints are drawn in the editor (its width switcher), checked by Checks and used by code export; a share link, its Present and the thumbnails draw every board at its base size only. So a phone layout the user will see or share is its own phone board (below); add a breakpoint when they ask for one responsive board or for code.

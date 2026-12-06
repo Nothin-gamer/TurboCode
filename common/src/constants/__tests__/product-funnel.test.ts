@@ -114,8 +114,8 @@ test('invalid envelopes are dropped and every conversion anchor is unsampled', (
 })
 
 test('each invite placement names its links; the route accepts only email values', () => {
-  expect(referralInviteUrl('https://freebuff.com', 'a b', 'sidebar')).toBe(
-    'https://freebuff.com/?ref=a%20b&via=sidebar_link',
+  expect(referralInviteUrl('https://turbocode.com', 'a b', 'sidebar')).toBe(
+    'https://turbocode.com/?ref=a%20b&via=sidebar_link',
   )
   expect(REFERRAL_INVITE_EMAIL_VIA).toEqual([
     'welcome_email',
@@ -145,8 +145,8 @@ test('every placement maps its link and email via back to itself; anything else 
     'lifecycle_email',
     'friend_joined_lifecycle',
   ])
-  expect(referralInviteUrl('https://freebuff.com', 'c-1', 'friend_joined')).toBe(
-    'https://freebuff.com/?ref=c-1&via=friend_joined_link',
+  expect(referralInviteUrl('https://turbocode.com', 'c-1', 'friend_joined')).toBe(
+    'https://turbocode.com/?ref=c-1&via=friend_joined_link',
   )
   expect(referralPlacementFromVia(WELCOME_INVITE_VIA.link)).toEqual({
     placement: 'welcome',
@@ -161,8 +161,8 @@ test('every placement maps its link and email via back to itself; anything else 
     expect(referralPlacementFromVia(via.email)).toEqual({ placement, method: 'email' })
     expect(isKnownReferralVia(via.link)).toBe(true)
     // The builder's URL carries exactly that via.
-    expect(referralInviteUrl('https://freebuff.com', 'c-1', placement as keyof typeof REFERRAL_INVITE_VIA))
-      .toBe(`https://freebuff.com/?ref=c-1&via=${via.link}`)
+    expect(referralInviteUrl('https://turbocode.com', 'c-1', placement as keyof typeof REFERRAL_INVITE_VIA))
+      .toBe(`https://turbocode.com/?ref=c-1&via=${via.link}`)
   }
   // The link-only vias are placements of their own, always a copied link.
   for (const via of [REFERRAL_LINK_ONLY_VIA.lifecycleEmail, FRIEND_JOINED_LIFECYCLE_VIA]) {

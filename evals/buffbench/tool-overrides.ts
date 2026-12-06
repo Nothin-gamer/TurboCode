@@ -3,10 +3,10 @@ import path from 'path'
 import { readUrl } from '../../sdk/src/tools/read-url'
 import { runTerminalCommand } from '../../sdk/src/tools/run-terminal-command'
 
-import type { CodebuffClient } from '@codebuff/sdk'
+import type { TurboCodeClient } from '@turbocode/sdk'
 
 type OverrideTools = NonNullable<
-  Parameters<CodebuffClient['run']>[0]['overrideTools']
+  Parameters<TurboCodeClient['run']>[0]['overrideTools']
 >
 
 /**
@@ -98,10 +98,10 @@ function parseGitHubRepo(repoUrl: string): { owner?: string; name?: string } {
 /**
  * Does `raw` point at the evaluated repository or its published forms? A
  * token (the owner or the repo name, lower-cased) matches the host
- * (codebuff.com, codebuffai-codebuff.mintlify.app) or a WORD inside a path
- * segment (/codebuffai/codebuff, /@codebuff/sdk, /repos/codebuff/codebuff,
- * /syntax-syndicate/codebuff-v0). Words are delimited by . - _ so that an
- * unrelated host's /docs/codebuffer/ does not trip it while a fork mirror
+ * (turbocode.com, turbocodeai-turbocode.mintlify.app) or a WORD inside a path
+ * segment (/turbocodeai/turbocode, /@turbocode/sdk, /repos/turbocode/turbocode,
+ * /syntax-syndicate/turbocode-v0). Words are delimited by . - _ so that an
+ * unrelated host's /docs/turbocodeer/ does not trip it while a fork mirror
  * renamed <name>-v0 does: in the 2026-09-29 22:13 run base3 found such a
  * mirror through web_search, walked its commit history for the task's own
  * files through api.github.com (36 reads, none refused because the segment
@@ -131,7 +131,7 @@ export function isUpstreamUrl(raw: string, tokens: string[]): boolean {
  * packages? Either a URL in it that isUpstreamUrl refuses (git clone,
  * ls-remote, curl), or a package manager fetching `@<name>/…` from the
  * registry (npm view, npm pack, bunx), which serves the code as published
- * after the commit. Local work passes, `bun --filter @codebuff/sdk test`
+ * after the commit. Local work passes, `bun --filter @turbocode/sdk test`
  * included.
  */
 export function isUpstreamCommand(command: string, tokens: string[]): boolean {

@@ -1,13 +1,13 @@
 import { describe, expect, test } from 'bun:test'
 
-import { parseAdClientContext } from '@codebuff/common/types/ad-client-context'
+import { parseAdClientContext } from '@turbocode/common/types/ad-client-context'
 
 import {
   buildCliAdClientContext,
   createLazyAsyncValue,
   detectStaticTermFacts,
   findLauncherOnPath,
-  freebuffAgentModeOf,
+  turbocodeAgentModeOf,
   installMethodOf,
   installMethodOfPath,
   invokedLauncherPath,
@@ -692,38 +692,38 @@ describe('wave 2: pure derivations', () => {
   test('installMethodOf: the npm wrapper, then a bare binary', () => {
     const launched = (invoked: string) =>
       installMethodOf(
-        { CODEBUFF_LAUNCHER_PID: '123', _: invoked },
+        { TURBOCODE_LAUNCHER_PID: '123', _: invoked },
         { isBinary: true },
       )
-    expect(launched('/Users/a/.bun/bin/freebuff')).toBe('bun')
-    expect(launched('/Users/a/Library/pnpm/freebuff')).toBe('pnpm')
-    expect(launched('/Users/a/.nvm/versions/node/v22/bin/freebuff')).toBe('npm')
-    expect(launched('/opt/homebrew/Cellar/freebuff/1.0/bin/freebuff')).toBe('brew')
-    expect(launched('/somewhere/else/freebuff')).toBe('other')
+    expect(launched('/Users/a/.bun/bin/turbocode')).toBe('bun')
+    expect(launched('/Users/a/Library/pnpm/turbocode')).toBe('pnpm')
+    expect(launched('/Users/a/.nvm/versions/node/v22/bin/turbocode')).toBe('npm')
+    expect(launched('/opt/homebrew/Cellar/turbocode/1.0/bin/turbocode')).toBe('brew')
+    expect(launched('/somewhere/else/turbocode')).toBe('other')
     expect(installMethodOf({}, { isBinary: true })).toBe('binary')
     expect(installMethodOf({}, { isBinary: false })).toBe('other')
   })
 
   test('installMethodOf: the resolved wrapper path wins over the raw `_`', () => {
     const env = {
-      CODEBUFF_LAUNCHER_PID: '123',
+      TURBOCODE_LAUNCHER_PID: '123',
       // the bin symlink, whose own name says nothing
-      _: '/opt/homebrew/bin/freebuff',
+      _: '/opt/homebrew/bin/turbocode',
     }
     expect(installMethodOf(env, { isBinary: true })).toBe('other')
     expect(
       installMethodOf(env, {
         isBinary: true,
-        launcherPath: '/opt/homebrew/lib/node_modules/freebuff/index.js',
+        launcherPath: '/opt/homebrew/lib/node_modules/turbocode/index.js',
       }),
     ).toBe('npm')
     // Windows exports no `_`: the PATH lookup's answer is all there is
     expect(
       installMethodOf(
-        { CODEBUFF_LAUNCHER_PID: '9' },
+        { TURBOCODE_LAUNCHER_PID: '9' },
         {
           isBinary: true,
-          launcherPath: 'C:\\Users\\a\\AppData\\Roaming\\npm\\freebuff.cmd',
+          launcherPath: 'C:\\Users\\a\\AppData\\Roaming\\npm\\turbocode.cmd',
         },
       ),
     ).toBe('npm')
@@ -731,7 +731,7 @@ describe('wave 2: pure derivations', () => {
     expect(
       installMethodOf(
         { ...env, npm_config_user_agent: 'npm/10 node/v22', npm_command: 'exec' },
-        { isBinary: true, launcherPath: '/x/.bun/bin/freebuff' },
+        { isBinary: true, launcherPath: '/x/.bun/bin/turbocode' },
       ),
     ).toBe('npx')
   })
@@ -739,32 +739,32 @@ describe('wave 2: pure derivations', () => {
   test('installMethodOfPath reads the real install locations', () => {
     const cases: [string, string | undefined][] = [
       // npm global: macOS (Homebrew node, node.pkg), Linux, ~/.npm-global
-      ['/opt/homebrew/lib/node_modules/freebuff/index.js', 'npm'],
-      ['/usr/local/lib/node_modules/freebuff/index.js', 'npm'],
-      ['/usr/lib/node_modules/freebuff/index.js', 'npm'],
-      ['/home/a/.npm-global/lib/node_modules/freebuff/index.js', 'npm'],
+      ['/opt/homebrew/lib/node_modules/turbocode/index.js', 'npm'],
+      ['/usr/local/lib/node_modules/turbocode/index.js', 'npm'],
+      ['/usr/lib/node_modules/turbocode/index.js', 'npm'],
+      ['/home/a/.npm-global/lib/node_modules/turbocode/index.js', 'npm'],
       // npm global on Windows, nvm-windows, scoop
-      ['C:\\Users\\a\\AppData\\Roaming\\npm\\freebuff.cmd', 'npm'],
-      ['C:\\nvm4w\\nodejs\\freebuff.cmd', 'npm'],
-      ['C:\\Users\\a\\scoop\\persist\\nodejs\\bin\\freebuff.cmd', 'npm'],
+      ['C:\\Users\\a\\AppData\\Roaming\\npm\\turbocode.cmd', 'npm'],
+      ['C:\\nvm4w\\nodejs\\turbocode.cmd', 'npm'],
+      ['C:\\Users\\a\\scoop\\persist\\nodejs\\bin\\turbocode.cmd', 'npm'],
       // version managers that install globals with npm
-      ['/Users/a/.nvm/versions/node/v22.9.0/bin/freebuff', 'npm'],
+      ['/Users/a/.nvm/versions/node/v22.9.0/bin/turbocode', 'npm'],
       ['/Users/a/.volta/bin/volta-shim', 'npm'],
-      ['/Users/a/.asdf/shims/freebuff', 'npm'],
-      ['/Users/a/.local/state/fnm_multishells/123_456/bin/freebuff', 'npm'],
-      ['/home/a/.local/share/mise/installs/node/22/bin/freebuff', 'npm'],
+      ['/Users/a/.asdf/shims/turbocode', 'npm'],
+      ['/Users/a/.local/state/fnm_multishells/123_456/bin/turbocode', 'npm'],
+      ['/home/a/.local/share/mise/installs/node/22/bin/turbocode', 'npm'],
       // npx / bunx caches
-      ['/Users/a/.npm/_npx/6a9b/node_modules/freebuff/index.js', 'npx'],
-      ['/private/tmp/bunx-501-freebuff@latest/node_modules/freebuff/index.js', 'bunx'],
+      ['/Users/a/.npm/_npx/6a9b/node_modules/turbocode/index.js', 'npx'],
+      ['/private/tmp/bunx-501-turbocode@latest/node_modules/turbocode/index.js', 'bunx'],
       // bun, pnpm, yarn globals
-      ['/Users/a/.bun/install/global/node_modules/freebuff/index.js', 'bun'],
-      ['C:\\Users\\a\\.bun\\bin\\freebuff.exe', 'bun'],
-      ['/Users/a/Library/pnpm/global/5/node_modules/freebuff/index.js', 'pnpm'],
-      ['/Users/a/.config/yarn/global/node_modules/freebuff/index.js', 'yarn'],
-      ['/opt/homebrew/Cellar/freebuff/1.0/bin/freebuff', 'brew'],
+      ['/Users/a/.bun/install/global/node_modules/turbocode/index.js', 'bun'],
+      ['C:\\Users\\a\\.bun\\bin\\turbocode.exe', 'bun'],
+      ['/Users/a/Library/pnpm/global/5/node_modules/turbocode/index.js', 'pnpm'],
+      ['/Users/a/.config/yarn/global/node_modules/turbocode/index.js', 'yarn'],
+      ['/opt/homebrew/Cellar/turbocode/1.0/bin/turbocode', 'brew'],
       // nothing to go on; an NVMe mount is not nvm
-      ['/opt/homebrew/bin/freebuff', undefined],
-      ['/mnt/nvme0/tools/freebuff', undefined],
+      ['/opt/homebrew/bin/turbocode', undefined],
+      ['/mnt/nvme0/tools/turbocode', undefined],
       ['', undefined],
     ]
     for (const [path, method] of cases)
@@ -774,12 +774,12 @@ describe('wave 2: pure derivations', () => {
   test('invokedLauncherPath trusts `_` only when it names the wrapper', () => {
     const names = launcherBinNames(true)
     const realpath = (path: string) =>
-      path === '/opt/homebrew/bin/freebuff'
-        ? '/opt/homebrew/lib/node_modules/freebuff/index.js'
+      path === '/opt/homebrew/bin/turbocode'
+        ? '/opt/homebrew/lib/node_modules/turbocode/index.js'
         : path
     expect(
-      invokedLauncherPath({ _: '/opt/homebrew/bin/freebuff' }, names, realpath),
-    ).toBe('/opt/homebrew/lib/node_modules/freebuff/index.js')
+      invokedLauncherPath({ _: '/opt/homebrew/bin/turbocode' }, names, realpath),
+    ).toBe('/opt/homebrew/lib/node_modules/turbocode/index.js')
     // `node index.js`, `env`, an unrelated last command
     expect(
       invokedLauncherPath({ _: '/usr/local/bin/node' }, names, realpath),
@@ -787,11 +787,11 @@ describe('wave 2: pure derivations', () => {
     expect(invokedLauncherPath({}, names, realpath)).toBeUndefined()
     // a dangling symlink still names its own directory
     expect(
-      invokedLauncherPath({ _: '/home/a/.bun/bin/freebuff' }, names, () => {
+      invokedLauncherPath({ _: '/home/a/.bun/bin/turbocode' }, names, () => {
         throw new Error('ENOENT')
       }),
-    ).toBe('/home/a/.bun/bin/freebuff')
-    expect(launcherBinNames(false)).toEqual(['codebuff', 'cb'])
+    ).toBe('/home/a/.bun/bin/turbocode')
+    expect(launcherBinNames(false)).toEqual(['turbocode', 'cb'])
     expect(
       invokedLauncherPath(
         { _: 'C:\\Users\\a\\AppData\\Roaming\\npm\\CB.CMD' },
@@ -812,50 +812,50 @@ describe('wave 2: pure derivations', () => {
       await findLauncherOnPath(
         { PATH: '/usr/bin:/opt/homebrew/bin:/Users/a/.bun/bin' },
         'darwin',
-        ['freebuff'],
+        ['turbocode'],
         fsOf({
-          '/opt/homebrew/bin/freebuff':
-            '/opt/homebrew/lib/node_modules/freebuff/index.js',
-          '/Users/a/.bun/bin/freebuff':
-            '/Users/a/.bun/install/global/node_modules/freebuff/index.js',
+          '/opt/homebrew/bin/turbocode':
+            '/opt/homebrew/lib/node_modules/turbocode/index.js',
+          '/Users/a/.bun/bin/turbocode':
+            '/Users/a/.bun/install/global/node_modules/turbocode/index.js',
         }),
       ),
-    ).toBe('/opt/homebrew/lib/node_modules/freebuff/index.js')
+    ).toBe('/opt/homebrew/lib/node_modules/turbocode/index.js')
     // Windows: `;` separated, `Path` spelling, shim extensions
     expect(
       await findLauncherOnPath(
         { Path: 'C:\\Windows\\system32;C:\\Users\\a\\AppData\\Roaming\\npm\\' },
         'win32',
-        ['freebuff'],
+        ['turbocode'],
         fsOf({
-          'C:\\Users\\a\\AppData\\Roaming\\npm\\freebuff.cmd':
-            'C:\\Users\\a\\AppData\\Roaming\\npm\\freebuff.cmd',
+          'C:\\Users\\a\\AppData\\Roaming\\npm\\turbocode.cmd':
+            'C:\\Users\\a\\AppData\\Roaming\\npm\\turbocode.cmd',
         }),
       ),
-    ).toBe('C:\\Users\\a\\AppData\\Roaming\\npm\\freebuff.cmd')
+    ).toBe('C:\\Users\\a\\AppData\\Roaming\\npm\\turbocode.cmd')
     // not on PATH at all, and no PATH
     expect(
-      await findLauncherOnPath({ PATH: '/usr/bin' }, 'linux', ['freebuff'], fsOf({})),
+      await findLauncherOnPath({ PATH: '/usr/bin' }, 'linux', ['turbocode'], fsOf({})),
     ).toBeUndefined()
     expect(
-      await findLauncherOnPath({}, 'linux', ['freebuff'], fsOf({})),
+      await findLauncherOnPath({}, 'linux', ['turbocode'], fsOf({})),
     ).toBeUndefined()
     // a realpath failure falls back to the path that was found
     expect(
-      await findLauncherOnPath({ PATH: '/x/pnpm' }, 'linux', ['freebuff'], {
+      await findLauncherOnPath({ PATH: '/x/pnpm' }, 'linux', ['turbocode'], {
         access: async () => undefined,
         realpath: async () => {
           throw new Error('EACCES')
         },
       }),
-    ).toBe('/x/pnpm/freebuff')
+    ).toBe('/x/pnpm/turbocode')
   })
 
-  test('freebuffAgentModeOf speaks Desktop’s build/plan vocabulary', () => {
-    expect(freebuffAgentModeOf('default')).toBe('build')
-    expect(freebuffAgentModeOf('plan')).toBe('plan')
-    expect(freebuffAgentModeOf('review')).toBe('build')
-    expect(freebuffAgentModeOf(undefined)).toBe('build')
+  test('turbocodeAgentModeOf speaks Desktop’s build/plan vocabulary', () => {
+    expect(turbocodeAgentModeOf('default')).toBe('build')
+    expect(turbocodeAgentModeOf('plan')).toBe('plan')
+    expect(turbocodeAgentModeOf('review')).toBe('build')
+    expect(turbocodeAgentModeOf(undefined)).toBe('build')
   })
 
   test('createLazyAsyncValue is never awaited and re-reads only after its ttl', async () => {

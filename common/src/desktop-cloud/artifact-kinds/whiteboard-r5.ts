@@ -172,7 +172,7 @@ export function visibleBoard(board: WhiteboardBoard): WhiteboardBoard {
 
 export const ARTIFACT_CARD_SIZE = { w: 280, h: 96 } as const
 
-/** A card standing for another Freebuff artifact, centred on `at`. */
+/** A card standing for another TurboCode artifact, centred on `at`. */
 export function newArtifactCard(id: string, artifact: LinkArtifact, title: string, at: Point): LinkElement {
   return {
     type: 'link',

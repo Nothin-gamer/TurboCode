@@ -19,11 +19,11 @@ import { z } from 'zod/v4'
 /** Export response headers. The body is `application/gzip`. */
 export const CLOUD_EXPORT_HEADERS = {
   /** Newest run of the chat when the export was taken, or empty for none. */
-  runId: 'x-freebuff-export-run',
+  runId: 'x-turbocode-export-run',
   /** Lowercase hex SHA-256 of the whole response body. */
-  sha256: 'x-freebuff-export-sha256',
+  sha256: 'x-turbocode-export-sha256',
   /** Byte length of the body. */
-  bytes: 'x-freebuff-export-bytes',
+  bytes: 'x-turbocode-export-bytes',
 } as const
 
 export const handbackRequestSchema = z
@@ -73,7 +73,7 @@ export const STALE_EXPORT_ERROR =
  * computer's own, instead of flattening it over the current branch tip. An older server ignores
  * `v` and sends v1 (no `meta.json`); Desktop then lands the files as before.
  */
-export const CLOUD_EXPORT_V2_DIR = '.freebuff-export'
+export const CLOUD_EXPORT_V2_DIR = '.turbocode-export'
 /** The ref name inside `commits.bundle`. */
 export const CLOUD_EXPORT_BUNDLE_REF = 'HEAD'
 
@@ -116,7 +116,7 @@ export const ARCHIVED_CHAT_RESTORE_ERROR =
 
 /** Cloud has lost its full copy, but the portable export Desktop lands is still there. */
 export const ARCHIVED_CHAT_DESKTOP_ERROR =
-  'Cloud can’t bring back this chat’s files. Open it in Freebuff Desktop to restore its saved copy. Its conversation is safe and stays here to read.'
+  'Cloud can’t bring back this chat’s files. Open it in TurboCode Desktop to restore its saved copy. Its conversation is safe and stays here to read.'
 
 /** No copy of the chat's files survives, so no client can restore them. */
 export const ARCHIVED_CHAT_LOST_ERROR =

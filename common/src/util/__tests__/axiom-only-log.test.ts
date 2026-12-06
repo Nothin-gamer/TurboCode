@@ -671,7 +671,7 @@ describe('getAxiomOnlyLogEvent', () => {
         surface: 'cli',
         placement_id: 'CLI-Chat-Inline',
         duration_ms: 42,
-        client_ua_product: 'freebuff-cli',
+        client_ua_product: 'turbocode-cli',
         client_ua_version: '1.2.3',
         yield_actual_attempt_chain: 'gravity>first_party',
         // Arrays must be producer-encoded as attempted_provider_chain.
@@ -735,7 +735,7 @@ describe('getAxiomOnlyLogEvent', () => {
         surface: 'cli',
         placement_id: 'CLI-Chat-Inline',
         duration_ms: 42,
-        client_ua_product: 'freebuff-cli',
+        client_ua_product: 'turbocode-cli',
         client_ua_version: '1.2.3',
         yield_actual_attempt_chain: 'gravity>first_party',
       },
@@ -1323,7 +1323,7 @@ test('web showcase telemetry is separately validated and never manufactures Desk
   const result = getAxiomOnlyLogEvent({
     axiomEvent: ADS_SHOWCASE_PRESENTED_EVENT,
     placement_id: 'Desktop-Showcase:web',
-    surface: 'freebuff_web_chat',
+    surface: 'turbocode_web_chat',
     format: 'showcase',
     client_family: 'web',
     client_event_id: '12345678-1234-4234-8234-123456789abc',
@@ -1362,7 +1362,7 @@ test('sponsor lifecycle retains dismissal lock semantics in the restricted sink'
     const result = getAxiomOnlyLogEvent({
       axiomEvent: event,
       placement_id: 'Desktop-Showcase:web',
-      surface: 'freebuff_web_chat',
+      surface: 'turbocode_web_chat',
       format: 'showcase',
       client_family: 'web',
       client_event_id: '12345678-1234-4234-8234-123456789abc',

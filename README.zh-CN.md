@@ -1,38 +1,38 @@
-# Freebuff
+# TurboCode
 
 [English](./README.md) | 简体中文
 
 **全球用户规模最大的免费 AI 编程智能体，已有超过 100 万名开发者使用。** 由广告资助，免费无限量使用强大编程模型，无需订阅、信用卡或 API 密钥。
 
-[Freebuff](https://freebuff.com) 将专业化编程智能体与前沿水准模型（包括基准测试达到 Claude Opus 5 水平的 DeepSeek V4.1 Flash）带到你的桌面、浏览器、终端和手机端。由 [Codebuff](https://codebuff.com) 团队打造，获 Y Combinator 支持。
+[TurboCode](https://turbocode.com) 将专业化编程智能体与前沿水准模型（包括基准测试达到 Claude Opus 5 水平的 DeepSeek V4.1 Flash）带到你的桌面、浏览器、终端和手机端。由 [TurboCode](https://turbocode.com) 团队打造，获 Y Combinator 支持。
 
-## 选择适合你的 Freebuff
+## 选择适合你的 TurboCode
 
 | 产品 | 功能 | 开始使用 |
 | --- | --- | --- |
-| **Freebuff Desktop** | 在 macOS、Windows 和 Linux 上本地并行运行多个编程智能体 | [下载 Freebuff Desktop](https://freebuff.com) |
-| **Freebuff 浏览器工作区** | 在浏览器中编写代码、构建并部署应用、与 AI 对话 | [在浏览器中打开](https://freebuff.com/app) |
-| **Freebuff CLI** | 在任意终端中配合你喜欢的编辑器编程 | [安装 CLI](https://freebuff.com/cli) |
-| **Freebuff 网站与应用构建器** | 免费构建并托管全栈应用和网站 | [构建应用](https://freebuff.com/app-builder) |
-| **Freebuff Chat** | 免费使用 AI 进行研究、规划和对话 | [开始对话](https://freebuff.com/chat) |
+| **TurboCode Desktop** | 在 macOS、Windows 和 Linux 上本地并行运行多个编程智能体 | [下载 TurboCode Desktop](https://turbocode.com) |
+| **TurboCode 浏览器工作区** | 在浏览器中编写代码、构建并部署应用、与 AI 对话 | [在浏览器中打开](https://turbocode.com/app) |
+| **TurboCode CLI** | 在任意终端中配合你喜欢的编辑器编程 | [安装 CLI](https://turbocode.com/cli) |
+| **TurboCode 网站与应用构建器** | 免费构建并托管全栈应用和网站 | [构建应用](https://turbocode.com/app-builder) |
+| **TurboCode Chat** | 免费使用 AI 进行研究、规划和对话 | [开始对话](https://turbocode.com/chat) |
 
-Freebuff 的 iOS 和 Android 应用让你在手机上查看并继续对话，包括 Freebuff Desktop 打开时在你电脑上运行的对话：[获取移动应用](https://freebuff.com/mobile)。
+TurboCode 的 iOS 和 Android 应用让你在手机上查看并继续对话，包括 TurboCode Desktop 打开时在你电脑上运行的对话：[获取移动应用](https://turbocode.com/mobile)。
 
 ## 快速开始
 
-在任意项目中从终端运行 Freebuff：
+在任意项目中从终端运行 TurboCode：
 
 ```bash
-npm install -g freebuff
+npm install -g turbocode
 cd ~/my-project
-freebuff
+turbocode
 ```
 
-然后描述你想完成的任务。Freebuff 会找到相关文件、进行修改，并运行适合该项目的检查。
+然后描述你想完成的任务。TurboCode 会找到相关文件、进行修改，并运行适合该项目的检查。
 
 ## 模型
 
-Freebuff 提供经过筛选的领先编程模型目录。常规模型选择器目前包括：
+TurboCode 提供经过筛选的领先编程模型目录。常规模型选择器目前包括：
 
 | 模型 | 访问范围 | 适用场景 |
 | --- | --- | --- |
@@ -50,11 +50,11 @@ Freebuff 提供经过筛选的领先编程模型目录。常规模型选择器�
 
 **Gemini 3.1 Flash Lite** 在后台用于查找文件和研究等专业任务，不会出现在主模型选择器中。模型可能由量化（`Q8_0`）版本提供服务。
 
-Freebuff Desktop 还可以在标签页中通过你现有的提供商账户运行本地安装的 Claude Code 和 Codex 智能体，或连接你的 ChatGPT 订阅或自有 API 密钥；这些连接的模型与 Freebuff 内置的免费目录分开计费。
+TurboCode Desktop 还可以在标签页中通过你现有的提供商账户运行本地安装的 Claude Code 和 Codex 智能体，或连接你的 ChatGPT 订阅或自有 API 密钥；这些连接的模型与 TurboCode 内置的免费目录分开计费。
 
-## Freebuff 的工作原理
+## TurboCode 的工作原理
 
-Freebuff 使用 9 个专业化子智能体，而不是把所有任务都交给同一个模型和同一条提示词。根据任务需要，智能体会收集上下文、制定计划、编辑或研究、运行工具并审查结果。
+TurboCode 使用 9 个专业化子智能体，而不是把所有任务都交给同一个模型和同一条提示词。根据任务需要，智能体会收集上下文、制定计划、编辑或研究、运行工具并审查结果。
 
 - **代码库上下文** —— 文件查找智能体会在编辑前定位项目中的相关部分。
 - **实现与审查** —— 智能体拆分工作、修改文件、运行命令，并支持逐轮 diff 审查与撤销。
@@ -64,25 +64,25 @@ Freebuff 使用 9 个专业化子智能体，而不是把所有任务都交给�
 
 ## 免费无限量访问
 
-Freebuff 在全球所有国家和地区均免费提供，由应用内广告资助，无需订阅、信用卡、API 密钥，也没有月度上限。受支持的地区提供完整访问，其他地区或使用 VPN 时也可在受限模式下免费使用。可选[付费套餐](https://freebuff.com/plans)仅适用于希望使用特定额外第三方模型或更高并行容量的用户。
+TurboCode 在全球所有国家和地区均免费提供，由应用内广告资助，无需订阅、信用卡、API 密钥，也没有月度上限。受支持的地区提供完整访问，其他地区或使用 VPN 时也可在受限模式下免费使用。可选[付费套餐](https://turbocode.com/plans)仅适用于希望使用特定额外第三方模型或更高并行容量的用户。
 
-开始前，Freebuff 会在模型选择器中显示模型特定的数据使用提示。
+开始前，TurboCode 会在模型选择器中显示模型特定的数据使用提示。
 
 ## 数据使用与隐私
 
 **我的数据会用于训练 AI 吗？** 部分模型和功能会收集有限数据，用于广告、AI 训练以及与第三方共享或出售。
 
-**我的数据会如何使用和存储？** Freebuff 使用你的消息、智能体轨迹和文件来运行服务并响应请求。我们可能会分析这些数据以及你的应用使用情况，用于个性化广告和训练广告模型。我们不会将单独上传的文件、项目文件或已连接的仓库提供给广告服务商。完整详情请参阅[隐私政策](https://freebuff.com/privacy-policy)。
+**我的数据会如何使用和存储？** TurboCode 使用你的消息、智能体轨迹和文件来运行服务并响应请求。我们可能会分析这些数据以及你的应用使用情况，用于个性化广告和训练广告模型。我们不会将单独上传的文件、项目文件或已连接的仓库提供给广告服务商。完整详情请参阅[隐私政策](https://turbocode.com/privacy-policy)。
 
-**Freebuff 会读取我项目之外的文件吗？** 不会，但存在少数例外，例如智能体在对话中读取的文件、你主动分享的文件，以及智能体指令和技能等设置。完整详情请参阅[隐私政策](https://freebuff.com/privacy-policy)。
+**TurboCode 会读取我项目之外的文件吗？** 不会，但存在少数例外，例如智能体在对话中读取的文件、你主动分享的文件，以及智能体指令和技能等设置。完整详情请参阅[隐私政策](https://turbocode.com/privacy-policy)。
 
 ## 参与贡献
 
-Freebuff 是一个使用 Bun 构建的 TypeScript monorepo。欢迎为产品、智能体、工具、文档和底层运行时贡献代码。
+TurboCode 是一个使用 Bun 构建的 TypeScript monorepo。欢迎为产品、智能体、工具、文档和底层运行时贡献代码。
 
 ```bash
-git clone https://github.com/CodebuffAI/freebuff.git
-cd freebuff
+git clone https://github.com/TurboCode/turbocode.git
+cd turbocode
 bun install
 bun up
 ```
@@ -95,15 +95,15 @@ bun start-cli
 
 环境配置及提交拉取请求前应运行的检查，请参阅[贡献指南](./CONTRIBUTING.md)、[开发指南](./docs/development.md)和[测试指南](./docs/testing.md)。
 
-## 基于 Codebuff 构建
+## 基于 TurboCode 构建
 
-Freebuff 基于开放的多智能体框架 [Codebuff](https://codebuff.com) 构建，其编排、工具和 SDK 均由 Codebuff 提供。若要创建自定义智能体或将其嵌入其他应用，请参阅 [Codebuff 文档](https://codebuff.com/docs)和 [`@codebuff/sdk`](https://www.npmjs.com/package/@codebuff/sdk)。
+TurboCode 基于开放的多智能体框架 [TurboCode](https://turbocode.com) 构建，其编排、工具和 SDK 均由 TurboCode 提供。若要创建自定义智能体或将其嵌入其他应用，请参阅 [TurboCode 文档](https://turbocode.com/docs)和 [`@turbocode/sdk`](https://www.npmjs.com/package/@turbocode/sdk)。
 
 ## 链接
 
-- [官网](https://freebuff.com)
-- [信任与安全](https://freebuff.com/trust)
-- [GitHub](https://github.com/CodebuffAI/freebuff)
+- [官网](https://turbocode.com)
+- [信任与安全](https://turbocode.com/trust)
+- [GitHub](https://github.com/TurboCode/turbocode)
 - [Discord](https://discord.gg/yXG3w7wxfs)
-- [隐私政策](https://freebuff.com/privacy-policy)
+- [隐私政策](https://turbocode.com/privacy-policy)
 - [许可证](./LICENSE)

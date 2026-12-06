@@ -1,8 +1,8 @@
 {
-  "name": "@codebuff/sdk",
+  "name": "@turbocode/sdk",
   "private": false,
   "version": "0.10.7",
-  "description": "Official SDK for Codebuff — AI coding agent & framework",
+  "description": "Official SDK for TurboCode — AI coding agent & framework",
   "license": "Apache-2.0",
   "type": "module",
   "main": "./dist/index.cjs",
@@ -44,7 +44,7 @@
     "node": ">=22.0.0"
   },
   "keywords": [
-    "codebuff",
+    "turbocode",
     "ai",
     "code-editing",
     "assistant",
@@ -53,12 +53,12 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/CodebuffAI/codebuff.git",
+    "url": "git+https://github.com/TurboCode/turbocode.git",
     "directory": "sdk"
   },
-  "homepage": "https://codebuff.com",
+  "homepage": "https://turbocode.com",
   "bugs": {
-    "url": "https://github.com/CodebuffAI/codebuff/issues"
+    "url": "https://github.com/TurboCode/turbocode/issues"
   },
   "dependencies": {
     "@vscode/tree-sitter-wasm": "0.1.4",

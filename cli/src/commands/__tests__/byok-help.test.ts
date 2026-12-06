@@ -2,7 +2,7 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 
-import { createBunByokConnectionStore } from '@codebuff/sdk'
+import { createBunByokConnectionStore } from '@turbocode/sdk'
 import { afterEach, describe, expect, mock, test } from 'bun:test'
 
 import { BYOK_USAGE, handleByokCommand } from '../byok'
@@ -21,7 +21,7 @@ afterEach(() => {
 })
 
 function useStore() {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'freebuff-byok-help-'))
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'turbocode-byok-help-'))
   directories.push(directory)
   const requests: string[] = []
   const store = createBunByokConnectionStore({

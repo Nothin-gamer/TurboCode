@@ -194,7 +194,7 @@ describe('onBackgroundCommandExit', () => {
     expect(opted.message).toContain('new message')
     // Told of a message, never also told to poll; a host with no message says what it always did.
     const rest = (m: string) =>
-      m.replace(/\S*codebuff-process-\w+/g, 'DIR').replace(/PID \d+/, 'PID 1')
+      m.replace(/\S*turbocode-process-\w+/g, 'DIR').replace(/PID \d+/, 'PID 1')
     expect(opted.message).toContain('Do not wait or poll for it')
     expect(opted.message).not.toContain('bounded loop')
     // The same result reaches a subagent, which no message follows.

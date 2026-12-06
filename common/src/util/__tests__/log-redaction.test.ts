@@ -40,11 +40,11 @@ describe('redactUrlForLog', () => {
   test('keeps scheme, host and path; drops query, fragment and userinfo', () => {
     expect(
       redactUrlForLog(
-        'https://u:p@freebuff.com:8443/api/auth/cli/status?fingerprintHash=h#x',
+        'https://u:p@turbocode.com:8443/api/auth/cli/status?fingerprintHash=h#x',
       ),
-    ).toBe('https://freebuff.com:8443/api/auth/cli/status')
-    expect(redactUrlForLog('https://freebuff.com/api/v1/me')).toBe(
-      'https://freebuff.com/api/v1/me',
+    ).toBe('https://turbocode.com:8443/api/auth/cli/status')
+    expect(redactUrlForLog('https://turbocode.com/api/v1/me')).toBe(
+      'https://turbocode.com/api/v1/me',
     )
   })
 
@@ -121,12 +121,12 @@ describe('getErrorObject on an AI SDK APICallError', () => {
   test('applies the same redaction to rawError, through causes', () => {
     const fetchError = Object.assign(new Error('Unable to connect'), {
       code: 'ConnectionRefused',
-      path: 'https://freebuff.com/api/auth/cli/status?fingerprintHash=h',
+      path: 'https://turbocode.com/api/auth/cli/status?fingerprintHash=h',
     })
     const wrapper = new Error('Failed after 3 attempts') as Error & {
       lastError: unknown
     }
-    // Assigned, as codebuff-api.ts does, so it is enumerable and serialized.
+    // Assigned, as turbocode-api.ts does, so it is enumerable and serialized.
     wrapper.cause = fetchError
     wrapper.lastError = providerError()
 
@@ -150,7 +150,7 @@ describe('getErrorObject on an AI SDK APICallError', () => {
     expect(raw.lastError.url).toBe(
       'https://api.example.com/v1/chat/completions',
     )
-    expect(raw.cause.path).toBe('https://freebuff.com/api/auth/cli/status')
+    expect(raw.cause.path).toBe('https://turbocode.com/api/auth/cli/status')
   })
 })
 
@@ -175,19 +175,19 @@ describe('serializeLogData on an AI SDK APICallError', () => {
   test('redacts request headers and a URL-valued path, like getErrorObject', () => {
     const error = Object.assign(new Error('fetch failed'), {
       requestHeaders: { authorization: 'Bearer sk-request-header' },
-      path: 'https://freebuff.com/api/auth/cli/status?fingerprintHash=fp-secret',
+      path: 'https://turbocode.com/api/auth/cli/status?fingerprintHash=fp-secret',
     })
     const serialized = serializeLogData({ error })!
     expect(serialized).not.toContain('sk-request-header')
     expect(serialized).not.toContain('fp-secret')
     expect(JSON.parse(serialized).error.path).toBe(
-      'https://freebuff.com/api/auth/cli/status',
+      'https://turbocode.com/api/auth/cli/status',
     )
   })
 })
 
 describe('redactQueryErrorForLog', () => {
-  // freebuff-web's 2026-10-19 `LinkAccountError` line: drizzle's message
+  // turbocode-web's 2026-10-19 `LinkAccountError` line: drizzle's message
   // carried the Google access token and ID token being inserted.
   const query =
     'insert into "account" ("userId", "access_token", "id_token") values ($1, $2, $3)'

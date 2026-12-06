@@ -24,9 +24,9 @@ import { setChatDirOverrideForTesting } from '../../utils/run-state-storage'
 import {
   STATE_SNAPSHOT_INTERRUPTION_MESSAGE,
   USER_INTERRUPTED_MESSAGE,
-} from '@codebuff/sdk'
+} from '@turbocode/sdk'
 
-import type { RunState } from '@codebuff/sdk'
+import type { RunState } from '@turbocode/sdk'
 import type { SendMessageFn } from '../../types/contracts/send-message'
 import type { ElapsedTimeTracker } from '../use-elapsed-time'
 
@@ -538,7 +538,7 @@ describe('useSendMessage continuation state', () => {
   const REFUSAL = {
     statusCode: 403,
     error: 'prompt_policy_refused',
-    message: 'Freebuff did not send this message to the model.',
+    message: 'TurboCode did not send this message to the model.',
   }
 
   test.each([

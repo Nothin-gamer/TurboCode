@@ -1,9 +1,9 @@
 import { z } from 'zod/v4'
 
 /**
- * Claude Code and Codex running inside a Cloud chat's VM (docs/freebuff-desktop-cloud.md,
+ * Claude Code and Codex running inside a Cloud chat's VM (docs/turbocode-desktop-cloud.md,
  * "Claude Code and Codex in Cloud"). A run request names one with `agent`; without it the
- * run is the Freebuff agent, as before.
+ * run is the TurboCode agent, as before.
  *
  * The CLI runs in the VM, but no credential does: it calls the Cloud API's agent proxy with
  * a token that is valid only while its run is running, and the proxy adds the account's own
@@ -47,7 +47,7 @@ export type CloudCliModel = { id: string; label: string; tagline: string }
 
 /**
  * The Claude models Cloud offers, its default (Opus 5.5) first: the newest of each family, with the
- * ids and descriptions Claude Code gives them on Desktop (freebuff-desktop/src/shared/models.ts).
+ * ids and descriptions Claude Code gives them on Desktop (turbocode-desktop/src/shared/models.ts).
  * A new chat, a fresh pick and a newly saved API key's provider rows get these.
  */
 export const CLOUD_CLAUDE_MODELS: readonly CloudCliModel[] = [
@@ -224,7 +224,7 @@ export function isCloudCliModel(agent: CloudCliAgent, model: string): boolean {
 }
 
 /**
- * A picker value for a CLI agent's model, kept apart from Freebuff catalog ids and
+ * A picker value for a CLI agent's model, kept apart from TurboCode catalog ids and
  * `byok:` provider ids: `agent:<agent>:<model>`.
  */
 export function cloudCliModelValue(agent: CloudCliAgent, model: string) {
@@ -294,7 +294,7 @@ export function isOpenAiApiKey(value: string): boolean {
 }
 
 /**
- * A Freebuff connection's current credential, for Desktop's local runs of the
+ * A TurboCode connection's current credential, for Desktop's local runs of the
  * same agent (`POST /api/v1/cloud/agent-credentials/:agent/access`). One login,
  * owned and refreshed by the server, runs both Cloud and this computer; the
  * local CLI's own login is the fallback when there is no connection. Never

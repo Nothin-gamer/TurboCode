@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto'
 
-import { IS_PROD } from '@codebuff/common/env'
-import type { Logger } from '@codebuff/common/types/contracts/logger'
-import type { RedditAcquisitionEvent } from '@codebuff/common/util/reddit-acquisition'
-import type { RedditCapiEventName } from '@codebuff/common/util/reddit-capi-events'
+import { IS_PROD } from '@turbocode/common/env'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
+import type { RedditAcquisitionEvent } from '@turbocode/common/util/reddit-acquisition'
+import type { RedditCapiEventName } from '@turbocode/common/util/reddit-capi-events'
 
 export type { RedditCapiEventName }
 
@@ -178,7 +178,7 @@ export async function sendRedditCustomConversion(
         headers: {
           Authorization: `Bearer ${params.accessToken}`,
           'Content-Type': 'application/json',
-          'User-Agent': 'freebuff/1.0 (reddit-capi)',
+          'User-Agent': 'turbocode/1.0 (reddit-capi)',
         },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(3_000),

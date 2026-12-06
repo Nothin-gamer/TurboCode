@@ -1,10 +1,10 @@
 import fs from 'fs'
 import path from 'path'
 
-import { getErrorObject } from '@codebuff/common/util/error'
-import { withTimeout } from '@codebuff/common/util/promise'
+import { getErrorObject } from '@turbocode/common/util/error'
+import { withTimeout } from '@turbocode/common/util/promise'
 
-import type { CodebuffClient, AgentDefinition } from '@codebuff/sdk'
+import type { TurboCodeClient, AgentDefinition } from '@turbocode/sdk'
 
 export interface TaskAnalysisData {
   commitSha: string
@@ -144,7 +144,7 @@ Focus on actionable patterns that can inform agent improvements, not individual 
 }
 
 export async function analyzeAllTasks(params: {
-  client: CodebuffClient
+  client: TurboCodeClient
   logsDir: string
   agents: string[]
   analyzerContext: {

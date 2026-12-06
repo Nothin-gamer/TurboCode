@@ -1,28 +1,28 @@
 /**
- * Builds the language model every request runs on: the Codebuff backend,
+ * Builds the language model every request runs on: the TurboCode backend,
  * which forwards to OpenRouter.
  */
 
 import path from 'path'
 import { gzip } from 'node:zlib'
 
-import { BYOK_OPENROUTER_HEADER } from '@codebuff/common/constants/byok'
-import { isFreeMode } from '@codebuff/common/constants/free-agents'
+import { BYOK_OPENROUTER_HEADER } from '@turbocode/common/constants/byok'
+import { isFreeMode } from '@turbocode/common/constants/free-agents'
 import {
-  FREEBUFF_TURN_SPEND_LIMIT_ERROR_CODE,
-  FREEBUFF_TURN_SPEND_LIMIT_MESSAGE,
-} from '@codebuff/common/constants/freebuff-errors'
-import { FREEBUFF_ACTING_USER_HEADER } from '@codebuff/common/constants/freebuff-models'
+  TURBOCODE_TURN_SPEND_LIMIT_ERROR_CODE,
+  TURBOCODE_TURN_SPEND_LIMIT_MESSAGE,
+} from '@turbocode/common/constants/turbocode-errors'
+import { TURBOCODE_ACTING_USER_HEADER } from '@turbocode/common/constants/turbocode-models'
 import {
-  FREEBUFF_SSE_GZIP_RECOVERY_HEADER,
-  FREEBUFF_SSE_GZIP_RECOVERY_VALUE,
-} from '@codebuff/common/constants/sse-compression'
-import { FREEBUFF_GATE_CODES } from '@codebuff/common/types/freebuff-session'
-import { isAbortError, isFetchIdleTimeoutError, isTransientNetworkError } from '@codebuff/common/util/error'
+  TURBOCODE_SSE_GZIP_RECOVERY_HEADER,
+  TURBOCODE_SSE_GZIP_RECOVERY_VALUE,
+} from '@turbocode/common/constants/sse-compression'
+import { TURBOCODE_GATE_CODES } from '@turbocode/common/types/turbocode-session'
+import { isAbortError, isFetchIdleTimeoutError, isTransientNetworkError } from '@turbocode/common/util/error'
 import {
   OpenAICompatibleChatLanguageModel,
   VERSION,
-} from '@codebuff/llm-providers/openai-compatible'
+} from '@turbocode/llm-providers/openai-compatible'
 import { APICallError } from 'ai'
 
 import {
@@ -54,33 +54,33 @@ import type { LanguageModel } from 'ai'
  * Parameters for requesting a model.
  */
 export interface ModelRequestParams {
-  /** Codebuff API key for backend authentication */
+  /** TurboCode API key for backend authentication */
   apiKey: string
   /** Model ID (OpenRouter format, e.g., "anthropic/claude-sonnet-4") */
   model: string
-  /** Freebuff requests use platform credentials, never an inherited provider key. */
+  /** TurboCode requests use platform credentials, never an inherited provider key. */
   costMode?: string
   /** End user represented by a trusted service-account request. */
   userId?: string
   /** Direct, run-scoped credential. Never stored on the model or in metadata. */
   byok?: ResolvedByokConnection
-  /** Host-supplied headers per backend request; see CodebuffRequestHeadersProvider. */
-  requestHeaders?: CodebuffRequestHeadersProvider
-  /** Gzip backend request bodies; see `CodebuffClientOptions.compressRequestBodies`. */
+  /** Host-supplied headers per backend request; see TurboCodeRequestHeadersProvider. */
+  requestHeaders?: TurboCodeRequestHeadersProvider
+  /** Gzip backend request bodies; see `TurboCodeClientOptions.compressRequestBodies`. */
   compressRequestBodies?: boolean
 }
 
 /**
- * Extra headers for one request to the Codebuff backend's completions
+ * Extra headers for one request to the TurboCode backend's completions
  * endpoint, computed as the request is about to go out. `body` is the exact
  * string the AI SDK serialized (what goes on the wire), so a host can sign it;
  * the provider is asked again for every retry. Never consulted for a BYOK run,
  * whose requests go to the user's own provider.
  *
- * Returning nothing (or throwing) adds no headers. Freebuff's catalog clients
- * use it for their catalog headers (docs/freebuff-model-catalog.md).
+ * Returning nothing (or throwing) adds no headers. TurboCode's catalog clients
+ * use it for their catalog headers (docs/turbocode-model-catalog.md).
  */
-export type CodebuffRequestHeadersProvider = (request: {
+export type TurboCodeRequestHeadersProvider = (request: {
   method: string
   url: string
   body: string | Uint8Array | undefined
@@ -89,7 +89,7 @@ export type CodebuffRequestHeadersProvider = (request: {
   | undefined
   | Promise<Record<string, string> | undefined>
 
-// Usage accounting type for OpenRouter/Codebuff backend responses
+// Usage accounting type for OpenRouter/TurboCode backend responses
 type OpenRouterUsageAccounting = {
   cost: number | null
   costDetails: {
@@ -288,7 +288,7 @@ export function getByokProviderErrorMessage(
   }
   if (status === 401)
     return detail.credentialVariable
-      ? `BYOK provider rejected the API key in ${detail.credentialVariable} (HTTP 401). ${detail.credentialVariable} is set in this Freebuff process; check that it holds the key this endpoint expects, then restart Freebuff from that terminal.`
+      ? `BYOK provider rejected the API key in ${detail.credentialVariable} (HTTP 401). ${detail.credentialVariable} is set in this TurboCode process; check that it holds the key this endpoint expects, then restart TurboCode from that terminal.`
       : 'BYOK provider rejected the API key (HTTP 401). Check or replace the key.'
   if (status === 403)
     return 'BYOK API key cannot access this model or account (HTTP 403). Choose an allowed model or use another key.'
@@ -357,14 +357,14 @@ const FINAL_REFUSALS: readonly {
 }[] = [
   {
     status: 429,
-    error: FREEBUFF_TURN_SPEND_LIMIT_ERROR_CODE,
-    fallbackMessage: FREEBUFF_TURN_SPEND_LIMIT_MESSAGE,
+    error: TURBOCODE_TURN_SPEND_LIMIT_ERROR_CODE,
+    fallbackMessage: TURBOCODE_TURN_SPEND_LIMIT_MESSAGE,
   },
   {
-    status: FREEBUFF_GATE_CODES.session_superseded.status,
+    status: TURBOCODE_GATE_CODES.session_superseded.status,
     error: 'session_superseded',
     fallbackMessage:
-      'This Freebuff session has ended. Start a new session to try again.',
+      'This TurboCode session has ended. Start a new session to try again.',
   },
   {
     status: 503,
@@ -381,10 +381,10 @@ const FINAL_REFUSALS: readonly {
       retryAfterMsOf(response) >= AI_SDK_MAX_HONOURED_RETRY_AFTER_MS,
   },
   {
-    status: FREEBUFF_GATE_CODES.session_limit_reached.status,
+    status: TURBOCODE_GATE_CODES.session_limit_reached.status,
     error: 'session_limit_reached',
     fallbackMessage:
-      'Too many Freebuff tabs are running at once. Close another tab and try again.',
+      'Too many TurboCode tabs are running at once. Close another tab and try again.',
   },
 ]
 
@@ -485,8 +485,8 @@ function plainHeaders(headers: HeadersInit | undefined): Record<string, string> 
 }
 
 /** `send`, with the host's extra headers merged in per request. */
-export function withCodebuffRequestHeaders(
-  provider: CodebuffRequestHeadersProvider,
+export function withTurboCodeRequestHeaders(
+  provider: TurboCodeRequestHeadersProvider,
   send: (...args: Parameters<typeof globalThis.fetch>) => ReturnType<typeof globalThis.fetch>,
 ): (...args: Parameters<typeof globalThis.fetch>) => ReturnType<typeof globalThis.fetch> {
   return async (input, init) => {
@@ -553,14 +553,14 @@ async function isGzipUnsupportedRefusal(response: Response): Promise<boolean> {
 
 /**
  * `send`, with each request body gzipped and marked `Content-Encoding: gzip`.
- * Only for the Codebuff backend, which decodes it before anything reads the
+ * Only for the TurboCode backend, which decodes it before anything reads the
  * body (web/src/server/request-body-encoding.ts); never for a third party.
  *
  * Compressed off the event loop (zlib's thread pool), once per attempt: the
  * AI SDK hands every retry the same string. A body that is not a string or
  * bytes, is under {@link MIN_GZIP_REQUEST_BODY_BYTES}, or already names a
  * coding goes out unchanged. A host's signing headers
- * (`withCodebuffRequestHeaders`) wrap this, so they see the plain body, as
+ * (`withTurboCodeRequestHeaders`) wrap this, so they see the plain body, as
  * the backend does after decoding.
  *
  * A backend that cannot decode it (a rollback past gzip support, or a
@@ -594,7 +594,7 @@ export function withGzipRequestBody(
 }
 
 /**
- * Get the model for a request: one that routes through the Codebuff backend,
+ * Get the model for a request: one that routes through the TurboCode backend,
  * which forwards to OpenRouter.
  */
 export function getModelForRequest({
@@ -614,7 +614,7 @@ export function getModelForRequest({
       url: () => byokCompletionUrl(byok),
       headers: () => ({
         Authorization: `Bearer ${byok.apiKey}`,
-        'user-agent': `ai-sdk/openai-compatible/${VERSION}/freebuff-byok`,
+        'user-agent': `ai-sdk/openai-compatible/${VERSION}/turbocode-byok`,
       }),
       // Check the durable revision before every provider attempt. The AI SDK
       // invokes this again on retries and later tool-loop steps, so removing
@@ -629,7 +629,7 @@ export function getModelForRequest({
           throw new Error(
             error instanceof ByokConnectionStateError
               ? error.message
-              : 'Could not verify the saved BYOK connection. Reselect the provider and retry. If the problem persists, fully quit and restart Freebuff.',
+              : 'Could not verify the saved BYOK connection. Reselect the provider and retry. If the problem persists, fully quit and restart TurboCode.',
           )
         }
         try {
@@ -724,22 +724,22 @@ export function getModelForRequest({
     : fetchWithRetryableNetworkErrors
 
   return new OpenAICompatibleChatLanguageModel(model, {
-    provider: 'codebuff',
+    provider: 'turbocode',
     url: ({ path: endpoint }) =>
       new URL(path.join('/api/v1', endpoint), getWebsiteUrl()).toString(),
     headers: () => ({
       Authorization: `Bearer ${apiKey}`,
-      'user-agent': `ai-sdk/openai-compatible/${VERSION}/codebuff`,
+      'user-agent': `ai-sdk/openai-compatible/${VERSION}/turbocode`,
       // This build continues a turn whose gzip stream is cut mid-body, so the
       // backend may gzip it (common/src/constants/sse-compression.ts).
-      [FREEBUFF_SSE_GZIP_RECOVERY_HEADER]: FREEBUFF_SSE_GZIP_RECOVERY_VALUE,
-      ...(userId ? { [FREEBUFF_ACTING_USER_HEADER]: userId } : {}),
+      [TURBOCODE_SSE_GZIP_RECOVERY_HEADER]: TURBOCODE_SSE_GZIP_RECOVERY_VALUE,
+      ...(userId ? { [TURBOCODE_ACTING_USER_HEADER]: userId } : {}),
       ...(openrouterApiKey && { [BYOK_OPENROUTER_HEADER]: openrouterApiKey }),
     }),
     metadataExtractor: {
       extractMetadata: async ({ parsedBody }: { parsedBody: any }) => {
         if (openrouterApiKey !== undefined) {
-          return { codebuff: { usage: openrouterUsage } }
+          return { turbocode: { usage: openrouterUsage } }
         }
 
         if (typeof parsedBody?.usage?.cost === 'number') {
@@ -752,7 +752,7 @@ export function getModelForRequest({
           openrouterUsage.costDetails.upstreamInferenceCost =
             parsedBody.usage.cost_details.upstream_inference_cost
         }
-        return { codebuff: { usage: openrouterUsage } }
+        return { turbocode: { usage: openrouterUsage } }
       },
       createStreamExtractor: () => ({
         processChunk: (parsedChunk: any) => {
@@ -772,14 +772,14 @@ export function getModelForRequest({
           }
         },
         buildMetadata: () => {
-          return { codebuff: { usage: openrouterUsage } }
+          return { turbocode: { usage: openrouterUsage } }
         },
       }),
     },
     // Cast: Bun's fetch type also declares a `preconnect` helper, but the AI
     // SDK only ever invokes fetch as a plain function.
     fetch: (requestHeaders
-      ? withCodebuffRequestHeaders(requestHeaders, send)
+      ? withTurboCodeRequestHeaders(requestHeaders, send)
       : send) as typeof globalThis.fetch,
     includeUsage: undefined,
     supportsStructuredOutputs: true,
@@ -797,7 +797,7 @@ export function getChatGptErrorMessage(
   const model = detail.model.slice(0, MAX_MODEL_ID_IN_MESSAGE)
   if (status === 401) return CHATGPT_SIGN_IN_AGAIN
   if (status === 429 || /usage_limit|rate_limit/i.test(detail.body))
-    return 'You have reached your ChatGPT plan’s usage limit. Wait for it to reset, or choose a Freebuff model to continue.'
+    return 'You have reached your ChatGPT plan’s usage limit. Wait for it to reset, or choose a TurboCode model to continue.'
   if (status === 403)
     return `Your ChatGPT plan cannot use "${model}" (HTTP 403). Choose another model or check your plan.`
   if (
@@ -826,7 +826,7 @@ function chatGptModel(byok: ResolvedByokConnection): LanguageModel {
     transformRequestBody: transform,
     url: () => CHATGPT_CODEX_RESPONSES_URL,
     headers: () => ({
-      'user-agent': `ai-sdk/openai-compatible/${VERSION}/freebuff-chatgpt`,
+      'user-agent': `ai-sdk/openai-compatible/${VERSION}/turbocode-chatgpt`,
     }),
     fetch: (async (...args: Parameters<typeof globalThis.fetch>) => {
       const init = args[1] ?? {}
@@ -861,7 +861,7 @@ function chatGptModel(byok: ResolvedByokConnection): LanguageModel {
             authorization: `Bearer ${token}`,
             originator: CHATGPT_ORIGINATOR,
             'openai-beta': 'responses=experimental',
-            'user-agent': `ai-sdk/openai-compatible/${VERSION}/freebuff-chatgpt`,
+            'user-agent': `ai-sdk/openai-compatible/${VERSION}/turbocode-chatgpt`,
             ...(accountId ? { 'chatgpt-account-id': accountId } : {}),
           },
           body: JSON.stringify(chatGptResponsesBody(body)),

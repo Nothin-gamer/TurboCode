@@ -5,7 +5,7 @@ import { INTEGRATION_TOOLS, integrationsPrompt } from './integration-agent'
 import type { IntegrationConnection } from './integrations'
 
 const gmail: IntegrationConnection = {
-  app: { slug: 'gmail', name: 'Gmail', logo: 'https://freebuff.com/api/integrations/logo/gmail' },
+  app: { slug: 'gmail', name: 'Gmail', logo: 'https://turbocode.com/api/integrations/logo/gmail' },
   accounts: [{ id: 'a', handle: 'gmail_red-castle', label: 'sam@example.com', connectedAt: '2026-10-01T00:00:00Z' }],
 }
 
@@ -25,13 +25,13 @@ describe('integrationsPrompt', () => {
 
   test("a CLI's helper command names the connect step", () => {
     const names = {
-      search: 'freebuff integrations search',
-      schemas: 'freebuff integrations schemas',
-      run: 'freebuff integrations run',
-      connect: 'freebuff integrations connect',
+      search: 'turbocode integrations search',
+      schemas: 'turbocode integrations schemas',
+      run: 'turbocode integrations run',
+      connect: 'turbocode integrations connect',
     }
     const prompt = integrationsPrompt([], { names })
-    expect(prompt).toContain('Offer an app with freebuff integrations connect')
+    expect(prompt).toContain('Offer an app with turbocode integrations connect')
     expect(prompt).not.toContain(INTEGRATION_TOOLS.connect)
   })
 })

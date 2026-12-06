@@ -1,5 +1,5 @@
 /**
- * Freebuff Sheets — the formula engine. Pure TypeScript, no React, no DOM.
+ * TurboCode Sheets — the formula engine. Pure TypeScript, no React, no DOM.
  *
  * - `tokenize` / `parseFormula`: Excel-style formulas into an AST.
  * - `SheetEngine`: computes every formula of a workbook in dependency order

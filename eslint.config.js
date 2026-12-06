@@ -14,7 +14,7 @@ export default tseslint.config(
       '**/.types/*',
       '**/node_modules/*',
       // Vendored Plunk: upstream code, linted upstream.
-      'freebuff/plunk/**',
+      'turbocode/plunk/**',
     ],
   },
 
@@ -27,7 +27,7 @@ export default tseslint.config(
         {
           paths: [
             {
-              name: '@codebuff/common/env-process',
+              name: '@turbocode/common/env-process',
               importNames: ['getProcessEnv', 'processEnv'],
               message:
                 'CLI should use getCliEnv() from "../utils/env" or "./env" instead of getProcessEnv() from common. This ensures CLI uses CliEnv type.',
@@ -35,7 +35,7 @@ export default tseslint.config(
           ],
           patterns: [
             {
-              group: ['@codebuff/common/types/contracts/env'],
+              group: ['@turbocode/common/types/contracts/env'],
               importNames: ['ProcessEnv'],
               message:
                 'CLI should use CliEnv from "../types/env" instead of ProcessEnv from common.',
@@ -55,7 +55,7 @@ export default tseslint.config(
         {
           paths: [
             {
-              name: '@codebuff/common/env-process',
+              name: '@turbocode/common/env-process',
               importNames: ['getProcessEnv', 'processEnv'],
               message:
                 'SDK should use getSdkEnv() from "./env" instead of getProcessEnv() from common. This ensures SDK uses SdkEnv type.',
@@ -63,7 +63,7 @@ export default tseslint.config(
           ],
           patterns: [
             {
-              group: ['@codebuff/common/types/contracts/env'],
+              group: ['@turbocode/common/types/contracts/env'],
               importNames: ['ProcessEnv'],
               message:
                 'SDK should use SdkEnv from "./types/env" instead of ProcessEnv from common.',
@@ -137,10 +137,10 @@ export default tseslint.config(
     },
   },
 
-  // Freebuff admin (S62): every /web/admin page is built on
+  // TurboCode admin (S62): every /web/admin page is built on
   // `@/components/admin-ui`. Keep the old kits out so a page cannot drift back.
   {
-    files: ['freebuff/web/src/app/web/admin/**/*.{js,mjs,cjs,ts,tsx}'],
+    files: ['turbocode/web/src/app/web/admin/**/*.{js,mjs,cjs,ts,tsx}'],
     rules: {
       'no-restricted-imports': [
         'error',

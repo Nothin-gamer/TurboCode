@@ -19,7 +19,7 @@ import {
   adExpired,
   adExpiryLimits,
   type AdExpiryLimits,
-} from '@codebuff/common/ads/ad-expiry'
+} from '@turbocode/common/ads/ad-expiry'
 import { useEffect, useState } from 'react'
 
 import { getAdTerminalFocus } from './ad-signals'

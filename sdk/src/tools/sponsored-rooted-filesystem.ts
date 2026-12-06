@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { evaluateSponsoredWritePath } from '@codebuff/common/ads/sponsored-capabilities'
+import { evaluateSponsoredWritePath } from '@turbocode/common/ads/sponsored-capabilities'
 
 import { containSponsoredPath } from './sponsored-sandbox'
 import {
@@ -13,7 +13,7 @@ import {
 } from './sponsored-windows-paths'
 
 import type { TerminalCommandBroker } from './run-terminal-command'
-import type { CodebuffFileSystem } from '@codebuff/common/types/filesystem'
+import type { TurboCodeFileSystem } from '@turbocode/common/types/filesystem'
 import type { FileHandle } from 'node:fs/promises'
 
 type SponsoredFsVerb = 'read files' | 'write'
@@ -43,7 +43,7 @@ const READ_LIMIT_BYTES = 16 * 1024 * 1024
  *    links and silently follows the rest. Spellings Win32 would reinterpret
  *    (trailing dot or space, `:`, an 8.3 short name) are refused before any
  *    of that; see `sponsored-windows-paths.ts`. READ
- *    `docs/freebuff-sponsored-local-execution.md`, "The file layer without a
+ *    `docs/turbocode-sponsored-local-execution.md`, "The file layer without a
  *    shell (COD-642)", before giving Windows an OS sandbox.
  *
  * Every other platform is refused: there is no mechanism, so there is no run.
@@ -261,7 +261,7 @@ export function probeSponsoredFileLayer(
  * Directory enumeration reads the pinned directory, never the pathname.
  *
  * The measurements behind this, and what it does not stop, are in
- * `docs/freebuff-sponsored-local-execution.md`, "The file layer without a
+ * `docs/turbocode-sponsored-local-execution.md`, "The file layer without a
  * shell (COD-642)" — private, for the reason `sponsored-sandbox.ts` gives.
  */
 export function createSponsoredRootedFileSystem(options: {
@@ -287,7 +287,7 @@ export function createSponsoredRootedFileSystem(options: {
     phase: 'checked' | 'pinned',
     path: string,
   ) => void | Promise<void>
-}): CodebuffFileSystem {
+}): TurboCodeFileSystem {
   const { workspaceRoot, raceWindow } = options
   const pinning = sponsoredDirectoryPinning(process.platform)
   if (!pinning) {
@@ -906,5 +906,5 @@ export function createSponsoredRootedFileSystem(options: {
         }
       })
     },
-  } as unknown as CodebuffFileSystem
+  } as unknown as TurboCodeFileSystem
 }

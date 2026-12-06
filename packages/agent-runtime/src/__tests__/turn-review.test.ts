@@ -1,21 +1,21 @@
-import * as analytics from '@codebuff/common/analytics'
+import * as analytics from '@turbocode/common/analytics'
 import {
   parseTurnReview,
   readTurnReview,
   TURN_REVIEW_CHAT_PROMPT,
   TURN_REVIEW_PROMPT,
   turnReviewPrompt,
-} from '@codebuff/common/constants/turn-review'
-import { TEST_USER_ID } from '@codebuff/common/old-constants'
-import { createTestAgentRuntimeParams } from '@codebuff/common/testing/fixtures/agent-runtime'
+} from '@turbocode/common/constants/turn-review'
+import { TEST_USER_ID } from '@turbocode/common/old-constants'
+import { createTestAgentRuntimeParams } from '@turbocode/common/testing/fixtures/agent-runtime'
 import {
   createMockDbOperations,
   setupDbSpies,
-} from '@codebuff/common/testing/mocks/database'
-import { getInitialSessionState } from '@codebuff/common/types/session-state'
-import { getAxiomOnlyLogEvent } from '@codebuff/common/util/axiom-only-log'
-import { promptSuccess } from '@codebuff/common/util/error'
-import { userMessage } from '@codebuff/common/util/messages'
+} from '@turbocode/common/testing/mocks/database'
+import { getInitialSessionState } from '@turbocode/common/types/session-state'
+import { getAxiomOnlyLogEvent } from '@turbocode/common/util/axiom-only-log'
+import { promptSuccess } from '@turbocode/common/util/error'
+import { userMessage } from '@turbocode/common/util/messages'
 import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
 
 import { loopAgentSteps } from '../run-agent-step'
@@ -23,8 +23,8 @@ import { clearAgentGeneratorCache } from '../run-programmatic-step'
 import { createToolCallChunk, mockFileContext } from './test-utils'
 
 import type { AgentTemplate } from '../templates/types'
-import type { TurnReview } from '@codebuff/common/constants/turn-review'
-import type { DbSpies } from '@codebuff/common/testing/mocks/database'
+import type { TurnReview } from '@turbocode/common/constants/turn-review'
+import type { DbSpies } from '@turbocode/common/testing/mocks/database'
 
 const REVIEW = {
   verdict: 'needs_changes',
@@ -82,7 +82,7 @@ describe('turn review', () => {
       runtimeImpl.logger = { ...base.logger, info: (data: unknown) => logged.push(data) }
     }
     runtimeImpl.promptAiSdkStream = mock(async function* (params: any) {
-      if (params.extraCodebuffMetadata?.turn_review === '1') {
+      if (params.extraTurboCodeMetadata?.turn_review === '1') {
         reviewRequests.push(params)
         yield { type: 'text' as const, text: reviewReply }
         return promptSuccess('review-id')
@@ -116,7 +116,7 @@ describe('turn review', () => {
       userId: TEST_USER_ID,
       clientSessionId: 'test-session',
       ancestorRunIds: [],
-      extraCodebuffMetadata: { trace_session_id: 'thread-1' },
+      extraTurboCodeMetadata: { trace_session_id: 'thread-1' },
       onResponseChunk: () => {},
       signal: new AbortController().signal,
       ...(options.onTurnReview ? { onTurnReview: options.onTurnReview } : {}),

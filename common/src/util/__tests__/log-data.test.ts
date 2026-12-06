@@ -251,21 +251,21 @@ describe('toJsonSafeLogData', () => {
   test('a bun network error keeps its code and gains its message', () => {
     const err = Object.assign(
       new Error('Unable to connect. Is the computer able to access the url?'),
-      { code: 'ECONNRESET', errno: 0, path: 'https://freebuff.com/api/ads' },
+      { code: 'ECONNRESET', errno: 0, path: 'https://turbocode.com/api/ads' },
     )
     const wire = JSON.parse(JSON.stringify(toJsonSafeLogData({ err })))
     expect(wire.err.code).toBe('ECONNRESET')
-    expect(wire.err.path).toBe('https://freebuff.com/api/ads')
+    expect(wire.err.path).toBe('https://turbocode.com/api/ads')
     expect(wire.err.message).toContain('Unable to connect')
   })
 
   test('redacts on the client, before the payload leaves the machine', () => {
     const err = Object.assign(new Error('refused'), {
-      url: 'https://freebuff.com/api/ads?auth_code=secret',
+      url: 'https://turbocode.com/api/ads?auth_code=secret',
       headers: { authorization: 'Bearer abc' },
     })
     const wire = JSON.parse(JSON.stringify(toJsonSafeLogData({ err })))
-    expect(wire.err.url).toBe('https://freebuff.com/api/ads')
+    expect(wire.err.url).toBe('https://turbocode.com/api/ads')
     expect(wire.err.headers.authorization).toBe('[redacted]')
   })
 

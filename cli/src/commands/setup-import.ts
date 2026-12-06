@@ -11,17 +11,17 @@ import {
   type SetupImportItem,
   type SetupImportResult,
   type SetupImportSinks,
-} from '@codebuff/common/setup-import'
+} from '@turbocode/common/setup-import'
 import {
   importHookOff,
   importLocalMcp,
-} from '@codebuff/common/setup-import/local-sinks'
-import { accountSkillsUpdateSchema } from '@codebuff/common/desktop-cloud/project-settings'
+} from '@turbocode/common/setup-import/local-sinks'
+import { accountSkillsUpdateSchema } from '@turbocode/common/desktop-cloud/project-settings'
 import {
   ACCOUNT_SKILLS_STATE_PATH,
   encodeAccountSkillsUpload,
-} from '@codebuff/common/desktop-cloud/skills-transfer'
-import { freebuffApiBaseUrl } from '../utils/freebuff-session-api'
+} from '@turbocode/common/desktop-cloud/skills-transfer'
+import { turbocodeApiBaseUrl } from '../utils/turbocode-session-api'
 import { getAuthToken, loadStoredAuthToken } from '../utils/auth'
 import { withSuspendedRenderer } from '../utils/renderer-cleanup'
 import { getSystemMessage } from '../utils/message-history'
@@ -222,7 +222,7 @@ export async function runTerminalSetupImport(): Promise<string> {
     if (wantsAccount) await loadStoredAuthToken()
     const token = wantsAccount ? getAuthToken() : undefined
     const account = token
-      ? accountImportSinks(token, freebuffApiBaseUrl())
+      ? accountImportSinks(token, turbocodeApiBaseUrl())
       : null
     const { results } = await applyAgentSetup(
       { home },

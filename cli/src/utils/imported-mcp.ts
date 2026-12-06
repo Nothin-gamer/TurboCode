@@ -1,13 +1,13 @@
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import type { MCPConfig } from '@codebuff/common/types/mcp'
-import type { SetupImportMcp } from '@codebuff/common/setup-import'
-import { regularText } from '@codebuff/common/setup-import/files'
-import { mcpConfig, record } from '@codebuff/common/setup-import/formats'
+import type { MCPConfig } from '@turbocode/common/types/mcp'
+import type { SetupImportMcp } from '@turbocode/common/setup-import'
+import { regularText } from '@turbocode/common/setup-import/files'
+import { mcpConfig, record } from '@turbocode/common/setup-import/formats'
 import {
   sameImportedMcp,
   resolveImportedMcp,
-} from '@codebuff/common/setup-import/mcp-secrets'
+} from '@turbocode/common/setup-import/mcp-secrets'
 
 // An agent definition or API request can contain arbitrary MCP config. Hydrate ONLY the exact
 // entry the user installed in their own home. The vault verifies the destination again on read.

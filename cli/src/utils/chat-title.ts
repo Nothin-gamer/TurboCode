@@ -4,8 +4,8 @@ import path from 'path'
 import {
   sanitizeThreadTitle,
   THREAD_TITLE_INPUT_MAX_CHARS,
-} from '@codebuff/common/util/thread-title'
-import { WEBSITE_URL } from '@codebuff/sdk'
+} from '@turbocode/common/util/thread-title'
+import { WEBSITE_URL } from '@turbocode/sdk'
 
 import { getAuthToken } from './auth'
 import { logger } from './logger'
@@ -30,7 +30,7 @@ export function readChatTitle(chatDir: string): string | null {
 
 /**
  * Titles a chat from its first message with the free endpoint Desktop uses
- * (one short completion under the Freebuff service account, so a zero balance
+ * (one short completion under the TurboCode service account, so a zero balance
  * still gets a title) and saves it in `chatDir`. Any failure (offline, signed
  * out, rate limited) returns null and the chat keeps its prompt as its name.
  */
@@ -42,7 +42,7 @@ export async function titleChat(params: {
   const authToken = getAuthToken()
   if (!authToken || !prompt.trim()) return null
   try {
-    const res = await fetch(`${WEBSITE_URL}/api/v1/freebuff/title`, {
+    const res = await fetch(`${WEBSITE_URL}/api/v1/turbocode/title`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

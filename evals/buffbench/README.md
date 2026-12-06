@@ -1,6 +1,6 @@
 # BuffBench
 
-BuffBench is Codebuff's evaluation framework for measuring AI coding agent performance through real-world git commit reconstruction tasks.
+BuffBench is TurboCode's evaluation framework for measuring AI coding agent performance through real-world git commit reconstruction tasks.
 
 ## Overview
 
@@ -141,11 +141,11 @@ BuffBench supports running external CLI coding agents for comparison:
 - **Codex**: Use `external:codex` - requires `codex` CLI installed
 - **OpenCode**: Use `external:opencode` - requires `opencode` CLI installed
 
-Example comparing Codebuff vs Claude Code:
+Example comparing TurboCode vs Claude Code:
 
 ```typescript
 await runBuffBench({
-  evalDataPath: 'evals/buffbench/eval-codebuff.json',
+  evalDataPath: 'evals/buffbench/eval-turbocode.json',
   agents: ['base2', 'external:claude'],
   taskConcurrency: 3,
 })
@@ -184,7 +184,7 @@ evals/buffbench/
 ├── main-haiku-lean.ts        # Haiku lean-context arm vs production arm
 │
 ├── agent-runner.ts           # Executes agents in test repos
-├── runners/                  # External CLI runners (claude, codex, opencode) and the Codebuff runner
+├── runners/                  # External CLI runners (claude, codex, opencode) and the TurboCode runner
 ├── freestyle-sandbox.ts      # --freestyle: one Freestyle VM per agent run
 ├── freestyle-task.ts         # The in-VM entry point of a Freestyle run
 ├── judge.ts                  # AI judging system
@@ -205,7 +205,7 @@ evals/buffbench/
 │
 ├── types.ts                  # Type definitions
 │
-└── eval-*.json               # Task sets (codebuff, manifold, plane, saleor; *2.json are second sets)
+└── eval-*.json               # Task sets (turbocode, manifold, plane, saleor; *2.json are second sets)
 ```
 
 ## Usage
@@ -218,7 +218,7 @@ evals/buffbench/
 import { runBuffBench } from './run-buffbench'
 
 await runBuffBench({
-  evalDataPath: 'eval-codebuff.json',
+  evalDataPath: 'eval-turbocode.json',
   agents: ['base2', 'base2-fast'],
   taskConcurrency: 3,
 })
@@ -243,7 +243,7 @@ Pass `--freestyle` to any `main-*.ts` entry point (or `sandbox: 'freestyle'` to 
 
 ```bash
 cd evals
-export NEXT_PUBLIC_CB_ENVIRONMENT=prod NEXT_PUBLIC_CODEBUFF_APP_URL=https://www.codebuff.com
+export NEXT_PUBLIC_CB_ENVIRONMENT=prod NEXT_PUBLIC_TURBOCODE_APP_URL=https://www.turbocode.com
 PORT=4242 bun --env-file=../.env.local run buffbench/main-fast-harness.ts 5 all --freestyle
 ```
 
@@ -404,7 +404,7 @@ logs/YYYY-MM-DDTHH-MM_agent1_vs_agent2/
 {
   "metadata": {
     "timestamp": "2024-01-15T10:30:00.000Z",
-    "evalDataPath": "eval-codebuff.json",
+    "evalDataPath": "eval-turbocode.json",
     "agentsTested": ["base2", "base2-fast"],
     "commitsEvaluated": 10,
     "logsDirectory": "logs/..."
@@ -431,10 +431,10 @@ logs/YYYY-MM-DDTHH-MM_agent1_vs_agent2/
 
 ```bash
 # Required
-CODEBUFF_API_KEY=your-api-key
+TURBOCODE_API_KEY=your-api-key
 
 # Optional
-EVAL_RESULTS_EMAIL=team@freebuff.com  # For nightly email reports
+EVAL_RESULTS_EMAIL=team@turbocode.com  # For nightly email reports
 ```
 
 ### Task Concurrency
@@ -451,7 +451,7 @@ taskConcurrency: 10  // High parallelism (faster, more resources)
 
 The `evals/buffbench/` directory contains several example evaluation files:
 
-- **eval-codebuff.json** / **eval-codebuff2.json** - Codebuff project evaluations
+- **eval-turbocode.json** / **eval-turbocode2.json** - TurboCode project evaluations
 - **eval-manifold.json** / **eval-manifold2.json** - Manifold prediction market evaluations
 - **eval-plane.json** / **eval-plane2.json** - Plane project management evaluations
 - **eval-saleor.json** / **eval-saleor2.json** - Saleor e-commerce platform evaluations

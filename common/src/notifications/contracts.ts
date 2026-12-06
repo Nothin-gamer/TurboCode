@@ -1,7 +1,7 @@
 import { z } from 'zod/v4'
 
 /**
- * The wire contract of `/api/v1/cloud/notifications` (docs/freebuff-notifications.md),
+ * The wire contract of `/api/v1/cloud/notifications` (docs/turbocode-notifications.md),
  * shared by the server and every client that shows the inbox or a push.
  */
 

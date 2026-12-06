@@ -3,7 +3,7 @@ export type IntegrationApp = {
   /** Catalog slug, e.g. `gmail`. */
   slug: string
   name: string
-  /** Served from Freebuff's logo route, never a third-party host. */
+  /** Served from TurboCode's logo route, never a third-party host. */
   logo: string
   /** What connecting it lets the agent do; curated apps only. */
   description?: string
@@ -51,17 +51,17 @@ export type IntegrationsClient = {
   disconnect(accountId: string): Promise<void>
 }
 
-/** Freebuff web page that finishes a connection for the signed-in account. */
+/** TurboCode web page that finishes a connection for the signed-in account. */
 export const INTEGRATIONS_CALLBACK_PATH = '/integrations/callback'
 /** Mobile bounce endpoint that hands the provider's callback params back to the native app. */
 export const INTEGRATIONS_MOBILE_CALLBACK_PATH = '/integrations/callback/mobile'
 /** Custom URL scheme intercepted by iOS ASWebAuthenticationSession and Android MainActivity. */
-export const INTEGRATIONS_MOBILE_SCHEME = 'freebuff'
+export const INTEGRATIONS_MOBILE_SCHEME = 'turbocode'
 export const INTEGRATIONS_MOBILE_REDIRECT_URL = `${INTEGRATIONS_MOBILE_SCHEME}://integrations/callback`
-/** Freebuff web route that serves an app's logo by slug. */
+/** TurboCode web route that serves an app's logo by slug. */
 export const INTEGRATION_LOGO_PATH = '/api/integrations/logo'
 /** BroadcastChannel the callback page posts to, so an open Settings tab updates at once. */
-export const INTEGRATIONS_CHANNEL = 'freebuff-integrations'
+export const INTEGRATIONS_CHANNEL = 'turbocode-integrations'
 
 export const MAX_INTEGRATION_ACCOUNTS_PER_APP = 5
 export const MAX_INTEGRATION_SEARCH_CHARS = 80

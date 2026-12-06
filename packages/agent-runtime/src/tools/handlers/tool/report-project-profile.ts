@@ -1,13 +1,13 @@
-import type { CodebuffToolHandlerFunction } from '../handler-function-type'
+import type { TurboCodeToolHandlerFunction } from '../handler-function-type'
 import type {
-  CodebuffToolCall,
-  CodebuffToolOutput,
-} from '@codebuff/common/tools/list'
+  TurboCodeToolCall,
+  TurboCodeToolOutput,
+} from '@turbocode/common/tools/list'
 
 export const handleReportProjectProfile = (async (params: {
   previousToolCallFinished: Promise<any>
-  toolCall: CodebuffToolCall<'report_project_profile'>
-}): Promise<{ output: CodebuffToolOutput<'report_project_profile'> }> => {
+  toolCall: TurboCodeToolCall<'report_project_profile'>
+}): Promise<{ output: TurboCodeToolOutput<'report_project_profile'> }> => {
   await params.previousToolCallFinished
   return {
     output: [
@@ -20,4 +20,4 @@ export const handleReportProjectProfile = (async (params: {
       },
     ],
   }
-}) satisfies CodebuffToolHandlerFunction<'report_project_profile'>
+}) satisfies TurboCodeToolHandlerFunction<'report_project_profile'>

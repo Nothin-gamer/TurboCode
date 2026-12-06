@@ -4,8 +4,8 @@ import { PAID_SOCIAL_PERMISSION_COOKIE } from './paid-social-conversions'
 import { X_ADVERTISER_PERMISSION_COOKIE } from './x-advertiser'
 
 /** First-party eligibility marker, not a record of explicit consent. */
-export const GOOGLE_ADS_PERMISSION_COOKIE = 'freebuff_google_ads_allowed'
-export const GOOGLE_ADS_CLICK_COOKIE = 'freebuff_google_ads_click'
+export const GOOGLE_ADS_PERMISSION_COOKIE = 'turbocode_google_ads_allowed'
+export const GOOGLE_ADS_CLICK_COOKIE = 'turbocode_google_ads_click'
 export const GOOGLE_ADS_CLICK_WINDOW_MS = 90 * 24 * 60 * 60 * 1000
 export const GOOGLE_ADS_CLICK_KEYS = ['gclid', 'gbraid', 'wbraid'] as const
 

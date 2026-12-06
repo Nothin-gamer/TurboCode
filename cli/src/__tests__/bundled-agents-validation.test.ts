@@ -5,7 +5,7 @@
  * runs after resolving spawnable ids). One invalid definition anywhere in the
  * bundle blocks every message, whatever agent the user picked.
  *
- * Freebuff 0.2.13 shipped exactly that: its two `base3-fast-worker-*`
+ * TurboCode 0.2.13 shipped exactly that: its two `base3-fast-worker-*`
  * definitions were valid on their own, but `loadAgentDefinitions` appended the
  * user's `.agents/` ids to every `base*` agent's `spawnableAgents`, workers
  * included, and a worker has no `spawn_agents` tool (fixed in #4961). So this
@@ -20,8 +20,8 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'fs'
 import os from 'os'
 import path from 'path'
 
-import { AgentTemplateTypes } from '@codebuff/common/types/session-state'
-import { validateAgents } from '@codebuff/sdk'
+import { AgentTemplateTypes } from '@turbocode/common/types/session-state'
+import { validateAgents } from '@turbocode/sdk'
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 
 mock.module('../utils/logger', () => ({
@@ -36,15 +36,15 @@ mock.module('../utils/logger', () => ({
 
 import { bundledAgents } from '../agents/bundled-agents.generated'
 import { getProjectRoot, setProjectRoot } from '../project-files'
-import { freebuffCatalogRootAgent } from '../utils/freebuff-catalog-agent'
+import { turbocodeCatalogRootAgent } from '../utils/turbocode-catalog-agent'
 import {
   __resetLocalAgentRegistryForTests,
   initializeAgentRegistry,
   loadAgentDefinitions,
 } from '../utils/local-agent-registry'
-import { catalogRow } from '../utils/__tests__/freebuff-catalog-fixtures'
+import { catalogRow } from '../utils/__tests__/turbocode-catalog-fixtures'
 
-import type { AgentDefinition } from '@codebuff/sdk'
+import type { AgentDefinition } from '@turbocode/sdk'
 
 const bundled = Object.values(bundledAgents) as AgentDefinition[]
 
@@ -65,7 +65,7 @@ describe('bundled agent definitions', () => {
   })
 
   test('the catalog-mode root built at send time passes too', async () => {
-    const root = freebuffCatalogRootAgent(
+    const root = turbocodeCatalogRootAgent(
       catalogRow('m-flash', {
         handle: 'fbm1.opaque-handle',
         displayName: 'DeepSeek V4.1 Flash',
@@ -98,7 +98,7 @@ describe('bundled agent definitions as the registry sends them', () => {
   let originalProjectRoot: string | undefined
 
   beforeEach(() => {
-    tempDir = mkdtempSync(path.join(os.tmpdir(), 'codebuff-bundle-validate-'))
+    tempDir = mkdtempSync(path.join(os.tmpdir(), 'turbocode-bundle-validate-'))
     originalCwd = process.cwd()
     setProjectRoot(originalCwd)
     originalProjectRoot = getProjectRoot()

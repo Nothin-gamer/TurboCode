@@ -12,7 +12,7 @@ import { isProjectId, type ProjectId } from '../kpis/projects'
  *
  * This module is the event's shape only, safe in a browser bundle. The server
  * helper is `trackProjectEvent` in ./project-events; the browser's is
- * freebuff/web/src/lib/project-events.ts.
+ * turbocode/web/src/lib/project-events.ts.
  */
 
 export type ProjectEventSurface =

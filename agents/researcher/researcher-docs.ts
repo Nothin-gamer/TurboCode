@@ -1,4 +1,4 @@
-import { GEMINI_3_5_FLASH_LITE_MODEL_ID } from '@codebuff/common/constants/gemini'
+import { GEMINI_3_5_FLASH_LITE_MODEL_ID } from '@turbocode/common/constants/gemini'
 
 import { publisher } from '../constants'
 

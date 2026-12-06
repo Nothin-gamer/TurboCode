@@ -1,12 +1,12 @@
 import { z } from 'zod'
 
 /**
- * Sharing, one model for everything Freebuff shares (docs/freebuff-sharing.md). A grant gives a
+ * Sharing, one model for everything TurboCode shares (docs/turbocode-sharing.md). A grant gives a
  * role on one resource to a person (an account, or an address no account has claimed yet) or to
  * everyone with a link. A project's grants reach the chats and artifacts in it; a chat's reach the
  * artifacts made in it.
  *
- * The routes, under the Cloud API's `/api/v1/cloud/` (freebuff-web's workspace gateway forwards
+ * The routes, under the Cloud API's `/api/v1/cloud/` (turbocode-web's workspace gateway forwards
  * all but the email claim):
  *
  *   GET    access/:kind/:id                      who has access (owner only)

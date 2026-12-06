@@ -89,9 +89,9 @@ function usablePathDirs(env: Record<string, string | undefined>): string[] {
 export function windowsBashCandidates(env: Record<string, string | undefined>): string[] {
   const pathDirs = usablePathDirs(env)
   const candidates = [
-    env.CODEBUFF_GIT_BASH_PATH,
+    env.TURBOCODE_GIT_BASH_PATH,
     // The packaged Desktop carries Git for Windows; no system install or global PATH change needed.
-    env.FREEBUFF_GIT_DIR && path.join(env.FREEBUFF_GIT_DIR, 'bin', 'bash.exe'),
+    env.TURBOCODE_GIT_DIR && path.join(env.TURBOCODE_GIT_DIR, 'bin', 'bash.exe'),
     ...gitRoots(env).map((root) => path.join(root, 'bin', 'bash.exe')),
     ...pathDirs.flatMap((dir) => ['bash.exe', 'bash'].map((name) => path.join(dir, name))),
     // A git.exe on PATH with no bash beside it: the installer's default option adds only `…\Git\cmd`,
@@ -227,7 +227,7 @@ function compareAppVersionsDescending(a: string, b: string): number {
  * find it. Same roots as bash, for the same reason: a GUI app launched from the Start menu carries
  * the PATH from when Explorer started, so a Git installed since is on disk but not on our PATH.
  *
- * After installed Git, try GitHub Desktop and finally Freebuff's own bundle. GitHub Desktop keeps
+ * After installed Git, try GitHub Desktop and finally TurboCode's own bundle. GitHub Desktop keeps
  * its Git off PATH; it is how people who have never typed `git` came to have a cloned folder at
  * all. Try its newest bundled version first.
  */
@@ -250,7 +250,7 @@ export function windowsGitCandidates(
     ...new Set([
       ...gitRoots(env).map((root) => path.join(root, 'cmd', 'git.exe')),
       ...bundled,
-      ...(env.FREEBUFF_GIT_DIR ? [path.join(env.FREEBUFF_GIT_DIR, 'cmd', 'git.exe')] : []),
+      ...(env.TURBOCODE_GIT_DIR ? [path.join(env.TURBOCODE_GIT_DIR, 'cmd', 'git.exe')] : []),
     ]),
   ]
 }
@@ -377,8 +377,8 @@ Install Git for Windows, which includes it: https://git-scm.com/download/win
 Or, from a terminal: winget install --id Git.Git --exact --source winget
 
 If you already have Git installed somewhere unusual and we did not find it, point
-us at it directly by setting CODEBUFF_GIT_BASH_PATH to its bash.exe. Example:
-   set CODEBUFF_GIT_BASH_PATH=C:\\path\\to\\Git\\bin\\bash.exe
+us at it directly by setting TURBOCODE_GIT_BASH_PATH to its bash.exe. Example:
+   set TURBOCODE_GIT_BASH_PATH=C:\\path\\to\\Git\\bin\\bash.exe
 
 Every command runs through that bash, so retrying fails the same way until Git
 is installed. Files can still be read and edited without it.`,

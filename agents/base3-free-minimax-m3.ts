@@ -1,11 +1,11 @@
-import { FREEBUFF_MINIMAX_M3_MODEL_ID } from '@codebuff/common/constants/freebuff-models'
+import { TURBOCODE_MINIMAX_M3_MODEL_ID } from '@turbocode/common/constants/turbocode-models'
 
 import { createBase3CliRoot } from './base3'
 
 const definition = {
   ...createBase3CliRoot({
-    model: FREEBUFF_MINIMAX_M3_MODEL_ID,
-    isFreebuff: true,
+    model: TURBOCODE_MINIMAX_M3_MODEL_ID,
+    isTurboCode: true,
   }),
   id: 'base3-free-minimax-m3',
   displayName: 'Buffy on MiniMax M3',

@@ -1,9 +1,9 @@
-import { promptSuccess } from '@codebuff/common/util/error'
-import { generateCompactId } from '@codebuff/common/util/string'
+import { promptSuccess } from '@turbocode/common/util/error'
+import { generateCompactId } from '@turbocode/common/util/string'
 
-import type { StreamChunk } from '@codebuff/common/types/contracts/llm'
-import type { PromptResult } from '@codebuff/common/util/error'
-import type { ProjectFileContext } from '@codebuff/common/util/file'
+import type { StreamChunk } from '@turbocode/common/types/contracts/llm'
+import type { PromptResult } from '@turbocode/common/util/error'
+import type { ProjectFileContext } from '@turbocode/common/util/file'
 
 /**
  * Creates a native tool call stream chunk for testing.

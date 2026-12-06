@@ -16,11 +16,11 @@
     "allowImportingTsExtensions": false,
     "types": ["node", "bun-types"],
     "paths": {
-      "@codebuff/common/*": ["../common/src/*"],
-      "@codebuff/agent-runtime/*": ["../packages/agent-runtime/src/*"],
-      "@codebuff/code-map": ["../packages/code-map/src/index.ts"],
-      "@codebuff/code-map/*": ["../packages/code-map/src/*"],
-      "@codebuff/llm-providers/*": ["../packages/llm-providers/src/*"]
+      "@turbocode/common/*": ["../common/src/*"],
+      "@turbocode/agent-runtime/*": ["../packages/agent-runtime/src/*"],
+      "@turbocode/code-map": ["../packages/code-map/src/index.ts"],
+      "@turbocode/code-map/*": ["../packages/code-map/src/*"],
+      "@turbocode/llm-providers/*": ["../packages/llm-providers/src/*"]
     }
   },
   "include": ["src/**/*.ts"],

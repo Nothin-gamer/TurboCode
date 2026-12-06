@@ -1,4 +1,4 @@
-import { FREEBUFF_GPT_6_LUNA_MODEL_ID } from '@codebuff/common/constants/freebuff-models'
+import { TURBOCODE_GPT_6_LUNA_MODEL_ID } from '@turbocode/common/constants/turbocode-models'
 
 import researcherWeb from './researcher-web'
 
@@ -17,13 +17,13 @@ For a web lookup, start with web_search and read its excerpts. Answer from them 
 
 /**
  * researcher-web on GPT-6 Luna: the web researcher Legacy Chat ran, now also
- * spawned by the Freebuff Desktop and Web/Cloud base3 roots. Same id, prompts
+ * spawned by the TurboCode Desktop and Web/Cloud base3 roots. Same id, prompts
  * and step cap as the shared definition; only the model differs.
  *
  * A separate binding rather than a change to researcher-web.ts, because the CLI
- * and Codebuff's paid roots spawn that file too and keep Gemini Flash Lite.
+ * and TurboCode's paid roots spawn that file too and keep Gemini Flash Lite.
  * Free mode admits Luna for this id as helper traffic in any session
- * (FREEBUFF_LUNA_HELPER_AGENT_IDS in common/src/constants/free-agents.ts).
+ * (TURBOCODE_LUNA_HELPER_AGENT_IDS in common/src/constants/free-agents.ts).
  *
  * Medium effort because, unset, the server pins Luna's catalog `high`, several
  * times slower per research call, and `low` finds less.
@@ -31,7 +31,7 @@ For a web lookup, start with web_search and read its excerpts. Answer from them 
 const definition: SecretAgentDefinition = {
   ...researcherWeb,
   id: WEB_RESEARCHER_AGENT_ID,
-  model: FREEBUFF_GPT_6_LUNA_MODEL_ID,
+  model: TURBOCODE_GPT_6_LUNA_MODEL_ID,
   reasoningOptions: { enabled: true, effort: 'medium' },
 }
 

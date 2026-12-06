@@ -1,9 +1,9 @@
-import type { CodebuffToolHandlerFunction } from '../handler-function-type'
+import type { TurboCodeToolHandlerFunction } from '../handler-function-type'
 import type {
   ClientToolCall,
-  CodebuffToolCall,
-  CodebuffToolOutput,
-} from '@codebuff/common/tools/list'
+  TurboCodeToolCall,
+  TurboCodeToolOutput,
+} from '@turbocode/common/tools/list'
 
 type ToolName = 'run_terminal_command'
 export const handleRunTerminalCommand = (async ({
@@ -12,11 +12,11 @@ export const handleRunTerminalCommand = (async ({
   requestClientToolCall,
 }: {
   previousToolCallFinished: Promise<void>
-  toolCall: CodebuffToolCall<ToolName>
+  toolCall: TurboCodeToolCall<ToolName>
   requestClientToolCall: (
     toolCall: ClientToolCall<ToolName>,
-  ) => Promise<CodebuffToolOutput<ToolName>>
-}): Promise<{ output: CodebuffToolOutput<ToolName> }> => {
+  ) => Promise<TurboCodeToolOutput<ToolName>>
+}): Promise<{ output: TurboCodeToolOutput<ToolName> }> => {
   const clientToolCall: ClientToolCall<ToolName> = {
     toolName: 'run_terminal_command',
     toolCallId: toolCall.toolCallId,
@@ -30,4 +30,4 @@ export const handleRunTerminalCommand = (async ({
   }
   await previousToolCallFinished
   return { output: await requestClientToolCall(clientToolCall) }
-}) satisfies CodebuffToolHandlerFunction<ToolName>
+}) satisfies TurboCodeToolHandlerFunction<ToolName>

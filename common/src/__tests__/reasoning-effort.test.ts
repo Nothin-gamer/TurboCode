@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import type { FreebuffModelOption } from '../constants/freebuff-models'
+import type { TurboCodeModelOption } from '../constants/turbocode-models'
 import {
   clampReasoningEffort,
   reasoningEffortLabel,
@@ -12,23 +12,23 @@ import {
   EFFORTS_THROUGH_HIGH,
   EFFORTS_THROUGH_MAX,
   EFFORTS_THROUGH_XHIGH,
-  FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID,
-  FREEBUFF_DEEPSEEK_V4_PRO_MODEL_ID,
-  FREEBUFF_FABLE_5_1_MODEL_ID,
-  FREEBUFF_GLM_V52_MODEL_ID,
-  FREEBUFF_GLM_V53_FLASH_MODEL_ID,
-  FREEBUFF_GPT_5_6_LUNA_MODEL_ID,
-  FREEBUFF_KIMI_K3_ECO_MODEL_ID,
-  FREEBUFF_MIMO_V25_MODEL_ID,
-  FREEBUFF_MINIMAX_M3_MODEL_ID,
-  FREEBUFF_MUSE_SPARK_12_CONTRIBUTOR_MODEL_ID,
-  FREEBUFF_WEB_ALL_MODELS,
-  getFreebuffModelDefaultEffort,
-  getFreebuffModelEfforts,
-  getFreebuffModelReasoningEffort,
-  resolveFreebuffReasoningEffort,
-  SUPPORTED_FREEBUFF_MODELS,
-} from '../constants/freebuff-models'
+  TURBOCODE_DEEPSEEK_V4_FLASH_MODEL_ID,
+  TURBOCODE_DEEPSEEK_V4_PRO_MODEL_ID,
+  TURBOCODE_FABLE_5_1_MODEL_ID,
+  TURBOCODE_GLM_V52_MODEL_ID,
+  TURBOCODE_GLM_V53_FLASH_MODEL_ID,
+  TURBOCODE_GPT_5_6_LUNA_MODEL_ID,
+  TURBOCODE_KIMI_K3_ECO_MODEL_ID,
+  TURBOCODE_MIMO_V25_MODEL_ID,
+  TURBOCODE_MINIMAX_M3_MODEL_ID,
+  TURBOCODE_MUSE_SPARK_12_CONTRIBUTOR_MODEL_ID,
+  TURBOCODE_WEB_ALL_MODELS,
+  getTurboCodeModelDefaultEffort,
+  getTurboCodeModelEfforts,
+  getTurboCodeModelReasoningEffort,
+  resolveTurboCodeReasoningEffort,
+  SUPPORTED_TURBOCODE_MODELS,
+} from '../constants/turbocode-models'
 
 describe('the shared effort ladder', () => {
   test('is ordered ascending, because the clamp does index arithmetic on it', () => {
@@ -76,19 +76,19 @@ describe('the shared effort ladder', () => {
   })
 })
 
-// `as const satisfies FreebuffModelOption` gives each row a narrow literal
+// `as const satisfies TurboCodeModelOption` gives each row a narrow literal
 // type, so the union has no `efforts` property at all unless every member
 // declares one. Widening once here keeps the invariants readable.
-const ALL_ROWS: readonly FreebuffModelOption[] = [
-  ...SUPPORTED_FREEBUFF_MODELS,
-  ...FREEBUFF_WEB_ALL_MODELS,
+const ALL_ROWS: readonly TurboCodeModelOption[] = [
+  ...SUPPORTED_TURBOCODE_MODELS,
+  ...TURBOCODE_WEB_ALL_MODELS,
 ]
 
 describe('per-model effort ladders', () => {
   test('every ladder contains its default', () => {
     for (const model of ALL_ROWS) {
       if (!model.efforts?.length) continue
-      const dflt = getFreebuffModelDefaultEffort(model.id)!
+      const dflt = getTurboCodeModelDefaultEffort(model.id)!
       expect({
         id: model.id,
         containsDefault: model.efforts.includes(dflt),
@@ -105,11 +105,11 @@ describe('per-model effort ladders', () => {
   })
 
   test('GPT-5.6 Luna keeps its complete native ladder', () => {
-    expect(getFreebuffModelEfforts(FREEBUFF_GPT_5_6_LUNA_MODEL_ID)).toEqual(
+    expect(getTurboCodeModelEfforts(TURBOCODE_GPT_5_6_LUNA_MODEL_ID)).toEqual(
       EFFORTS_THROUGH_MAX,
     )
     expect(
-      resolveFreebuffReasoningEffort(FREEBUFF_GPT_5_6_LUNA_MODEL_ID, undefined),
+      resolveTurboCodeReasoningEffort(TURBOCODE_GPT_5_6_LUNA_MODEL_ID, undefined),
     ).toBe('high')
   })
 
@@ -118,43 +118,43 @@ describe('per-model effort ladders', () => {
   test('caps GPT-6.1 Sol and Muse Spark at high, GPT-6 Luna at xhigh, and fixes Gemini 3.8 Flash at high', () => {
     for (const id of [
       'openai/gpt-6.1-sol',
-      FREEBUFF_MUSE_SPARK_12_CONTRIBUTOR_MODEL_ID,
+      TURBOCODE_MUSE_SPARK_12_CONTRIBUTOR_MODEL_ID,
       'meta/muse-spark-1.3-contributor',
     ]) {
-      expect(getFreebuffModelEfforts(id)).toEqual(['low', 'medium', 'high'])
-      expect(resolveFreebuffReasoningEffort(id, 'xhigh')).toBe('high')
-      expect(resolveFreebuffReasoningEffort(id, 'max')).toBe('high')
+      expect(getTurboCodeModelEfforts(id)).toEqual(['low', 'medium', 'high'])
+      expect(resolveTurboCodeReasoningEffort(id, 'xhigh')).toBe('high')
+      expect(resolveTurboCodeReasoningEffort(id, 'max')).toBe('high')
     }
     expect(
-      resolveFreebuffReasoningEffort(
-        FREEBUFF_MUSE_SPARK_12_CONTRIBUTOR_MODEL_ID,
+      resolveTurboCodeReasoningEffort(
+        TURBOCODE_MUSE_SPARK_12_CONTRIBUTOR_MODEL_ID,
         undefined,
       ),
     ).toBe('high')
-    expect(getFreebuffModelEfforts('openai/gpt-6-luna')).toEqual([
+    expect(getTurboCodeModelEfforts('openai/gpt-6-luna')).toEqual([
       'low',
       'medium',
       'high',
       'xhigh',
     ])
-    expect(resolveFreebuffReasoningEffort('openai/gpt-6-luna', 'max')).toBe(
+    expect(resolveTurboCodeReasoningEffort('openai/gpt-6-luna', 'max')).toBe(
       'xhigh',
     )
-    expect(getFreebuffModelEfforts('google/gemini-3.8-flash')).toEqual([
+    expect(getTurboCodeModelEfforts('google/gemini-3.8-flash')).toEqual([
       'high',
     ])
     for (const requested of ['low', 'medium', 'xhigh', 'max'] as const) {
       expect(
-        resolveFreebuffReasoningEffort('google/gemini-3.8-flash', requested),
+        resolveTurboCodeReasoningEffort('google/gemini-3.8-flash', requested),
       ).toBe('high')
     }
   })
 
   test('Claude Fable 5.1 exposes every enabled effort', () => {
-    expect(getFreebuffModelEfforts(FREEBUFF_FABLE_5_1_MODEL_ID)).toEqual(
+    expect(getTurboCodeModelEfforts(TURBOCODE_FABLE_5_1_MODEL_ID)).toEqual(
       EFFORTS_THROUGH_MAX,
     )
-    expect(getFreebuffModelDefaultEffort(FREEBUFF_FABLE_5_1_MODEL_ID)).toBe(
+    expect(getTurboCodeModelDefaultEffort(TURBOCODE_FABLE_5_1_MODEL_ID)).toBe(
       'high',
     )
   })
@@ -165,15 +165,15 @@ describe('per-model effort ladders', () => {
     // both. Medium is not, on either, so it must not appear as a rung.
     // `minimal` is thinking off, the Instant stop (2026-11-24).
     for (const id of [
-      FREEBUFF_DEEPSEEK_V4_PRO_MODEL_ID,
-      FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID,
+      TURBOCODE_DEEPSEEK_V4_PRO_MODEL_ID,
+      TURBOCODE_DEEPSEEK_V4_FLASH_MODEL_ID,
     ]) {
-      expect(getFreebuffModelEfforts(id)).toEqual(['minimal', 'low', 'high', 'max'])
-      expect(resolveFreebuffReasoningEffort(id, undefined)).toBe('high')
-      expect(getFreebuffModelReasoningEffort(id)).toBe('high')
-      expect(resolveFreebuffReasoningEffort(id, 'medium')).toBe('high')
-      expect(resolveFreebuffReasoningEffort(id, 'max')).toBe('max')
-      expect(resolveFreebuffReasoningEffort(id, 'low')).toBe('low')
+      expect(getTurboCodeModelEfforts(id)).toEqual(['minimal', 'low', 'high', 'max'])
+      expect(resolveTurboCodeReasoningEffort(id, undefined)).toBe('high')
+      expect(getTurboCodeModelReasoningEffort(id)).toBe('high')
+      expect(resolveTurboCodeReasoningEffort(id, 'medium')).toBe('high')
+      expect(resolveTurboCodeReasoningEffort(id, 'max')).toBe('max')
+      expect(resolveTurboCodeReasoningEffort(id, 'low')).toBe('low')
     }
   })
 
@@ -182,7 +182,7 @@ describe('per-model effort ladders', () => {
     // re-issuing tool calls), came back on 2026-09-01 as the only rung that
     // thought at all, and was removed again on 2026-10-07 by product: the
     // ladder stops at `high`.
-    expect(getFreebuffModelEfforts(FREEBUFF_GLM_V53_FLASH_MODEL_ID)).toEqual([
+    expect(getTurboCodeModelEfforts(TURBOCODE_GLM_V53_FLASH_MODEL_ID)).toEqual([
       'low',
       'high',
     ])
@@ -190,31 +190,31 @@ describe('per-model effort ladders', () => {
     // An UNTOUCHED turn must send an explicit rung: unset measures deeper
     // than `max` on agent prompts, so leaving it unset would undo the cap.
     expect(
-      getFreebuffModelReasoningEffort(FREEBUFF_GLM_V53_FLASH_MODEL_ID),
+      getTurboCodeModelReasoningEffort(TURBOCODE_GLM_V53_FLASH_MODEL_ID),
     ).toBe('high')
     expect(
-      resolveFreebuffReasoningEffort(FREEBUFF_GLM_V53_FLASH_MODEL_ID, undefined),
+      resolveTurboCodeReasoningEffort(TURBOCODE_GLM_V53_FLASH_MODEL_ID, undefined),
     ).toBe('high')
     expect(
-      getFreebuffModelDefaultEffort(FREEBUFF_GLM_V53_FLASH_MODEL_ID),
+      getTurboCodeModelDefaultEffort(TURBOCODE_GLM_V53_FLASH_MODEL_ID),
     ).toBe('high')
 
     // A persisted `max` pick — CLI settings, a Desktop thread, a Web
     // preference — and `xhigh` both clamp DOWN to the cap.
     expect(
-      resolveFreebuffReasoningEffort(FREEBUFF_GLM_V53_FLASH_MODEL_ID, 'max'),
+      resolveTurboCodeReasoningEffort(TURBOCODE_GLM_V53_FLASH_MODEL_ID, 'max'),
     ).toBe('high')
     expect(
-      resolveFreebuffReasoningEffort(FREEBUFF_GLM_V53_FLASH_MODEL_ID, 'xhigh'),
+      resolveTurboCodeReasoningEffort(TURBOCODE_GLM_V53_FLASH_MODEL_ID, 'xhigh'),
     ).toBe('high')
     // Downward picks still work.
     expect(
-      resolveFreebuffReasoningEffort(FREEBUFF_GLM_V53_FLASH_MODEL_ID, 'low'),
+      resolveTurboCodeReasoningEffort(TURBOCODE_GLM_V53_FLASH_MODEL_ID, 'low'),
     ).toBe('low')
     // Including through a dated provider snapshot, which must not dodge it.
     expect(
-      resolveFreebuffReasoningEffort(
-        `${FREEBUFF_GLM_V53_FLASH_MODEL_ID}-20260601`,
+      resolveTurboCodeReasoningEffort(
+        `${TURBOCODE_GLM_V53_FLASH_MODEL_ID}-20260601`,
         'max',
       ),
     ).toBe('high')
@@ -222,21 +222,21 @@ describe('per-model effort ladders', () => {
 
   test('binary, adaptive, and ignored controls do not masquerade as ladders', () => {
     for (const id of [
-      FREEBUFF_MINIMAX_M3_MODEL_ID,
-      FREEBUFF_MIMO_V25_MODEL_ID,
-      FREEBUFF_GLM_V52_MODEL_ID,
-      FREEBUFF_KIMI_K3_ECO_MODEL_ID,
+      TURBOCODE_MINIMAX_M3_MODEL_ID,
+      TURBOCODE_MIMO_V25_MODEL_ID,
+      TURBOCODE_GLM_V52_MODEL_ID,
+      TURBOCODE_KIMI_K3_ECO_MODEL_ID,
     ]) {
-      expect(getFreebuffModelEfforts(id)).toBeNull()
-      expect(resolveFreebuffReasoningEffort(id, 'low')).toBeNull()
+      expect(getTurboCodeModelEfforts(id)).toBeNull()
+      expect(resolveTurboCodeReasoningEffort(id, 'low')).toBeNull()
     }
-    expect(resolveFreebuffReasoningEffort('some/unknown-model', 'high')).toBeNull()
+    expect(resolveTurboCodeReasoningEffort('some/unknown-model', 'high')).toBeNull()
   })
 
   test('a dated provider snapshot resolves like the undated id', () => {
     expect(
-      resolveFreebuffReasoningEffort(
-        `${FREEBUFF_MUSE_SPARK_12_CONTRIBUTOR_MODEL_ID}-20260901`,
+      resolveTurboCodeReasoningEffort(
+        `${TURBOCODE_MUSE_SPARK_12_CONTRIBUTOR_MODEL_ID}-20260901`,
         'low',
       ),
     ).toBe('low')

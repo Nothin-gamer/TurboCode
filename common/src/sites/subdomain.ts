@@ -1,13 +1,13 @@
 import {
-  impersonatesFreebuff,
+  impersonatesTurboCode,
   isReservedHostingSlug,
-  withoutFreebuffBrand,
+  withoutTurboCodeBrand,
 } from './reserved-names'
 
 /**
  * DNS labels only. Reserved: the generated address namespace, the DNS target,
- * the hosting reserved words (`login`, `admin`…), any Freebuff or Codebuff
- * look-alike (reserved-names.ts), and punycode `xn--` labels, which a browser
+ * the hosting reserved words (`login`, `admin`…), any TurboCode look-alike
+ * (reserved-names.ts), and punycode `xn--` labels, which a browser
  * can render as Unicode look-alikes no ASCII rule sees.
  */
 export function siteSubdomainError(input: string): string | null {
@@ -19,7 +19,7 @@ export function siteSubdomainError(input: string): string | null {
     /^site-[a-f0-9]{32}$/.test(name) ||
     name.startsWith('xn--') ||
     isReservedHostingSlug(name) ||
-    impersonatesFreebuff(name)
+    impersonatesTurboCode(name)
   )
     return 'This subdomain is reserved. Choose another name.'
   return null
@@ -32,11 +32,11 @@ const NAME_SLUG_MAX = 63 - 1 - SHORT_ID_LENGTH - PREVIEW_SUFFIX.length
 
 /**
  * `My Cool App!` → `my-cool-app`; falls back to `site` when nothing survives.
- * Words that read as Freebuff or Codebuff are dropped rather than refused, so
- * `Freebuff Airdrop` → `airdrop`: a generated address never reads as ours.
+ * Words that read as TurboCode are dropped rather than refused, so
+ * `TurboCode Airdrop` → `airdrop`: a generated address never reads as ours.
  */
 export function siteNameSlug(name: string) {
-  const slug = withoutFreebuffBrand(
+  const slug = withoutTurboCodeBrand(
     name
       .normalize('NFKD')
       .replace(/[\u0300-\u036f]/g, '')

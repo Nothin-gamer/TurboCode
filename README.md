@@ -1,38 +1,38 @@
-# Freebuff
+# TurboCode
 
 English | [简体中文](./README.zh-CN.md)
 
 **The largest free AI coding agent, used by over a million developers.** Free unlimited usage of powerful coding models funded by ads — no subscription, credit card, or API key required.
 
-[Freebuff](https://freebuff.com) brings specialized coding agents and frontier-level models (including DeepSeek V4.1 Flash, performing at Claude Opus 5 level on benchmarks) to your desktop, browser, terminal, and phone. Built by the team behind [Codebuff](https://codebuff.com) and backed by Y Combinator.
+[TurboCode](https://turbocode.com) brings specialized coding agents and frontier-level models (including DeepSeek V4.1 Flash, performing at Claude Opus 5 level on benchmarks) to your desktop, browser, terminal, and phone. Built by the team behind [TurboCode](https://turbocode.com) and backed by Y Combinator.
 
-## Choose your Freebuff
+## Choose your TurboCode
 
 | Product | What it does | Get started |
 | --- | --- | --- |
-| **Freebuff Desktop** | Run parallel coding agents locally on macOS, Windows, and Linux | [Download Freebuff Desktop](https://freebuff.com) |
-| **Freebuff Browser Workspace** | Code, build and deploy apps, and chat with AI in your browser | [Open in browser](https://freebuff.com/app) |
-| **Freebuff CLI** | Code from any terminal beside your editor | [Install the CLI](https://freebuff.com/cli) |
-| **Freebuff Website & App Builder** | Build and host full-stack apps and websites for free | [Build an app](https://freebuff.com/app-builder) |
-| **Freebuff Chat** | Research, plan, and think with free AI chat | [Start a chat](https://freebuff.com/chat) |
+| **TurboCode Desktop** | Run parallel coding agents locally on macOS, Windows, and Linux | [Download TurboCode Desktop](https://turbocode.com) |
+| **TurboCode Browser Workspace** | Code, build and deploy apps, and chat with AI in your browser | [Open in browser](https://turbocode.com/app) |
+| **TurboCode CLI** | Code from any terminal beside your editor | [Install the CLI](https://turbocode.com/cli) |
+| **TurboCode Website & App Builder** | Build and host full-stack apps and websites for free | [Build an app](https://turbocode.com/app-builder) |
+| **TurboCode Chat** | Research, plan, and think with free AI chat | [Start a chat](https://turbocode.com/chat) |
 
-The Freebuff apps for iOS and Android let you follow and continue your chats from your phone, including chats running on your computer while Freebuff Desktop is open: [get the mobile app](https://freebuff.com/mobile).
+The TurboCode apps for iOS and Android let you follow and continue your chats from your phone, including chats running on your computer while TurboCode Desktop is open: [get the mobile app](https://turbocode.com/mobile).
 
 ## Quick start
 
-Run Freebuff in any project from your terminal:
+Run TurboCode in any project from your terminal:
 
 ```bash
-npm install -g freebuff
+npm install -g turbocode
 cd ~/my-project
-freebuff
+turbocode
 ```
 
-Then describe what you want. Freebuff finds the relevant files, makes changes, and runs the checks that matter for your project.
+Then describe what you want. TurboCode finds the relevant files, makes changes, and runs the checks that matter for your project.
 
 ## Models
 
-Freebuff includes a curated catalog of leading coding models. The regular picker currently offers:
+TurboCode includes a curated catalog of leading coding models. The regular picker currently offers:
 
 | Model | Access | Best for |
 | --- | --- | --- |
@@ -50,11 +50,11 @@ Freebuff includes a curated catalog of leading coding models. The regular picker
 
 **Gemini 3.1 Flash Lite** powers specialist tasks such as file finding and research behind the scenes rather than appearing in the main picker. Models may serve from a quantized (`Q8_0`) build.
 
-Freebuff Desktop can also run locally installed Claude Code and Codex agents in tabs using your existing provider account, or connect your ChatGPT subscription or own API keys; those connected models are separate from Freebuff's included free catalog.
+TurboCode Desktop can also run locally installed Claude Code and Codex agents in tabs using your existing provider account, or connect your ChatGPT subscription or own API keys; those connected models are separate from TurboCode's included free catalog.
 
-## How Freebuff works
+## How TurboCode works
 
-Freebuff uses 9 specialized subagents instead of sending every task through one model and one prompt. Depending on the task, agents gather context, plan, edit or research, run tools, and review the result.
+TurboCode uses 9 specialized subagents instead of sending every task through one model and one prompt. Depending on the task, agents gather context, plan, edit or research, run tools, and review the result.
 
 - **Codebase context** — File-finding agents map the relevant parts of a project before editing.
 - **Implementation and review** — Agents divide work, make changes, run commands, and review their own diffs with per-turn undo.
@@ -64,32 +64,32 @@ Freebuff uses 9 specialized subagents instead of sending every task through one 
 
 ## Free unlimited access
 
-Freebuff is completely free in every country, funded by ads inside the app: no subscription, credit card, API key, or monthly cap is required. Supported regions receive full access, and other regions or VPN connections work for free in limited mode. Optional [paid plans](https://freebuff.com/plans) are available only if you want specific additional third-party models or extra parallel capacity.
+TurboCode is completely free in every country, funded by ads inside the app: no subscription, credit card, API key, or monthly cap is required. Supported regions receive full access, and other regions or VPN connections work for free in limited mode. Optional [paid plans](https://turbocode.com/plans) are available only if you want specific additional third-party models or extra parallel capacity.
 
-Freebuff shows any model-specific data-use notice in the picker before you start.
+TurboCode shows any model-specific data-use notice in the picker before you start.
 
-<!-- BEGIN GENERATED FREEBUFF DATA USE -->
+<!-- BEGIN GENERATED TURBOCODE DATA USE -->
 
 **Is my data used to train AI?** Some models and features collect limited data for advertising, AI training, and sharing or selling with third parties.
 
-**How is my data used and stored?** Freebuff uses your messages, agent traces, and files to run the service and respond to your requests. We may analyze this data, and how you use the app, to personalize ads and train ad models. We do not give separately uploaded files, project files, or connected repositories to advertising providers. Restricted partners may evaluate repositories you connect to Freebuff Cloud, but cannot otherwise use, broadly share, or train on them. See the Privacy Policy for details.
+**How is my data used and stored?** TurboCode uses your messages, agent traces, and files to run the service and respond to your requests. We may analyze this data, and how you use the app, to personalize ads and train ad models. We do not give separately uploaded files, project files, or connected repositories to advertising providers. Restricted partners may evaluate repositories you connect to TurboCode Cloud, but cannot otherwise use, broadly share, or train on them. See the Privacy Policy for details.
 
-**Does Freebuff read files outside my project?** No, with a few exceptions, such as files an agent reads in the conversation, files you share, and settings like your agent instructions and skills. See the Privacy Policy for details.
+**Does TurboCode read files outside my project?** No, with a few exceptions, such as files an agent reads in the conversation, files you share, and settings like your agent instructions and skills. See the Privacy Policy for details.
 
-See the [Privacy Policy](https://freebuff.com/privacy-policy) for complete details.
+See the [Privacy Policy](https://turbocode.com/privacy-policy) for complete details.
 
-<!-- END GENERATED FREEBUFF DATA USE -->
+<!-- END GENERATED TURBOCODE DATA USE -->
 
 ## Contributing
 
-Freebuff is a TypeScript monorepo built with Bun. Contributions to the products, agents, tools, documentation, and underlying runtime are welcome.
+TurboCode is a TypeScript monorepo built with Bun. Contributions to the products, agents, tools, documentation, and underlying runtime are welcome.
 
 Local development requires Docker and a configured `.env.local`; see the
 [Contributing Guide](./CONTRIBUTING.md) before starting the services.
 
 ```bash
-git clone https://github.com/CodebuffAI/freebuff.git
-cd freebuff
+git clone https://github.com/TurboCode/turbocode.git
+cd turbocode
 bun install
 bun up
 ```
@@ -102,13 +102,13 @@ bun start-cli
 
 See the [Contributing Guide](./CONTRIBUTING.md), [development guide](./docs/development.md), and [testing guide](./docs/testing.md) for environment setup and the checks to run before opening a pull request.
 
-## Built on Codebuff
+## Built on TurboCode
 
-Freebuff is built on [Codebuff](https://codebuff.com), the open multi-agent framework that powers its orchestration, tools, and SDK. To create custom agents or embed them in another application, see the [Codebuff documentation](https://codebuff.com/docs) and [`@codebuff/sdk`](https://www.npmjs.com/package/@codebuff/sdk).
+TurboCode is built on [TurboCode](https://turbocode.com), the open multi-agent framework that powers its orchestration, tools, and SDK. To create custom agents or embed them in another application, see the [TurboCode documentation](https://turbocode.com/docs) and [`@turbocode/sdk`](https://www.npmjs.com/package/@turbocode/sdk).
 
 ## Links
 
-- [Website](https://freebuff.com)
-- [Trust & safety](https://freebuff.com/trust)
-- [GitHub](https://github.com/CodebuffAI/freebuff)
+- [Website](https://turbocode.com)
+- [Trust & safety](https://turbocode.com/trust)
+- [GitHub](https://github.com/TurboCode/turbocode)
 - [Discord](https://discord.gg/yXG3w7wxfs)

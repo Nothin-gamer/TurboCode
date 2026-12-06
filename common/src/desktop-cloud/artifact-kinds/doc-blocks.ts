@@ -1,7 +1,7 @@
 /**
  * A stored doc's body as top-level blocks with their exact byte ranges, and block edits spliced
  * back over exactly those bytes. This is the server's copy of the doc view's splice
- * (freebuff/web/.../doc/doc-edit.ts `fileDocLayout` / `applyDocEdit`, for a body without a title
+ * (turbocode/web/.../doc/doc-edit.ts `fileDocLayout` / `applyDocEdit`, for a body without a title
  * line): the same split (blank lines, fences kept whole, `\r\n` read as `\n`), so block `n` here is
  * the block the editor draws with `data-block-index="n"`, and every block an edit does not name
  * keeps its bytes, line endings included. A parity test in the doc view holds the two together.

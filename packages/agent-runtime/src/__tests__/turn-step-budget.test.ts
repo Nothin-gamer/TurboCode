@@ -1,18 +1,18 @@
-import * as analytics from '@codebuff/common/analytics'
+import * as analytics from '@turbocode/common/analytics'
 import {
   MAX_AGENT_STEP_ROWS,
   MAX_AGENT_STEPS_DEFAULT,
   MAX_SUBAGENT_STEPS_DEFAULT,
-} from '@codebuff/common/constants/agents'
-import { TEST_USER_ID } from '@codebuff/common/old-constants'
-import { createTestAgentRuntimeParams } from '@codebuff/common/testing/fixtures/agent-runtime'
+} from '@turbocode/common/constants/agents'
+import { TEST_USER_ID } from '@turbocode/common/old-constants'
+import { createTestAgentRuntimeParams } from '@turbocode/common/testing/fixtures/agent-runtime'
 import {
   createMockDbOperations,
   setupDbSpies,
-} from '@codebuff/common/testing/mocks/database'
-import { getInitialSessionState } from '@codebuff/common/types/session-state'
-import { promptSuccess } from '@codebuff/common/util/error'
-import { userMessage } from '@codebuff/common/util/messages'
+} from '@turbocode/common/testing/mocks/database'
+import { getInitialSessionState } from '@turbocode/common/types/session-state'
+import { promptSuccess } from '@turbocode/common/util/error'
+import { userMessage } from '@turbocode/common/util/messages'
 import {
   afterEach,
   beforeEach,
@@ -32,9 +32,9 @@ import {
 import { createToolCallChunk, mockFileContext } from './test-utils'
 
 import type { AgentTemplate } from '../templates/types'
-import type { DbSpies } from '@codebuff/common/testing/mocks/database'
-import type { StepGenerator } from '@codebuff/common/types/agent-template'
-import type { AgentState } from '@codebuff/common/types/session-state'
+import type { DbSpies } from '@turbocode/common/testing/mocks/database'
+import type { StepGenerator } from '@turbocode/common/types/agent-template'
+import type { AgentState } from '@turbocode/common/types/session-state'
 
 const OLD_CEILING = 200
 const CEILING_MESSAGE = "I've made quite a few responses in a row."

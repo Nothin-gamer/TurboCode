@@ -1,4 +1,4 @@
-import { FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID } from '@codebuff/common/constants/freebuff-models'
+import { TURBOCODE_DEEPSEEK_V4_FLASH_MODEL_ID } from '@turbocode/common/constants/turbocode-models'
 
 import type { AgentDefinition } from './types/agent-definition'
 
@@ -73,7 +73,7 @@ const outputSchema = {
 const definition: AgentDefinition = {
   id: 'tmux-cli',
   displayName: 'Tmux CLI Agent',
-  model: FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID,
+  model: TURBOCODE_DEEPSEEK_V4_FLASH_MODEL_ID,
   // Moved off MiniMax M3 on 2026-08-01 so a free session driving a terminal
   // bills the same model its root runs on instead of silently spending on M3.
   //

@@ -1,5 +1,5 @@
-import { getErrorObject } from '@codebuff/common/util/error'
-import { withTimeout } from '@codebuff/common/util/promise'
+import { getErrorObject } from '@turbocode/common/util/error'
+import { withTimeout } from '@turbocode/common/util/promise'
 
 import { truncateTrace } from './trace-utils'
 
@@ -7,7 +7,7 @@ import type { AgentStep } from './agent-runner'
 import type { ContextLogEntry } from './runners/runner'
 import type { JudgingResult } from './judge'
 import type { FinalCheckOutput } from './types'
-import type { AgentDefinition, CodebuffClient } from '@codebuff/sdk'
+import type { AgentDefinition, TurboCodeClient } from '@turbocode/sdk'
 
 
 
@@ -118,7 +118,7 @@ export async function analyzeAgentTraces({
   codingAgentPrompt,
   analyzerContext,
 }: {
-  client: CodebuffClient
+  client: TurboCodeClient
   traces: AgentTraceData[]
   codingAgentPrompt: string
   analyzerContext: {

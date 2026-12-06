@@ -2,7 +2,7 @@ import { mkdirSync, readdirSync, statSync } from 'fs'
 import path from 'path'
 
 import { getConfigDir } from './utils/auth'
-import { IS_FREEBUFF } from './utils/constants'
+import { IS_TURBOCODE } from './utils/constants'
 import { ensureSponsoredProjectIdentity } from './utils/sponsored-project-identity'
 
 let projectRoot: string | undefined
@@ -16,10 +16,10 @@ function ensureChatDirectory(dir: string) {
 export function setProjectRoot(dir: string) {
   projectRoot = dir
   // Project selection is the normal lifecycle owner for the workspace
-  // identity. Sponsored polling only ever reads this marker. Freebuff writes
+  // identity. Sponsored polling only ever reads this marker. TurboCode writes
   // it in every Git project, because an in-place sponsored offer is keyed to
   // the folder rather than to `owner/repo` (#3989).
-  ensureSponsoredProjectIdentity(dir, { everyRepository: IS_FREEBUFF })
+  ensureSponsoredProjectIdentity(dir, { everyRepository: IS_TURBOCODE })
   return projectRoot
 }
 

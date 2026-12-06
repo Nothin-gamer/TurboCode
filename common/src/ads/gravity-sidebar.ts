@@ -15,7 +15,7 @@ export function isGravitySidebarRequest(ids: readonly string[]): boolean {
 }
 
 /**
- * `FREEBUFF_GRAVITY_SIDEBAR`: whether sidebar-only requests ask Gravity first.
+ * `TURBOCODE_GRAVITY_SIDEBAR`: whether sidebar-only requests ask Gravity first.
  * Default off: the Web sidebar ran at ~0.15% CTR against ~0.42% for
  * Above-Input-Web (2026-11-11), so it serves first-party billboards only.
  * Set `on` to restore the Gravity-first sidebar.

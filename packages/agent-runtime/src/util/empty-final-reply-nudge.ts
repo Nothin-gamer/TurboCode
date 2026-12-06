@@ -1,6 +1,6 @@
 import { stripThinkTags } from './think-tags'
 
-import type { Message } from '@codebuff/common/types/messages/codebuff-message'
+import type { Message } from '@turbocode/common/types/messages/turbocode-message'
 
 /**
  * A root step about to end the turn with no tool call and no visible text

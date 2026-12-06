@@ -34,7 +34,7 @@ export const GENERATE_IMAGE_MAX_URL_CHARS = 2048
  * How long the route waits on a Klein job before answering. Klein usually
  * takes seconds but has run 15 s to 3.5 min under load, and every job we stop
  * waiting on is still billed, so wait as long as the edge allows: Cloudflare,
- * which proxies www.codebuff.com, answers 524 when an origin sends no headers
+ * which proxies www.turbocode.com, answers 524 when an origin sends no headers
  * for 100 s. The client waits longer than the route, so the route's answer,
  * not a client timeout and a paid resubmit, ends the call.
  */

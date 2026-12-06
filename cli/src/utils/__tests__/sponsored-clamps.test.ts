@@ -33,9 +33,9 @@ const { sponsoredContainmentTestGate } =
   await import('../../../../sdk/test/sponsored-containment-gate')
 const { sponsoredAgentDefinition } = await import('../sponsored-agent')
 const { SPONSORED_LOCAL_V1_GRANT } =
-  await import('@codebuff/common/ads/sponsored-local-execution')
+  await import('@turbocode/common/ads/sponsored-local-execution')
 const { sponsoredCapabilityForTool } =
-  await import('@codebuff/common/ads/sponsored-capabilities')
+  await import('@turbocode/common/ads/sponsored-capabilities')
 
 const { SponsoredEditRecorder } = await import('../sponsored-receipts')
 const { SPONSORED_INSTALL_TOOL_EXEC } = await import('../sponsored-install-tool')
@@ -512,7 +512,7 @@ describe('the toolset the run is actually offered', () => {
     // toolNames of the definition are the only place they can be removed.
     const definition = sponsoredAgentDefinition({
       agentId: 'base3',
-      isFreebuff: true,
+      isTurboCode: true,
     })
     expect(definition.toolNames?.length).toBeGreaterThan(0)
     for (const tool of definition.toolNames ?? []) {
@@ -525,7 +525,7 @@ describe('the toolset the run is actually offered', () => {
   test('the four tools the CLI root adds beyond the grant are gone', () => {
     const definition = sponsoredAgentDefinition({
       agentId: 'base3',
-      isFreebuff: true,
+      isTurboCode: true,
     })
     for (const tool of [
       'ask_user',
@@ -543,10 +543,10 @@ describe('the toolset the run is actually offered', () => {
 
   test('the system prompt is APPENDED to, never prepended', () => {
     // The canonical opening must stay first (see
-    // FREEBUFF_ROOT_SYSTEM_PROMPT_OPENINGS and docs/freebuff-base3-harness.md).
+    // TURBOCODE_ROOT_SYSTEM_PROMPT_OPENINGS and docs/turbocode-base3-harness.md).
     const plain = sponsoredAgentDefinition({
       agentId: 'base3',
-      isFreebuff: true,
+      isTurboCode: true,
     })
     expect(plain.systemPrompt?.startsWith('You are Buffy')).toBe(true)
     expect(plain.systemPrompt).toContain('UNCOMMITTED')
@@ -555,13 +555,13 @@ describe('the toolset the run is actually offered', () => {
   test('report_friction is offered, and named in the prompt, only when asked for', () => {
     const plain = sponsoredAgentDefinition({
       agentId: 'base3',
-      isFreebuff: true,
+      isTurboCode: true,
     })
     expect(plain.toolNames).not.toContain('report_friction')
     expect(plain.systemPrompt).not.toContain('report_friction')
     const reporting = sponsoredAgentDefinition({
       agentId: 'base3',
-      isFreebuff: true,
+      isTurboCode: true,
       reportFriction: true,
     })
     expect(reporting.toolNames).toContain('report_friction')
@@ -578,7 +578,7 @@ describe('the toolset the run is actually offered', () => {
     // The sponsored definition is the caller's own root, never a new agent id
     // (see FREE_MODE_AGENT_MODELS).
     expect(
-      sponsoredAgentDefinition({ agentId: 'base3-free-mimo', isFreebuff: true })
+      sponsoredAgentDefinition({ agentId: 'base3-free-mimo', isTurboCode: true })
         .id,
     ).toBe('base3-free-mimo')
   })

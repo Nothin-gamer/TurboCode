@@ -65,16 +65,16 @@ describe('the Sites tool surface', () => {
     // model must not answer that with "there is no way to remove it".
     const { description } = byName.get('sites_set_published')!
     expect(description).toContain('never reported its result')
-    expect(description).toContain('support@freebuff.com')
+    expect(description).toContain('support@turbocode.com')
   })
 
   // 2026-10-21: told only to save the site id "in the workspace", an agent
-  // wrote it into .freebuff/project-id, the marker Desktop reads to find a
+  // wrote it into .turbocode/project-id, the marker Desktop reads to find a
   // folder's chats, and the next launch opened the project with none of them.
-  test('saving the site id never takes Freebuff’s own project marker', () => {
+  test('saving the site id never takes TurboCode’s own project marker', () => {
     expect(byName.get('sites_create')!.description).toContain(
-      'never in .freebuff/project-id',
+      'never in .turbocode/project-id',
     )
-    expect(sitesGuidance('build')).toContain('never in .freebuff/project-id')
+    expect(sitesGuidance('build')).toContain('never in .turbocode/project-id')
   })
 })

@@ -1,4 +1,4 @@
-import { FREEBUFF_FABLE_5_1_MODEL_ID } from '@codebuff/common/constants/freebuff-models'
+import { TURBOCODE_FABLE_5_1_MODEL_ID } from '@turbocode/common/constants/turbocode-models'
 
 import { FABLE_PROVIDER_OPTIONS, publisher } from '../constants'
 import type { SecretAgentDefinition } from '../types/secret-agent-definition'
@@ -7,7 +7,7 @@ import { createReviewer } from './code-reviewer'
 const definition: SecretAgentDefinition = {
   id: 'code-reviewer-fable',
   publisher,
-  ...createReviewer(FREEBUFF_FABLE_5_1_MODEL_ID),
+  ...createReviewer(TURBOCODE_FABLE_5_1_MODEL_ID),
   providerOptions: FABLE_PROVIDER_OPTIONS,
 }
 

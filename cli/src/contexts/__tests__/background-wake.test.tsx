@@ -3,8 +3,8 @@ import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
 
-import { DEFAULT_FREEBUFF_MODEL_ID } from '@codebuff/common/constants/freebuff-models'
-import { runTerminalCommand } from '@codebuff/sdk'
+import { DEFAULT_TURBOCODE_MODEL_ID } from '@turbocode/common/constants/turbocode-models'
+import { runTerminalCommand } from '@turbocode/sdk'
 import { createTestRenderer } from '@opentui/core/testing'
 import { createRoot, flushSync } from '@opentui/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -13,37 +13,37 @@ import React from 'react'
 import { ChatRuntimeProvider, useChatRuntime } from '../chat-runtime-context'
 import { setProjectRoot, tryGetProjectRoot } from '../../project-files'
 import { useChatStore } from '../../state/chat-store'
-import { useFreebuffChatStore } from '../../state/freebuff-chat-store'
-import { useFreebuffModelStore } from '../../state/freebuff-model-store'
-import { useFreebuffSessionStore } from '../../state/freebuff-session-store'
+import { useTurboCodeChatStore } from '../../state/turbocode-chat-store'
+import { useTurboCodeModelStore } from '../../state/turbocode-model-store'
+import { useTurboCodeSessionStore } from '../../state/turbocode-session-store'
 import { stopActiveRun } from '../../utils/active-run'
 import * as auth from '../../utils/auth'
 import { useByokSelectionStore } from '../../utils/byok'
 import * as byok from '../../utils/byok'
-import * as client from '../../utils/codebuff-client'
-import { IS_FREEBUFF } from '../../utils/constants'
+import * as client from '../../utils/turbocode-client'
+import { IS_TURBOCODE } from '../../utils/constants'
 import { getSystemMessage } from '../../utils/message-history'
 import { setChatDirOverrideForTesting } from '../../utils/run-state-storage'
 import { createTerminalCommandBroker } from '../../utils/terminal-command-broker'
 
 import type { ChatRuntime } from '../chat-runtime-context'
-import type { RunOptions, RunState } from '@codebuff/sdk'
+import type { RunOptions, RunState } from '@turbocode/sdk'
 
 // The wake path end to end: real background processes through the CLI's own
 // command broker, the SDK's exit report, the queue and sendMessage. Only the
 // model is fake. A wake sent wrongly spends the user's prompt, starts a paid
 // session, or puts one chat's output into another.
 //
-// Wakes exist only in the Freebuff build, so this re-runs itself with
-// FREEBUFF_MODE set, as use-send-message-title.test.tsx does.
+// Wakes exist only in the TurboCode build, so this re-runs itself with
+// TURBOCODE_MODE set, as use-send-message-title.test.tsx does.
 if (process.env.BACKGROUND_WAKE_TEST !== '1') {
   const isolated = process.platform === 'win32' ? test.skip : test
-  isolated('background wakes (isolated Freebuff build)', async () => {
+  isolated('background wakes (isolated TurboCode build)', async () => {
     const child = Bun.spawn([process.execPath, 'test', import.meta.path], {
       env: {
         ...process.env,
         NODE_ENV: 'test',
-        FREEBUFF_MODE: 'true',
+        TURBOCODE_MODE: 'true',
         BACKGROUND_WAKE_TEST: '1',
       },
       stdout: 'pipe',
@@ -152,13 +152,13 @@ if (process.env.BACKGROUND_WAKE_TEST !== '1') {
     backgroundWakes: unknown = true,
   ) =>
     flushSync(() =>
-      useFreebuffSessionStore.getState().setSession(
+      useTurboCodeSessionStore.getState().setSession(
         status === 'none'
           ? ({ status: 'none' } as any)
           : ({
               status: 'active',
               accessTier: 'full',
-              model: DEFAULT_FREEBUFF_MODEL_ID,
+              model: DEFAULT_TURBOCODE_MODEL_ID,
               instanceId,
               admittedAt: new Date().toISOString(),
               expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
@@ -169,7 +169,7 @@ if (process.env.BACKGROUND_WAKE_TEST !== '1') {
     )
 
   beforeEach(async () => {
-    expect(IS_FREEBUFF).toBe(true)
+    expect(IS_TURBOCODE).toBe(true)
     runs = []
     kept = undefined
     testRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'background-wake-'))
@@ -183,15 +183,15 @@ if (process.env.BACKGROUND_WAKE_TEST !== '1') {
         new Response(JSON.stringify({ success: true, validationErrors: [] })),
       { preconnect: originalFetch.preconnect },
     ) as typeof fetch
-    useFreebuffModelStore.setState({ selectedModel: DEFAULT_FREEBUFF_MODEL_ID })
-    useFreebuffChatStore.setState({
+    useTurboCodeModelStore.setState({ selectedModel: DEFAULT_TURBOCODE_MODEL_ID })
+    useTurboCodeChatStore.setState({
       nextModel: null,
       admission: null,
       pickerOpen: false,
     })
     setSession('active')
     useByokSelectionStore.setState({ selected: undefined, setupOpen: false })
-    spyOn(client, 'getCodebuffClient').mockResolvedValue({
+    spyOn(client, 'getTurboCodeClient').mockResolvedValue({
       run: (options: RunOptions) =>
         new Promise<RunState>((resolve) => {
           const done = () =>
@@ -307,7 +307,7 @@ if (process.env.BACKGROUND_WAKE_TEST !== '1') {
     release('a')
     await command.reported()
     await settle()
-    expect(useFreebuffChatStore.getState().admission).toBeNull()
+    expect(useTurboCodeChatStore.getState().admission).toBeNull()
     // Dropped, not queued for the next session.
     setSession('active')
     await settle()
@@ -392,7 +392,7 @@ if (process.env.BACKGROUND_WAKE_TEST !== '1') {
         cwd: testRoot,
         customToolDefinitions: [],
         overrideTools: {},
-        extraCodebuffMetadata: {},
+        extraTurboCodeMetadata: {},
         onModelEvent: () => {},
       },
       anchor: getSystemMessage('sponsored'),
@@ -423,7 +423,7 @@ if (process.env.BACKGROUND_WAKE_TEST !== '1') {
     }
   })
 
-  test('an own-key chat sends no wake left by a Freebuff run', async () => {
+  test('an own-key chat sends no wake left by a TurboCode run', async () => {
     const first = await send('build it')
     const command = await background(first, waiting('a'))
     await finish(first)
@@ -443,8 +443,8 @@ if (process.env.BACKGROUND_WAKE_TEST !== '1') {
     test(`an account the server does not allow (${said}) is promised no wake`, async () => {
       setSession('active', 'test', said)
       if (said === undefined) {
-        const { session } = useFreebuffSessionStore.getState()
-        useFreebuffSessionStore.setState({
+        const { session } = useTurboCodeSessionStore.getState()
+        useTurboCodeSessionStore.setState({
           session: { ...(session as any), backgroundWakes: undefined },
         })
       }
@@ -481,7 +481,7 @@ if (process.env.BACKGROUND_WAKE_TEST !== '1') {
     const command = await background(first, 'exit 4')
     await command.reported()
     let lost = false
-    spyOn(client, 'getCodebuffClient').mockImplementation(async () => {
+    spyOn(client, 'getTurboCodeClient').mockImplementation(async () => {
       lost = true
       setSession('none')
       return {
@@ -497,7 +497,7 @@ if (process.env.BACKGROUND_WAKE_TEST !== '1') {
     expect(runs).toHaveLength(1)
     expect(anchors()).toHaveLength(0)
     expect(runtime.isChainInProgressRef.current).toBe(false)
-    expect(useFreebuffChatStore.getState().admission).toBeNull()
+    expect(useTurboCodeChatStore.getState().admission).toBeNull()
   })
 
   test('a wake sent with no session requests none and is not queued', async () => {
@@ -511,7 +511,7 @@ if (process.env.BACKGROUND_WAKE_TEST !== '1') {
     await settle()
     expect(runs).toHaveLength(0)
     expect(runtime.queuedMessages).toHaveLength(0)
-    expect(useFreebuffChatStore.getState().admission).toBeNull()
+    expect(useTurboCodeChatStore.getState().admission).toBeNull()
   })
 
   for (const [what, history, wakes] of [
@@ -525,14 +525,14 @@ if (process.env.BACKGROUND_WAKE_TEST !== '1') {
         command: 'x',
         startedAt: 0,
         exitCode: 0,
-        stdoutPath: '/t/codebuff-process-abc/stdout.log',
-        stderrPath: '/t/codebuff-process-abc/stderr.log',
+        stdoutPath: '/t/turbocode-process-abc/stdout.log',
+        stderrPath: '/t/turbocode-process-abc/stderr.log',
       }
       await finish(first)
       const second = await send('how did it go?')
       first.options.onBackgroundCommandExit!(exit)
       const events = (second.options as any).handleEvent
-      const command = 'cat /t/codebuff-process-abc/exit.json'
+      const command = 'cat /t/turbocode-process-abc/exit.json'
       const call = { toolCallId: 't', toolName: 'run_terminal_command' }
       events({ type: 'tool_call', ...call, input: { command, process_type: 'SYNC' } })
       events({
@@ -557,14 +557,14 @@ if (process.env.BACKGROUND_WAKE_TEST !== '1') {
       command: 'x',
       startedAt: 0,
       exitCode: 0,
-      stdoutPath: '/t/codebuff-process-abc/stdout.log',
-      stderrPath: '/t/codebuff-process-abc/stderr.log',
+      stdoutPath: '/t/turbocode-process-abc/stdout.log',
+      stderrPath: '/t/turbocode-process-abc/stderr.log',
     }
     await finish(first)
     const second = await send('how did it go?')
     first.options.onBackgroundCommandExit!(exit)
     const events = (second.options as any).handleEvent
-    const command = 'cat /t/codebuff-process-abc/exit.json'
+    const command = 'cat /t/turbocode-process-abc/exit.json'
     events({
       type: 'tool_call',
       toolCallId: 't',
@@ -636,8 +636,8 @@ if (process.env.BACKGROUND_WAKE_TEST !== '1') {
       command: 'node server.js',
       startedAt: 0,
       exitCode: 143,
-      stdoutPath: '/t/codebuff-process-kill/stdout.log',
-      stderrPath: '/t/codebuff-process-kill/stderr.log',
+      stdoutPath: '/t/turbocode-process-kill/stdout.log',
+      stderrPath: '/t/turbocode-process-kill/stderr.log',
     })
     events({
       type: 'tool_call',
@@ -658,7 +658,7 @@ if (process.env.BACKGROUND_WAKE_TEST !== '1') {
     const first = await send('build it')
     const command = await background(first, 'exit 4')
     await command.reported()
-    spyOn(client, 'getCodebuffClient').mockResolvedValue({
+    spyOn(client, 'getTurboCodeClient').mockResolvedValue({
       run: async (options: RunOptions) => {
         runs.push({ options, finish: () => {} })
         return { output: { type: 'error', ...failure } } as any
@@ -681,7 +681,7 @@ if (process.env.BACKGROUND_WAKE_TEST !== '1') {
   })
 
   test('a refused wake shows the strike, as an automatic turn’s', async () => {
-    const message = 'Freebuff did not send this message. Strike 2 of 3.'
+    const message = 'TurboCode did not send this message. Strike 2 of 3.'
     const shown = await failedWake({
       message,
       statusCode: 403,

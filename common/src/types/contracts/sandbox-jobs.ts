@@ -1,9 +1,9 @@
 import type { SandboxJobName } from '../../constants/sandbox-jobs-runner'
 
 /**
- * The wire contract between the freebuff-jobs worker and freebuff-web's
- * `POST /api/admin/sandbox-jobs` (COD-742 E1; docs/freebuff-sandbox-jobs.md).
- * The worker owns the SCHEDULE (crontab, per-slot jobs, retries); freebuff-web
+ * The wire contract between the turbocode-jobs worker and turbocode-web's
+ * `POST /api/admin/sandbox-jobs` (COD-742 E1; docs/turbocode-sandbox-jobs.md).
+ * The worker owns the SCHEDULE (crontab, per-slot jobs, retries); turbocode-web
  * owns the EXECUTION, because the sweep bodies, the Daytona SDK wiring and the
  * Convex admin client all live there. The data stays in Convex either way.
  *
@@ -24,7 +24,7 @@ export type SandboxSweepRequestJob = (typeof SANDBOX_SWEEP_REQUEST_JOBS)[number]
 
 /**
  * The stale-move backstop of a Cloud snapshot migration that ran on
- * freebuff-web (docs/freebuff-sandbox-workspace-actions.md, "The Cloud
+ * turbocode-web (docs/turbocode-sandbox-workspace-actions.md, "The Cloud
  * snapshot migration"): the `cleanupStaleMigration` / `cleanupStaleRollback`
  * bodies of `convex/cloud/sandboxMigration.ts`. Ids only, never credentials.
  */
@@ -40,8 +40,8 @@ export type SnapshotMigrationCleanup =
 
 /**
  * A cold start's Daytona attach (`codesandbox/projectCrud:attachDaytonaToInitializingProject`),
- * forwarded by the Convex action `initializeUnassignedProject` so freebuff-web
- * runs the mutation through Postgres (docs/freebuff-project-pool.md, "Cold
+ * forwarded by the Convex action `initializeUnassignedProject` so turbocode-web
+ * runs the mutation through Postgres (docs/turbocode-project-pool.md, "Cold
  * start"). The raw Daytona sandbox id, its preview URL and the detected
  * package manager; no credentials.
  */
@@ -53,8 +53,8 @@ export type ColdStartDaytonaAttach = {
 }
 
 /**
- * The stale-move backstop of a linux-vm move that ran on freebuff-web
- * (docs/freebuff-sandbox-workspace-actions.md, "The linux-vm move"): the
+ * The stale-move backstop of a linux-vm move that ran on turbocode-web
+ * (docs/turbocode-sandbox-workspace-actions.md, "The linux-vm move"): the
  * `cleanupStaleMove` body of `convex/linuxVmMigration/actions.ts`. Ids only.
  */
 export type LinuxVmMoveCleanup = {
@@ -64,7 +64,7 @@ export type LinuxVmMoveCleanup = {
   moveKind: 'web' | 'cloud_repo' | 'cloud_no_repo'
 }
 
-/** Every delayed `sandbox_migration.cleanup` a freebuff-web move enqueues. */
+/** Every delayed `sandbox_migration.cleanup` a turbocode-web move enqueues. */
 export type SandboxMigrationCleanup = SnapshotMigrationCleanup | LinuxVmMoveCleanup
 
 export type SandboxJobRequest =
@@ -73,7 +73,7 @@ export type SandboxJobRequest =
    *  owns it. */
   | { job: 'attach_cold_start_daytona'; attach: ColdStartDaytonaAttach }
   /** One delayed `sandbox_migration.cleanup` job. Enqueued only by
-   *  freebuff-web's own migration, so no runner-table entry owns it. */
+   *  turbocode-web's own migration, so no runner-table entry owns it. */
   | { job: 'snapshot_migration_cleanup'; cleanup: SandboxMigrationCleanup }
   /** List `daytona_pool_job` rows still `scheduled`; the worker enqueues one
    *  `sandbox.provision_pool_slot` per row. Claims nothing. */
@@ -104,7 +104,7 @@ export type SandboxJobResponse =
 /** Which runner-table entry a request belongs to: the route refuses a request
  *  whose job is not owned by `graphile`, so a stray POST can never make a
  *  sweep run beside its Convex cron. Null for a job no Convex cron runs (a
- *  migration cleanup: its producer is the freebuff-web migration itself,
+ *  migration cleanup: its producer is the turbocode-web migration itself,
  *  and the Convex migration keeps its own scheduler). */
 export function sandboxJobForRequest(
   request: SandboxJobRequest,

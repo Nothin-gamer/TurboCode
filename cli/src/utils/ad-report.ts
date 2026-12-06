@@ -2,9 +2,9 @@ import {
   AdReportReasonSchema,
   toAdReport,
   type AdReport,
-} from '@codebuff/common/ads/ad-report'
+} from '@turbocode/common/ads/ad-report'
 
-import { FREEBUFF_WEB_URL } from '../login/constants'
+import { TURBOCODE_WEB_URL } from '../login/constants'
 import { getCliAdRequestUserAgent } from './ad-client-identity'
 import { getAuthToken } from './auth'
 
@@ -27,7 +27,7 @@ export function createAdReportClient(
       reason: AdReportReasonSchema.parse(ad.reason),
     }
     const response = await (deps.fetchImpl ?? fetch)(
-      `${(deps.baseUrl ?? FREEBUFF_WEB_URL).replace(/\/+$/, '')}/api/ads/report`,
+      `${(deps.baseUrl ?? TURBOCODE_WEB_URL).replace(/\/+$/, '')}/api/ads/report`,
       {
         method: 'POST',
         redirect: 'error',

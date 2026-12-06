@@ -1,15 +1,15 @@
-import type { CodebuffToolHandlerFunction } from '../handler-function-type'
+import type { TurboCodeToolHandlerFunction } from '../handler-function-type'
 import type {
-  CodebuffToolCall,
-  CodebuffToolOutput,
-} from '@codebuff/common/tools/list'
+  TurboCodeToolCall,
+  TurboCodeToolOutput,
+} from '@turbocode/common/tools/list'
 
 export const handleRenderUI = (async ({
   previousToolCallFinished,
 }: {
   previousToolCallFinished: Promise<unknown>
-  toolCall: CodebuffToolCall<'render_ui'>
-}): Promise<{ output: CodebuffToolOutput<'render_ui'> }> => {
+  toolCall: TurboCodeToolCall<'render_ui'>
+}): Promise<{ output: TurboCodeToolOutput<'render_ui'> }> => {
   await previousToolCallFinished
   return { output: [{ type: 'json', value: { message: 'UI rendered.' } }] }
-}) satisfies CodebuffToolHandlerFunction<'render_ui'>
+}) satisfies TurboCodeToolHandlerFunction<'render_ui'>

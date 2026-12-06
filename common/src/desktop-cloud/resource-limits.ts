@@ -10,7 +10,7 @@ export const CLOUD_RESOURCE_EVENT = 'resource_limit'
  *  It refuses new turns only: Files, its downloads, a GitHub push and a move to the
  *  computer stay open, and the workspace's card for it offers them. */
 export const LIMITED_VM_CAP_MESSAGE =
-  'You’ve used today’s 3 Cloud hours. They reset at midnight in your local timezone. Your work stays in this chat: you can still push it to GitHub, download it from Files, or move the chat to your computer with Freebuff Desktop. A plan lifts the limit.'
+  'You’ve used today’s 3 Cloud hours. They reset at midnight in your local timezone. Your work stays in this chat: you can still push it to GitHub, download it from Files, or move the chat to your computer with TurboCode Desktop. A plan lifts the limit.'
 /** Recognises the cap refusal by its opening, which every wording of it has kept, so
  *  a workspace and a server deployed apart still agree. */
 export const isLimitedVmCapMessage = (message: string | null | undefined) =>
@@ -50,7 +50,7 @@ export const CLOUD_RESOURCE_RESTART_MESSAGE =
 export const CLOUD_RESOURCE_SAVING_MESSAGE =
   'Cloud is still saving this chat’s files after its resource limit. Send again in a few minutes to continue it in Cloud.'
 export const CLOUD_RESOURCE_RESTART_LIMIT_MESSAGE =
-  `Cloud stopped this chat at a resource limit ${CLOUD_RESOURCE_RESTARTS_PER_DAY} times in the last day, so it can’t restart in Cloud until a day after the first stop. Its files are saved with this chat, and the Freebuff Desktop app can continue it now (open the chat there and choose Local).`
+  `Cloud stopped this chat at a resource limit ${CLOUD_RESOURCE_RESTARTS_PER_DAY} times in the last day, so it can’t restart in Cloud until a day after the first stop. Its files are saved with this chat, and the TurboCode Desktop app can continue it now (open the chat there and choose Local).`
 
 /** Which limit was hit, in plain words, and what usually takes that resource. */
 const RESOURCE_EXPLANATIONS: Record<
@@ -166,7 +166,7 @@ export function cloudResourceUsage(
  * the project's source and was empty (2026-10-28).
  */
 export const CLOUD_RESOURCE_RESTART_WHERE =
-  'Send a message here to continue this chat in Cloud from them; whatever was running is not started again. The Freebuff Desktop app can also continue them on your computer (open the chat there and choose Local).'
+  'Send a message here to continue this chat in Cloud from them; whatever was running is not started again. The TurboCode Desktop app can also continue them on your computer (open the chat there and choose Local).'
 
 /**
  * The transcript note written next to a resource-limit failure: which limit,

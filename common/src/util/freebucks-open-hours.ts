@@ -1,7 +1,7 @@
-import type { FreebuffFreebucksWindow } from '../types/freebuff-session'
+import type { TurboCodeFreebucksWindow } from '../types/turbocode-session'
 
 type DailyPool = Pick<
-  FreebuffFreebucksWindow,
+  TurboCodeFreebucksWindow,
   'limit' | 'spent' | 'remaining' | 'resetAt' | 'openHours'
 >
 

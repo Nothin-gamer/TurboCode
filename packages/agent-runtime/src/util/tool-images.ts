@@ -1,5 +1,5 @@
-import type { Message } from '@codebuff/common/types/messages/codebuff-message'
-import type { ToolResultOutput } from '@codebuff/common/types/messages/content-part'
+import type { Message } from '@turbocode/common/types/messages/turbocode-message'
+import type { ToolResultOutput } from '@turbocode/common/types/messages/content-part'
 
 /**
  * The most tool-result images attached to the conversation at once. Past it

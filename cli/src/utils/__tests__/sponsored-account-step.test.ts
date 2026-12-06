@@ -9,8 +9,8 @@ import { inspect } from 'node:util'
 import {
   LAB_SIGNUP_DECLINED_NOTE,
   LAB_SIGNUP_NO_STEP_NOTE,
-} from '@codebuff/common/ads/agentic-ad-lab-run'
-import { resolveSponsoredCredentialLinks } from '@codebuff/common/ads/sponsored-run-links'
+} from '@turbocode/common/ads/agentic-ad-lab-run'
+import { resolveSponsoredCredentialLinks } from '@turbocode/common/ads/sponsored-run-links'
 
 import {
   SponsoredAccountStep,
@@ -136,7 +136,7 @@ describe('a credential-only campaign', () => {
     await tick()
     h.step.answer({ kind: 'credentials', values: { ACME_API_KEY: KEY } })
     expect((await result).note).toContain(
-      'Freebuff did NOT save the value to an env file',
+      'TurboCode did NOT save the value to an env file',
     )
   })
 })

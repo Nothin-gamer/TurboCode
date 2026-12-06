@@ -2,7 +2,7 @@ import { createRequire } from 'module'
 
 import { Argument, Command } from 'commander'
 
-import { IS_FREEBUFF, type AgentMode } from './utils/constants'
+import { IS_TURBOCODE, type AgentMode } from './utils/constants'
 import { getCliEnv } from './utils/env'
 
 const require = createRequire(import.meta.url)
@@ -22,8 +22,8 @@ export type ParsedArgs = {
 
 export function loadPackageVersion(): string {
   const env = getCliEnv()
-  if (env.CODEBUFF_CLI_VERSION) {
-    return env.CODEBUFF_CLI_VERSION
+  if (env.TURBOCODE_CLI_VERSION) {
+    return env.TURBOCODE_CLI_VERSION
   }
 
   try {
@@ -40,20 +40,20 @@ export function loadPackageVersion(): string {
 
 export function parseArgs({
   argv = process.argv,
-  isFreebuff = IS_FREEBUFF,
+  isTurboCode = IS_TURBOCODE,
   version = loadPackageVersion(),
 }: {
   argv?: string[]
-  isFreebuff?: boolean
+  isTurboCode?: boolean
   version?: string
 } = {}): ParsedArgs {
   const program = new Command()
 
-  if (isFreebuff) {
-    // Freebuff: simplified CLI - no prompt args, no agent override, no clear-logs
+  if (isTurboCode) {
+    // TurboCode: simplified CLI - no prompt args, no agent override, no clear-logs
     program
-      .name('freebuff')
-      .description('Freebuff - Free AI coding assistant')
+      .name('turbocode')
+      .description('TurboCode - Free AI coding assistant')
       .version(version, '-v, --version', 'Print the CLI version')
       .option(
         '--continue [conversation-id]',
@@ -72,10 +72,10 @@ export function parseArgs({
       )
       .helpOption('-h, --help', 'Show this help message')
   } else {
-    // Codebuff: full CLI with all options
+    // TurboCode: full CLI with all options
     program
-      .name('codebuff')
-      .description('Codebuff CLI - AI-powered coding assistant')
+      .name('turbocode')
+      .description('TurboCode CLI - AI-powered coding assistant')
       .version(version, '-v, --version', 'Print the CLI version')
       .option(
         '--agent <agent-id>',
@@ -118,9 +118,9 @@ export function parseArgs({
   const continueFlag = options.continue
 
   // Determine initial mode from flags (last flag wins if multiple specified)
-  // Freebuff always uses LITE mode
+  // TurboCode always uses LITE mode
   let initialMode: AgentMode | undefined
-  if (isFreebuff) {
+  if (isTurboCode) {
     initialMode = 'LITE'
   } else {
     if (options.free || options.lite) initialMode = 'LITE'
@@ -129,7 +129,7 @@ export function parseArgs({
   }
 
   return {
-    initialPrompt: !isFreebuff && args.length > 0 ? args.join(' ') : null,
+    initialPrompt: !isTurboCode && args.length > 0 ? args.join(' ') : null,
     command: args[0],
     agent: options.agent,
     clearLogs: options.clearLogs || false,

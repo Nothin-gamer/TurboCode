@@ -73,7 +73,7 @@ export type IntegrationToolInput<K extends IntegrationToolKind> = z.infer<
 export const integrationToolDescriptions: Record<IntegrationToolKind, string> =
   {
     search:
-      'Find tools in the apps the user connected to Freebuff (listed under Integrations in your instructions). ' +
+      'Find tools in the apps the user connected to TurboCode (listed under Integrations in your instructions). ' +
       'Describe each action you need in plain English, one per query. Returns the matching tools with their exact ' +
       `input schemas and each app's accounts. Call this before ${INTEGRATION_TOOLS.run}.`,
     schemas: `Get the exact input schemas of integration tools that ${INTEGRATION_TOOLS.search} listed without one.`,
@@ -83,7 +83,7 @@ export const integrationToolDescriptions: Record<IntegrationToolKind, string> =
       'account, set account on every call to that app.',
     connect:
       'Show the user a button that connects an app (Gmail, Google Calendar, Slack, Notion, Linear and many more) to their ' +
-      "Freebuff account. Offer it when an app that isn't connected would make the current task faster or more accurate, " +
+      "TurboCode account. Offer it when an app that isn't connected would make the current task faster or more accurate, " +
       'not only when the task is impossible without it, or when the user asks to connect one. Say in one sentence what ' +
       'connecting lets you do, then stop and wait for the user; never call it twice for the same app.',
   }
@@ -167,7 +167,7 @@ export function integrationsGuidance(
   const name = options.names ?? INTEGRATION_TOOLS
   return `# Integrations
 
-The user can connect apps such as Gmail, Google Calendar, Google Drive, Slack, Notion, Linear, HubSpot, PostHog, Sentry and Stripe (and many more) to Freebuff. The ones they have connected are listed with this thread's own state, each account followed by its handle.
+The user can connect apps such as Gmail, Google Calendar, Google Drive, Slack, Notion, Linear, HubSpot, PostHog, Sentry and Stripe (and many more) to TurboCode. The ones they have connected are listed with this thread's own state, each account followed by its handle.
 
 Reach these apps only through the integration tools: call ${name.search} with what you need to do, then ${name.run} with the tools it returns, following each input schema exactly. Batch independent calls into one request.
 - When an app has several accounts, pass the account handle on every call. If the user didn't say which account and the action writes or sends anything, ask; to read, you may use every relevant account.
@@ -181,7 +181,7 @@ ${offerGuidance(name.connect, options.chatMode === true)}`
 export function integrationsConnectedStatus(
   connections: readonly IntegrationConnection[],
 ): string {
-  if (!connections.length) return 'Apps the user connected to Freebuff: none yet.'
+  if (!connections.length) return 'Apps the user connected to TurboCode: none yet.'
   const apps = connections.map(({ app, accounts }) => {
     const list = accounts.map((account) =>
       account.label
@@ -190,7 +190,7 @@ export function integrationsConnectedStatus(
     )
     return `- ${inline(app.name)} (${app.slug}): ${list.join(', ')}`
   })
-  return `Apps the user connected to Freebuff, each account followed by its handle:\n${apps.join('\n')}`
+  return `Apps the user connected to TurboCode, each account followed by its handle:\n${apps.join('\n')}`
 }
 
 /**
@@ -211,7 +211,7 @@ export function integrationsPrompt(
   if (!connections.length)
     return `# Integrations
 
-The user can connect apps such as Gmail, Google Calendar, Google Drive, Slack, Notion, Linear, HubSpot, PostHog, Sentry and Stripe (and many more) to Freebuff, and hasn't connected any yet.
+The user can connect apps such as Gmail, Google Calendar, Google Drive, Slack, Notion, Linear, HubSpot, PostHog, Sentry and Stripe (and many more) to TurboCode, and hasn't connected any yet.
 
 ${offer}`
   const apps = connections.map(({ app, accounts }) => {
@@ -224,7 +224,7 @@ ${offer}`
   })
   return `# Integrations
 
-Apps the user connected to Freebuff, each account followed by its handle:
+Apps the user connected to TurboCode, each account followed by its handle:
 ${apps.join('\n')}
 
 Reach these apps only through the integration tools: call ${name.search} with what you need to do, then ${name.run} with the tools it returns, following each input schema exactly. Batch independent calls into one request.

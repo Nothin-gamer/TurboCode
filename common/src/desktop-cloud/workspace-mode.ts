@@ -1,5 +1,5 @@
 /**
- * The two faces of the Freebuff workspace (web and hosted Desktop).
+ * The two faces of the TurboCode workspace (web and hosted Desktop).
  *
  * `code` is the coding-agent product: local and cloud projects, terminals,
  * split panes, GitHub, templates, Sites controls and the full model catalog.
@@ -7,7 +7,7 @@
  * `chat` is the cloud-only product for people who are not developers: plain
  * chats, simple cloud projects started from scratch (with the files the user
  * drops in), a one-row composer, a Files/Browser-only right panel and one
- * model name ("Freebuff 1.5") whose slider stops stand for the three presets.
+ * model name ("TurboCode 1.5") whose slider stops stand for the three presets.
  *
  * A chat belongs to a mode through its project: a cloud chat without a
  * project is a Chat-mode chat (Code mode has no standalone chats any more),
@@ -42,7 +42,7 @@ export const WORKSPACE_MODE_LABELS: Record<WorkspaceMode, string> = {
  * What the Chat-mode composer calls the model. Switching the slider changes
  * the preset (and so the model and effort underneath), never this name.
  */
-export const CHAT_MODE_MODEL_LABEL = 'Freebuff 1.5'
+export const CHAT_MODE_MODEL_LABEL = 'TurboCode 1.5'
 
 /**
  * Where a Chat-mode project's uploaded files live inside each chat's workspace

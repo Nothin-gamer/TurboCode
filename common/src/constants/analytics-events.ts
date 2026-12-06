@@ -8,18 +8,18 @@ export enum AnalyticsEvent {
   PROJECT_CONTRIBUTION_CHOICE_SAVED = 'project_contribution_choice_saved',
   // Cross-surface — DAU
   // Emitted exactly once per user-submitted message/prompt, on each surface,
-  // and never sampled. `distinct_id` is the canonical codebuff Postgres user
+  // and never sampled. `distinct_id` is the canonical turbocode Postgres user
   // id on every surface, so unique-users of this event gives accurate
   // per-surface DAU (filter on the `surface` property) and a combined DAU (no
   // filter). The `surface` property is one of: cli, web, chat, desktop, cloud
-  // (web = the freebuff.com builder, cloud = connected-repo builder projects).
+  // (web = the turbocode.com builder, cloud = connected-repo builder projects).
   // A native app's send reports its platform instead, ios or android, from
   // any screen (messageSentSurface).
   // Emission points: cli client analytics; chat's stream route (server-side);
   // desktop's analytics module; web/cloud via the Convex send mutation
   // (PostHog + Axiom, both direct from Convex — see convex/analytics.ts).
   MESSAGE_SENT = 'message_sent',
-  PRODUCT_FUNNEL_STEP = 'freebuff.product_funnel_step',
+  PRODUCT_FUNNEL_STEP = 'turbocode.product_funnel_step',
   // The standard project KPI event (docs/project-kpis.md): one event for every
   // project in common/src/kpis/projects.ts, so a project adds tracking with no
   // enum entry. `project`: a project id; `action`: snake_case verb; `result`:
@@ -38,10 +38,10 @@ export enum AnalyticsEvent {
   // common/src/util/engagement-tracker.ts.
   PRODUCT_ACTIVE_MINUTE = 'product_active_minute',
 
-  // Freebuff Cloud feature use: one event per publish, member invite,
+  // TurboCode Cloud feature use: one event per publish, member invite,
   // integration, custom link, AI credential connect or delivery step.
   // Emitted from Convex's `recordCloudFeatureUsage` (PostHog + Axiom, via
-  // convex/analytics.ts) under the canonical codebuff user id. Properties:
+  // convex/analytics.ts) under the canonical turbocode user id. Properties:
   // `feature` (one of CLOUD_FEATURES) and `project_id` (the Convex project id)
   // when the use belongs to a project. Never carries the branch or PR detail.
   CLOUD_FEATURE_USED = 'cloud_feature_used',
@@ -77,12 +77,12 @@ export enum AnalyticsEvent {
   // Rate-limited per kind at the emit site; see common/src/util/helper-process-census.ts.
   CLI_HELPER_PROCESS_FLOOD = 'cli.helper_process_flood',
   CLI_HELPER_OUTLIVED_PARENT = 'cli.helper_outlived_parent',
-  UPDATE_CODEBUFF_FAILED = 'cli.update_codebuff_failed',
+  UPDATE_TURBOCODE_FAILED = 'cli.update_turbocode_failed',
   // A fatal exit (uncaught exception / unhandled rejection) of the PREVIOUS
   // launch, shipped by the next one: the crashing process can only write a
   // local report before process.exit. Bounded payload: label, error name,
   // truncated message and top stack frames, crashed version, platform,
-  // uptime, and whether a Freebuff hour was held (resumable).
+  // uptime, and whether a TurboCode hour was held (resumable).
   CLI_FATAL_CRASH = 'cli.fatal_crash',
   FEEDBACK_BUTTON_HOVERED = 'cli.feedback_button_hovered',
   FOLLOWUP_CLICKED = 'cli.followup_clicked',
@@ -134,7 +134,7 @@ export enum AnalyticsEvent {
   ONBOARD_PAGE_INSTALL_COMMAND_COPIED = 'onboard_page.install_command_copied',
 
   // Web - Creator Attribution
-  CODEBUFF_REFERRER_ATTRIBUTED = 'codebuff.referrer_attributed',
+  TURBOCODE_REFERRER_ATTRIBUTED = 'turbocode.referrer_attributed',
 
   // Web - Install Dialog
   INSTALL_DIALOG_CD_COMMAND_COPIED = 'install_dialog.cd_command_copied',
@@ -208,7 +208,7 @@ export enum AnalyticsEvent {
   FEEDBACK_AUTH_ERROR = 'api.feedback_auth_error',
   FEEDBACK_VALIDATION_ERROR = 'api.feedback_validation_error',
 
-  // Feedback hub - the Axiom mirror (docs/freebuff-feedback-hub.md §14).
+  // Feedback hub - the Axiom mirror (docs/turbocode-feedback-hub.md §14).
   // One row per feedback_item the hub inserted or changed, from EVERY source:
   // support email, Discord, GitHub, the in-product forms, CLI and Desktop.
   // STOPPED 2026-10-06 with the frozen hub; kept so its history stays promoted
@@ -258,7 +258,7 @@ export enum AnalyticsEvent {
   // Distinct from the `ads.*` serving events above, which are the viewer side.
   // Properties are enums, lengths, amounts and ids only — never advertiser
   // free text, URLs or emails. See
-  // freebuff/web/src/components/advertisers/analytics.knowledge.md.
+  // turbocode/web/src/components/advertisers/analytics.knowledge.md.
   ADVERTISER_LANDING_VIEWED = 'advertiser.landing_viewed',
   ADVERTISER_LANDING_CTA_CLICKED = 'advertiser.landing_cta_clicked',
   /** A hero surface tab (CLI/Desktop/Web/Mobile) was picked by hand. */
@@ -303,7 +303,7 @@ export enum AnalyticsEvent {
   ADVERTISER_CARD_SETUP_FAILED = 'advertiser.card_setup_failed',
   ADVERTISER_API_KEY_CREATED = 'advertiser.api_key_created',
   ADVERTISER_MEMBER_INVITED = 'advertiser.member_invited',
-  // Paid provider API funnel (freebuff/web/src/lib/paid-api-analytics.ts).
+  // Paid provider API funnel (turbocode/web/src/lib/paid-api-analytics.ts).
   // Mutations are server-side so web and Desktop both count; distinct_id is
   // the Postgres user id. FUNDED fires from the Stripe webhook in `web`, once
   // per newly credited payment.
@@ -329,12 +329,9 @@ export enum AnalyticsEvent {
   TOKEN_COUNT_VALIDATION_ERROR = 'api.token_count_validation_error',
   TOKEN_COUNT_ERROR = 'api.token_count_error',
 
-  // Freebuff - Creator Attribution
-  FREEBUFF_REFERRER_ATTRIBUTED = 'freebuff.referrer_attributed',
-
-  // Freebuff - Referral program server lifecycle (emitted from packages/billing
+  // TurboCode - Referral program server lifecycle (emitted from packages/billing
   // via the server logger → Axiom `event` column).
-  FREEBUFF_REFERRAL_REDEEMED = 'freebuff.referral.redeemed',
+  TURBOCODE_REFERRAL_REDEEMED = 'turbocode.referral.redeemed',
   // A redemption attempt that hit one of the one-shot eligibility guards
   // (signup_too_old, user_banned, reverse_referral, self_referral). Deliberately EXCLUDES the two repeat-prone errors —
   // invalid_code (cookie intentionally kept for legacy codes) and
@@ -342,23 +339,23 @@ export enum AnalyticsEvent {
   // — which would otherwise re-fire on every <=10-min token mint; those log
   // at debug only. Without this event, a "my friend's invite didn't count"
   // support case is undiagnosable — the guards otherwise return silently.
-  FREEBUFF_REFERRAL_REDEEM_FAILED = 'freebuff.referral.redeem_failed',
+  TURBOCODE_REFERRAL_REDEEM_FAILED = 'turbocode.referral.redeem_failed',
   // Attribution went through and the referred user redeemed from an IP or
   // browser the REFERRER was recently seen on. Informational only: this is
   // also exactly what a genuine in-person referral looks like ("try it,
   // here's my laptop").
-  FREEBUFF_REFERRAL_SOCK_SIGNAL = 'freebuff.referral.sock_signal',
+  TURBOCODE_REFERRAL_SOCK_SIGNAL = 'turbocode.referral.sock_signal',
   // The referred friend's FIRST product use: `referral_v2.activated_at` was
   // just stamped (packages/billing/src/referral-v2.ts). To PostHog, for the
   // Referrals dashboard's activations-per-day tile. `accessTier`: full |
   // limited at that first use; `referrerId`. A later tier upgrade of the same
   // referral does not repeat it.
-  FREEBUFF_REFERRAL_ACTIVATED = 'freebuff.referral.activated',
+  TURBOCODE_REFERRAL_ACTIVATED = 'turbocode.referral.activated',
   // The Desktop welcome's "Invite by email": a signed-in account sent its
   // `/?ref=` link to a friend's address, which starts the Resend "Friend
-  // invited" sequence (freebuff-web `/api/workspace/referral-invite`).
+  // invited" sequence (turbocode-web `/api/workspace/referral-invite`).
   // `domain`: the invitee's mail domain; never the address.
-  FREEBUFF_REFERRAL_INVITE_SENT = 'freebuff.referral.invite_sent',
+  TURBOCODE_REFERRAL_INVITE_SENT = 'turbocode.referral.invite_sent',
   // Every invite placement in the web and hosted Desktop workspace ("Give your
   // friends unlimited free coding"; docs/referrals.md lists them). The name is
   // the first one's, the first-prompt card. `action`: shown | opened (a panel
@@ -369,25 +366,25 @@ export enum AnalyticsEvent {
   // `themes_unlocked`; `arm` where an experiment placed the invite. The old
   // local Desktop renderer reports the user actions as desktop.feature_used
   // `theme_referral.*` instead.
-  FREEBUFF_THEME_REFERRAL_PROMPT = 'freebuff.theme_referral_prompt',
+  TURBOCODE_THEME_REFERRAL_PROMPT = 'turbocode.theme_referral_prompt',
   // The workspace streak popup opened from the New tab's chip or the sidebar
   // row (web and hosted Desktop). `placement`: chip | sidebar; `surface`:
   // web | desktop; `streak`: the current streak in days (null before the
   // streak loaded). Who actually looks at the streak.
-  FREEBUFF_ARTIFACT_USAGE = 'freebuff.artifact_usage',
+  TURBOCODE_ARTIFACT_USAGE = 'turbocode.artifact_usage',
   // An inline visual in a chat reply (web and hosted Desktop), inline-visual-usage.ts. `action`:
   // rendered | fallback (shown as text) | saved (as `kind`); `blocks`: the block names drawn;
   // `originApp`: web | desktop. The server's per-turn sizes are the Axiom event of the same name.
-  FREEBUFF_INLINE_VISUAL = 'freebuff.inline_visual',
+  TURBOCODE_INLINE_VISUAL = 'turbocode.inline_visual',
   // Desktop Companions usage: `action` names what happened (companion-usage.ts in the workspace);
   // counts, ids and small enums only, never message text, file names or window titles.
-  FREEBUFF_COMPANION = 'freebuff.companion',
+  TURBOCODE_COMPANION = 'turbocode.companion',
   // A Cloud chat's undo or redo as the server ended it (web desktop-cloud/chat-revert.ts):
   // the click is the browser's `turn_action` funnel step. `action`: undo | redo;
   // `outcome`: succeeded | failed; `run_id` (the undo's boundary turn; absent for a redo);
   // `thread_id`; `error_status`: the refusal's HTTP status on a failure (499 the browser left, 500 unknown).
-  FREEBUFF_TURN_ACTION_OUTCOME = 'freebuff.turn_action_outcome',
-  FREEBUFF_STREAK_OPENED = 'freebuff.streak.opened',
+  TURBOCODE_TURN_ACTION_OUTCOME = 'turbocode.turn_action_outcome',
+  TURBOCODE_STREAK_OPENED = 'turbocode.streak.opened',
   // Outcome events whose failures were already logged (COD-1727): each is the
   // denominator its failure line lacked. Bounded values only.
   // One per signed-in, unbanned dictation request (web/src/app/api/v1/dictation/_post.ts).
@@ -396,129 +393,129 @@ export enum AnalyticsEvent {
   // lt_5s | 5_15s | 15_30s | 30_60s | gte_60s | unknown; `latency_bucket`: lt_1s | 1_3s |
   // 3_10s | gte_10s; `surface`: web | desktop | unknown; `provider` (once transcription
   // starts): openai | cf_whisper, the one answering or last asked. GPC/DNT: Axiom only, no user.
-  FREEBUFF_DICTATION_OUTCOME = 'freebuff.dictation.outcome',
+  TURBOCODE_DICTATION_OUTCOME = 'turbocode.dictation.outcome',
   // The bell acted on (notifications/notification-analytics.ts), never per delivery.
   // `action`: opened | tapped | cleared; `unread`: the unread count, capped at 10;
   // `trigger` and `was_unread` on tapped; `surface`: web | desktop.
-  FREEBUFF_NOTIFICATION_INBOX = 'freebuff.notification_inbox',
+  TURBOCODE_NOTIFICATION_INBOX = 'turbocode.notification_inbox',
   // An XP level claimed (fn-registry/entries/xp-rewards.ts), server-side, once per
   // claim created. `tier`: full | limited; `reward_key`: the XP_LEVELS key.
-  FREEBUFF_XP_CLAIMED = 'freebuff.xp.claimed',
+  TURBOCODE_XP_CLAIMED = 'turbocode.xp.claimed',
   // A one-time quest's button on the Rewards page. `quest`: discord | site | github | work_email;
   // `surface`: web | desktop.
-  FREEBUFF_XP_QUEST_OPENED = 'freebuff.xp.quest_opened',
+  TURBOCODE_XP_QUEST_OPENED = 'turbocode.xp.quest_opened',
   // A ban appeal decided (packages/internal/src/ban-appeal.ts), Axiom only: no user
   // id, so it never reaches PostHog. `outcome`: reversed | upheld; `stage`: signature
   // | reinstate; `reason` (upheld): the BanAppealRefusal; `reversed_count`; `appeal_id`.
-  FREEBUFF_BAN_APPEAL_OUTCOME = 'freebuff.ban_appeal.outcome',
-  // Workspace waits (web and hosted Desktop), freebuff/web/src/components/workspace/workspace-timing.ts.
+  TURBOCODE_BAN_APPEAL_OUTCOME = 'turbocode.ban_appeal.outcome',
+  // Workspace waits (web and hosted Desktop), turbocode/web/src/components/workspace/workspace-timing.ts.
   // `surface`: web | desktop; `sample_rate`: the share reported, where sampled.
   // A sampled chat tab switch, from the click, key or sidebar row to the frame after it painted.
   // `duration_ms`; `tab_count`: tabs open; `start`: warm (shown before, still mounted) |
   // prerendered (mounted hidden after launch, never shown) | cold (mounted by the switch);
   // `input`: click | keyboard | sidebar; `scope_changed`: it left another project; `seen_before`: the
   // tab was shown before in this page load.
-  FREEBUFF_TAB_SWITCHED = 'freebuff.tab_switched',
+  TURBOCODE_TAB_SWITCHED = 'turbocode.tab_switched',
   // Once per page load: navigation start to the frame that drew the first chat (or the new-chat
   // screen) after the saved tabs were restored. `duration_ms`; `screen`: chat | new_chat;
   // `thread_cache` (chat only): hit (run list from disk at once) | late (from disk once it was read)
   // | miss (from the network); `nav_type`: navigate | reload | back_forward | prerender (a reload,
   // a build reload's included, is not a cold launch). Not sent when the window was hidden before
   // it was ready.
-  FREEBUFF_WORKSPACE_READY = 'freebuff.workspace_ready',
+  TURBOCODE_WORKSPACE_READY = 'turbocode.workspace_ready',
   // A sampled share of new chats (the button, the shortcut, "ask about"): from asking for one to
   // the frame after the one that drew it, ready to type in. `duration_ms`.
-  FREEBUFF_NEW_CHAT_READY = 'freebuff.new_chat_ready',
+  TURBOCODE_NEW_CHAT_READY = 'turbocode.new_chat_ready',
   // A sampled share of page loads: the visit's slowest interaction (INP, web-vitals), sent when the
   // page is hidden or left. `inp_ms`; `rating`: good | needs-improvement | poor; `target`: the
   // element's CSS selector; `interaction`: pointer | keyboard; `input_delay_ms`, `processing_ms`,
   // `presentation_ms`: its parts; `script_*`: the longest script in it, when the browser says;
   // `streaming`: a reply was streaming in on the page then.
-  FREEBUFF_WORKSPACE_INP = 'freebuff.workspace_inp',
+  TURBOCODE_WORKSPACE_INP = 'turbocode.workspace_inp',
   // A sampled share of sends: from the press that sent a message to the frame after the one that
   // drew the reply's first streamed preview. `duration_ms`.
-  FREEBUFF_FIRST_PREVIEW_PAINT = 'freebuff.first_preview_paint',
+  TURBOCODE_FIRST_PREVIEW_PAINT = 'turbocode.first_preview_paint',
   // The workspace's Integrations page, to rank INTEGRATION_CATEGORIES by what
   // people want. `action`: category_opened (`category`) | connect_clicked
   // (`app`, `from`: a category id | search | connected, `position`: 0-based
   // in that list, absent for connected) | connected (`app`, `from`: the
   // account appeared while the page waited) | search_more_clicked.
-  FREEBUFF_INTEGRATIONS_PAGE = 'freebuff.integrations_page',
-  // Freebuff - Get Started Page (sign-up, then Freebuff Desktop; in order:
+  TURBOCODE_INTEGRATIONS_PAGE = 'turbocode.integrations_page',
+  // TurboCode - Get Started Page (sign-up, then TurboCode Desktop; in order:
   //   viewed → sign_in_clicked → signed_in → eligibility_resolved →
-  //   [connect_github_clicked] → web_clicked | freebuff.desktop_download_clicked
+  //   [connect_github_clicked] → web_clicked | turbocode.desktop_download_clicked
   //   (location get_started)).
   // Every get_started event carries a `referrer` prop (the inviter's name) for
   // per-referrer funnel breakdowns.
-  FREEBUFF_GET_STARTED_VIEWED = 'freebuff.get_started_viewed',
-  FREEBUFF_GET_STARTED_SIGN_IN_CLICKED = 'freebuff.get_started_sign_in_clicked',
-  FREEBUFF_GET_STARTED_SIGNED_IN = 'freebuff.get_started_signed_in',
-  FREEBUFF_EMAIL_AUTH = 'freebuff.email_auth',
-  FREEBUFF_AUTH_STEP = 'freebuff.auth_step',
-  FREEBUFF_GET_STARTED_ELIGIBILITY_RESOLVED = 'freebuff.get_started_eligibility_resolved',
-  FREEBUFF_GET_STARTED_CONNECT_GITHUB_CLICKED = 'freebuff.get_started_connect_github_clicked',
-  FREEBUFF_GET_STARTED_WEB_CLICKED = 'freebuff.get_started_web_clicked',
+  TURBOCODE_GET_STARTED_VIEWED = 'turbocode.get_started_viewed',
+  TURBOCODE_GET_STARTED_SIGN_IN_CLICKED = 'turbocode.get_started_sign_in_clicked',
+  TURBOCODE_GET_STARTED_SIGNED_IN = 'turbocode.get_started_signed_in',
+  TURBOCODE_EMAIL_AUTH = 'turbocode.email_auth',
+  TURBOCODE_AUTH_STEP = 'turbocode.auth_step',
+  TURBOCODE_GET_STARTED_ELIGIBILITY_RESOLVED = 'turbocode.get_started_eligibility_resolved',
+  TURBOCODE_GET_STARTED_CONNECT_GITHUB_CLICKED = 'turbocode.get_started_connect_github_clicked',
+  TURBOCODE_GET_STARTED_WEB_CLICKED = 'turbocode.get_started_web_clicked',
   // Deprecated (previous get-started designs — no longer fired):
-  FREEBUFF_GET_STARTED_INSTALL_COMMAND_COPIED = 'freebuff.get_started_install_command_copied',
-  FREEBUFF_GET_STARTED_HELP_EXPANDED = 'freebuff.get_started_help_expanded',
-  FREEBUFF_GET_STARTED_EDITOR_CLICKED = 'freebuff.get_started_editor_clicked',
+  TURBOCODE_GET_STARTED_INSTALL_COMMAND_COPIED = 'turbocode.get_started_install_command_copied',
+  TURBOCODE_GET_STARTED_HELP_EXPANDED = 'turbocode.get_started_help_expanded',
+  TURBOCODE_GET_STARTED_EDITOR_CLICKED = 'turbocode.get_started_editor_clicked',
 
   // Paid signup destinations. A handoff arrival is not a signup; compare the
   // signed-out entry with canonical web.signup and message_sent conversions.
-  FREEBUFF_START_VIEWED = 'freebuff.start_viewed',
-  FREEBUFF_START_SIGN_IN_CLICKED = 'freebuff.start_sign_in_clicked',
-  FREEBUFF_START_SIGNED_IN = 'freebuff.start_signed_in',
+  TURBOCODE_START_VIEWED = 'turbocode.start_viewed',
+  TURBOCODE_START_SIGN_IN_CLICKED = 'turbocode.start_sign_in_clicked',
+  TURBOCODE_START_SIGNED_IN = 'turbocode.start_signed_in',
   // An Android visitor tapped the handoff's Google Play button.
-  FREEBUFF_START_ANDROID_STORE_CLICKED = 'freebuff.start_android_store_clicked',
+  TURBOCODE_START_ANDROID_STORE_CLICKED = 'turbocode.start_android_store_clicked',
   // An iPhone or iPad visitor tapped the handoff's App Store button.
-  FREEBUFF_START_IOS_STORE_CLICKED = 'freebuff.start_ios_store_clicked',
+  TURBOCODE_START_IOS_STORE_CLICKED = 'turbocode.start_ios_store_clicked',
   // A phone visitor tapped "Start in your browser" under the store button.
-  FREEBUFF_START_BROWSER_CLICKED = 'freebuff.start_browser_clicked',
+  TURBOCODE_START_BROWSER_CLICKED = 'turbocode.start_browser_clicked',
   // An Android Facebook/Instagram in-app browser's Google tap tried to open
   // the sign-in in Chrome; `outcome` is `opened` or `stayed` (signed in here).
-  FREEBUFF_START_CHROME_HANDOFF = 'freebuff.start_chrome_handoff',
+  TURBOCODE_START_CHROME_HANDOFF = 'turbocode.start_chrome_handoff',
 
-  // Freebuff - Chat
+  // TurboCode - Chat
   // Emitted once per new-thread title generation attempt (server-side). The
   // `outcome` property is one of: generated | empty | unknown_model | error |
   // aborted. Carries `latencyMs`, `model`, and `titleLength` so the failure/
   // fallback rate and added latency are queryable.
-  FREEBUFF_CHAT_TITLE_GENERATED = 'freebuff.chat_title_generated',
-  FREEBUFF_TITLE_RATE_LIMITED = 'api.freebuff_title_rate_limited',
-  FREEBUFF_QUICK_STATUS_RATE_LIMITED = 'api.freebuff_quick_status_rate_limited',
+  TURBOCODE_CHAT_TITLE_GENERATED = 'turbocode.chat_title_generated',
+  TURBOCODE_TITLE_RATE_LIMITED = 'api.turbocode_title_rate_limited',
+  TURBOCODE_QUICK_STATUS_RATE_LIMITED = 'api.turbocode_quick_status_rate_limited',
 
-  // Freebuff - CLI landing page (/cli). Fired when the install command is
+  // TurboCode - CLI landing page (/cli). Fired when the install command is
   // copied; `location` distinguishes hero vs install section. Lets us measure
   // install intent per campaign (utm_* ride along as super-properties) — the
   // best proxy conversion for CLI traffic, since CLI activation happens in a
   // separate identity space with no key back to the web landing.
-  FREEBUFF_CLI_INSTALL_COMMAND_COPIED = 'freebuff.cli_install_command_copied',
+  TURBOCODE_CLI_INSTALL_COMMAND_COPIED = 'turbocode.cli_install_command_copied',
 
-  // Freebuff - Enterprise seat form (/enterprise). Fired by the server on each
+  // TurboCode - Enterprise seat form (/enterprise). Fired by the server on each
   // stored submission: `seats`, `monthly_total_usd`, the screening `status`
   // and `qualified` (shown the booking link or not) with its reason codes,
   // country, network type and email-domain kind. No company, email or IP.
   // distinct_id is the browser's PostHog id when it sent one. The lead itself
   // is in Postgres `enterprise_lead` and the founders' inbox.
-  FREEBUFF_ENTERPRISE_CONTACT_SUBMITTED = 'freebuff.enterprise_contact_submitted',
+  TURBOCODE_ENTERPRISE_CONTACT_SUBMITTED = 'turbocode.enterprise_contact_submitted',
 
-  // Freebuff - Desktop download CTAs (home hero, products row, /desktop).
+  // TurboCode - Desktop download CTAs (home hero, products row, /desktop).
   // Fired on every click of a download button; `location` distinguishes the
   // CTA, `platform` the build, and `repeat: true` marks a click we swallowed
   // because the same download had just started (the "did that work?" double
   // click) — a direct read on whether the click feedback is landing.
-  FREEBUFF_DESKTOP_DOWNLOAD_CLICKED = 'freebuff.desktop_download_clicked',
+  TURBOCODE_DESKTOP_DOWNLOAD_CLICKED = 'turbocode.desktop_download_clicked',
 
-  // Freebuff - the Desktop step after signing in from the homepage (every
+  // TurboCode - the Desktop step after signing in from the homepage (every
   // account) or another landing (new accounts only). `viewed` fires when it
   // shows, `phone` true for the phone variant; `exited` when the visitor
   // leaves it for the browser workspace, `via` logo | menu.
-  FREEBUFF_DESKTOP_WELCOME_VIEWED = 'freebuff.desktop_welcome_viewed',
-  FREEBUFF_DESKTOP_WELCOME_EXITED = 'freebuff.desktop_welcome_exited',
+  TURBOCODE_DESKTOP_WELCOME_VIEWED = 'turbocode.desktop_welcome_viewed',
+  TURBOCODE_DESKTOP_WELCOME_EXITED = 'turbocode.desktop_welcome_exited',
 
-  // Freebuff - a phone tapped its own app store button on the homepage or the
+  // TurboCode - a phone tapped its own app store button on the homepage or the
   // sign-in step. `store` is ios | android, `location` the button.
-  FREEBUFF_MOBILE_APP_CLICKED = 'freebuff.mobile_app_clicked',
+  TURBOCODE_MOBILE_APP_CLICKED = 'turbocode.mobile_app_clicked',
 
   // Native iOS/Android app events (COD-1719), ingested by
   // `POST /api/v1/client-events` (web) with the account id as distinct id and
@@ -530,23 +527,23 @@ export enum AnalyticsEvent {
   MOBILE_FEATURE_USED = 'mobile.feature_used',
   MOBILE_CRASH_REPORT = 'mobile.crash_report',
 
-  // Freebuff Web creation gate: the user's idea was screened as something Web
+  // TurboCode Web creation gate: the user's idea was screened as something Web
   // cannot build, and they clicked through to the surface we suggested.
   // `surface` is desktop | cli | unsupported. Pairs with the Convex
   // web_gate_decision row (which carries the same click) — PostHog answers
   // "did the redirect land?" across the funnel, Convex answers "for which
   // ideas?". Both exist because the Convex row cannot see what the user does
   // after leaving /web.
-  FREEBUFF_WEB_GATE_REDIRECT_CLICKED = 'freebuff.web_gate_redirect_clicked',
+  TURBOCODE_WEB_GATE_REDIRECT_CLICKED = 'turbocode.web_gate_redirect_clicked',
 
-  // Freebuff Web first-session onboarding. The details sequence runs in the
+  // TurboCode Web first-session onboarding. The details sequence runs in the
   // chat pane while the first build streams; its answers are composed into the
   // user's SECOND prompt, which is the drop-off metric this exists to move
   // (51% of Web projects never get one). `_STEP` fires per question with
   // whether it was answered or skipped, so the funnel shows which question
   // people bail on. `_FINISHED` carries `answered` (0-4) and `sent`.
-  FREEBUFF_WEB_ONBOARDING_STEP = 'freebuff.web_onboarding_step',
-  FREEBUFF_WEB_ONBOARDING_FINISHED = 'freebuff.web_onboarding_finished',
+  TURBOCODE_WEB_ONBOARDING_STEP = 'turbocode.web_onboarding_step',
+  TURBOCODE_WEB_ONBOARDING_FINISHED = 'turbocode.web_onboarding_finished',
   // PostHog's own person-update event: carries only `$set`, so it updates the
   // person (here `onboarding_source`) without adding a custom event.
   PERSON_PROPERTIES_SET = '$set',
@@ -554,83 +551,83 @@ export enum AnalyticsEvent {
   // The workspace spotlight tour that follows the first build. `_STEP` fires
   // per pane shown (preview/database/logs/publish/chat); `_FINISHED` records
   // completed vs skipped and where they stopped.
-  FREEBUFF_WEB_TOUR_STEP = 'freebuff.web_tour_step',
-  FREEBUFF_WEB_TOUR_FINISHED = 'freebuff.web_tour_finished',
+  TURBOCODE_WEB_TOUR_STEP = 'turbocode.web_tour_step',
+  TURBOCODE_WEB_TOUR_FINISHED = 'turbocode.web_tour_finished',
 
-  // Freebuff - Cloud landing page (/cloud). Fired when a logged-out visitor
+  // TurboCode - Cloud landing page (/cloud). Fired when a logged-out visitor
   // clicks a "Continue with GitHub" / "Connect your repo" CTA; `location`
   // distinguishes hero vs the migration/lovable section vs the final CTA. Best
   // proxy for cloud sign-up intent (utm_* ride along as super-properties).
-  FREEBUFF_CLOUD_CONNECT_REPO_CLICKED = 'freebuff.cloud_connect_repo_clicked',
-  FREEBUFF_CLOUD_BLANK_PROJECT_CLICKED = 'freebuff.cloud_blank_project_clicked',
+  TURBOCODE_CLOUD_CONNECT_REPO_CLICKED = 'turbocode.cloud_connect_repo_clicked',
+  TURBOCODE_CLOUD_BLANK_PROJECT_CLICKED = 'turbocode.cloud_blank_project_clicked',
 
-  // Freebuff - Home Page
-  FREEBUFF_HOME_INSTALL_COMMAND_COPIED = 'freebuff.home_install_command_copied',
-  FREEBUFF_HOME_GITHUB_CLICKED = 'freebuff.home_github_clicked',
-  FREEBUFF_HOME_INSTALL_GUIDE_EXPANDED = 'freebuff.home_install_guide_expanded',
-  FREEBUFF_HOME_FAQ_OPENED = 'freebuff.home_faq_opened',
+  // TurboCode - Home Page
+  TURBOCODE_HOME_INSTALL_COMMAND_COPIED = 'turbocode.home_install_command_copied',
+  TURBOCODE_HOME_GITHUB_CLICKED = 'turbocode.home_github_clicked',
+  TURBOCODE_HOME_INSTALL_GUIDE_EXPANDED = 'turbocode.home_install_guide_expanded',
+  TURBOCODE_HOME_FAQ_OPENED = 'turbocode.home_faq_opened',
 
-  // Freebuff - Merch store (/store, freebuff/web/src/lib/merch/store-analytics.ts).
+  // TurboCode - Merch store (/store, turbocode/web/src/lib/merch/store-analytics.ts).
   // Page views are PostHog's own $pageview. The purchase happens on Shopify's
   // checkout, so it is not here: the cart carries `_posthog_distinct_id` to
   // join an order back to its visitor.
-  FREEBUFF_STORE_CATEGORY_SELECTED = 'freebuff.store_category_selected',
-  FREEBUFF_STORE_PRODUCT_CLICKED = 'freebuff.store_product_clicked',
-  FREEBUFF_STORE_PRODUCT_VIEWED = 'freebuff.store_product_viewed',
-  FREEBUFF_STORE_OPTION_SELECTED = 'freebuff.store_option_selected',
-  FREEBUFF_STORE_PHOTO_SELECTED = 'freebuff.store_photo_selected',
-  FREEBUFF_STORE_ADD_TO_CART = 'freebuff.store_add_to_cart',
-  FREEBUFF_STORE_CART_OPENED = 'freebuff.store_cart_opened',
-  FREEBUFF_STORE_CART_QUANTITY_CHANGED = 'freebuff.store_cart_quantity_changed',
-  FREEBUFF_STORE_CART_ITEM_REMOVED = 'freebuff.store_cart_item_removed',
-  FREEBUFF_STORE_CHECKOUT_STARTED = 'freebuff.store_checkout_started',
-  FREEBUFF_STORE_FAQ_OPENED = 'freebuff.store_faq_opened',
+  TURBOCODE_STORE_CATEGORY_SELECTED = 'turbocode.store_category_selected',
+  TURBOCODE_STORE_PRODUCT_CLICKED = 'turbocode.store_product_clicked',
+  TURBOCODE_STORE_PRODUCT_VIEWED = 'turbocode.store_product_viewed',
+  TURBOCODE_STORE_OPTION_SELECTED = 'turbocode.store_option_selected',
+  TURBOCODE_STORE_PHOTO_SELECTED = 'turbocode.store_photo_selected',
+  TURBOCODE_STORE_ADD_TO_CART = 'turbocode.store_add_to_cart',
+  TURBOCODE_STORE_CART_OPENED = 'turbocode.store_cart_opened',
+  TURBOCODE_STORE_CART_QUANTITY_CHANGED = 'turbocode.store_cart_quantity_changed',
+  TURBOCODE_STORE_CART_ITEM_REMOVED = 'turbocode.store_cart_item_removed',
+  TURBOCODE_STORE_CHECKOUT_STARTED = 'turbocode.store_checkout_started',
+  TURBOCODE_STORE_FAQ_OPENED = 'turbocode.store_faq_opened',
 
-  // Freebuff - Home hero: the visitor committed to a product (`tab`, `surface`,
+  // TurboCode - Home hero: the visitor committed to a product (`tab`, `surface`,
   // `action`; see HeroTabs.tsx). A hero Desktop download is instead
-  // FREEBUFF_DESKTOP_DOWNLOAD_CLICKED at HOME_HERO_DOWNLOAD_LOCATION.
+  // TURBOCODE_DESKTOP_DOWNLOAD_CLICKED at HOME_HERO_DOWNLOAD_LOCATION.
   // Report: `bun scripts/home-hero-funnel.ts`.
-  FREEBUFF_HOME_HERO_SURFACE_CHOSEN = 'freebuff.home_hero_surface_chosen',
+  TURBOCODE_HOME_HERO_SURFACE_CHOSEN = 'turbocode.home_hero_surface_chosen',
 
-  // Freebuff - Home savings calculator CTA. Fires alongside
-  // FREEBUFF_DESKTOP_DOWNLOAD_CLICKED (location: savings_calculator) but adds
+  // TurboCode - Home savings calculator CTA. Fires alongside
+  // TURBOCODE_DESKTOP_DOWNLOAD_CLICKED (location: savings_calculator) but adds
   // what the visitor had configured at the moment they converted: `savings`
   // (the headline number they were looking at), `perSeat`, `seats`, `tools`
   // and `toolCount`. The question it exists to answer is whether a bigger
   // computed number actually converts better — bucket `savings` and compare
   // click-through, which the download event alone cannot show.
-  FREEBUFF_HOME_SAVINGS_CTA_CLICKED = 'freebuff.home_savings_cta_clicked',
+  TURBOCODE_HOME_SAVINGS_CTA_CLICKED = 'turbocode.home_savings_cta_clicked',
 
-  // Freebuff - acquisition attribution (UTM / ad-click params captured as
+  // TurboCode - acquisition attribution (UTM / ad-click params captured as
   // super-properties; filter by utm_source, reddit_click_id, is_reddit_traffic)
-  FREEBUFF_ATTRIBUTED = 'freebuff.attributed',
-  FREEBUFF_AFFILIATE_SIGNUP = 'freebuff.affiliate.signup',
-  FREEBUFF_AFFILIATE_ACTIVATION = 'freebuff.affiliate.activation',
-  // Freebuff - Reddit ad funnel (filter in PostHog by reddit_click_id / utm_source)
-  FREEBUFF_REDDIT_FUNNEL_CLI_INSTALLED = 'freebuff.reddit_funnel.cli_installed',
-  FREEBUFF_REDDIT_FUNNEL_LOGIN = 'freebuff.reddit_funnel.login',
-  FREEBUFF_REDDIT_FUNNEL_SIGN_UP = 'freebuff.reddit_funnel.sign_up',
-  FREEBUFF_REDDIT_FUNNEL_FIRST_PROMPT = 'freebuff.reddit_funnel.first_prompt',
-  FREEBUFF_REDDIT_FUNNEL_RETENTION_1D = 'freebuff.reddit_funnel.retention_1d',
-  FREEBUFF_REDDIT_FUNNEL_RETENTION_7D = 'freebuff.reddit_funnel.retention_7d',
-  FREEBUFF_REDDIT_FUNNEL_RETENTION_24D = 'freebuff.reddit_funnel.retention_24d',
+  TURBOCODE_ATTRIBUTED = 'turbocode.attributed',
+  TURBOCODE_AFFILIATE_SIGNUP = 'turbocode.affiliate.signup',
+  TURBOCODE_AFFILIATE_ACTIVATION = 'turbocode.affiliate.activation',
+  // TurboCode - Reddit ad funnel (filter in PostHog by reddit_click_id / utm_source)
+  TURBOCODE_REDDIT_FUNNEL_CLI_INSTALLED = 'turbocode.reddit_funnel.cli_installed',
+  TURBOCODE_REDDIT_FUNNEL_LOGIN = 'turbocode.reddit_funnel.login',
+  TURBOCODE_REDDIT_FUNNEL_SIGN_UP = 'turbocode.reddit_funnel.sign_up',
+  TURBOCODE_REDDIT_FUNNEL_FIRST_PROMPT = 'turbocode.reddit_funnel.first_prompt',
+  TURBOCODE_REDDIT_FUNNEL_RETENTION_1D = 'turbocode.reddit_funnel.retention_1d',
+  TURBOCODE_REDDIT_FUNNEL_RETENTION_7D = 'turbocode.reddit_funnel.retention_7d',
+  TURBOCODE_REDDIT_FUNNEL_RETENTION_24D = 'turbocode.reddit_funnel.retention_24d',
   // Legacy surface-specific names retained for historical dashboards.
-  FREEBUFF_REDDIT_FUNNEL_FIRST_PROMPT_CLI = 'freebuff.reddit_funnel.first_prompt_cli',
-  FREEBUFF_REDDIT_FUNNEL_FIRST_PROMPT_WEB = 'freebuff.reddit_funnel.first_prompt_web',
-  FREEBUFF_REDDIT_FUNNEL_FIRST_PROMPT_CHAT = 'freebuff.reddit_funnel.first_prompt_chat',
-  FREEBUFF_REDDIT_FUNNEL_RETENTION_1D_CLI = 'freebuff.reddit_funnel.retention_1d_cli',
-  FREEBUFF_REDDIT_FUNNEL_RETENTION_7D_CLI = 'freebuff.reddit_funnel.retention_7d_cli',
-  FREEBUFF_REDDIT_FUNNEL_RETENTION_24D_CLI = 'freebuff.reddit_funnel.retention_24d_cli',
-  FREEBUFF_REDDIT_FUNNEL_GRAVITY_AD_CLICK = 'freebuff.reddit_funnel.gravity_ad_click',
+  TURBOCODE_REDDIT_FUNNEL_FIRST_PROMPT_CLI = 'turbocode.reddit_funnel.first_prompt_cli',
+  TURBOCODE_REDDIT_FUNNEL_FIRST_PROMPT_WEB = 'turbocode.reddit_funnel.first_prompt_web',
+  TURBOCODE_REDDIT_FUNNEL_FIRST_PROMPT_CHAT = 'turbocode.reddit_funnel.first_prompt_chat',
+  TURBOCODE_REDDIT_FUNNEL_RETENTION_1D_CLI = 'turbocode.reddit_funnel.retention_1d_cli',
+  TURBOCODE_REDDIT_FUNNEL_RETENTION_7D_CLI = 'turbocode.reddit_funnel.retention_7d_cli',
+  TURBOCODE_REDDIT_FUNNEL_RETENTION_24D_CLI = 'turbocode.reddit_funnel.retention_24d_cli',
+  TURBOCODE_REDDIT_FUNNEL_GRAVITY_AD_CLICK = 'turbocode.reddit_funnel.gravity_ad_click',
 
-  // Freebuff web /chat ads experiment (server-rendered Gravity ads vs the
+  // TurboCode web /chat ads experiment (server-rendered Gravity ads vs the
   // existing @gravity-ai/react inline slot; bucketed by user id — see
-  // freebuff/web/src/app/chat/_components/ad-experiment.ts). Both events carry
+  // turbocode/web/src/app/chat/_components/ad-experiment.ts). Both events carry
   // `experiment` + `variant` so PostHog can break down exposure and CTR by arm.
-  FREEBUFF_CHAT_ADS_EXPERIMENT_EXPOSED = 'freebuff.chat_ads.experiment_exposed',
-  FREEBUFF_CHAT_ADS_AD_SHOWN = 'freebuff.chat_ads.ad_shown',
+  TURBOCODE_CHAT_ADS_EXPERIMENT_EXPOSED = 'turbocode.chat_ads.experiment_exposed',
+  TURBOCODE_CHAT_ADS_AD_SHOWN = 'turbocode.chat_ads.ad_shown',
 
-  // Freebuff Desktop (Electron app)
+  // TurboCode Desktop (Electron app)
   // Mirrors the CLI's surface events so the desktop shows up in the same DAU /
   // login funnels. `message_sent` (above) is reused with `surface: 'desktop'`;
   // these capture the launch, auth, and per-turn activity unique to the app.
@@ -664,7 +661,7 @@ export enum AnalyticsEvent {
   // Feature-adoption catch-all. ONE event for the long tail of desktop
   // features (panels, worktrees, diffs, skills, terminal, preview, …), keyed
   // by a bounded `feature` property from
-  // `freebuff-desktop/src/shared/features.ts`. A single PostHog insight
+  // `turbocode-desktop/src/shared/features.ts`. A single PostHog insight
   // ("desktop.feature_used, broken down by feature", unique users) answers
   // "what do people actually use?" for the whole app, and adding a feature
   // never means adding an event to this enum or to the sampling lists.

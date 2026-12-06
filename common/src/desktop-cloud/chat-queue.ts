@@ -9,7 +9,7 @@ import { CLOUD_PROMPT_MAX_CHARS } from './runtime-move'
  * A Cloud chat's message queue, as each device holding one last reported it.
  *
  * A queue stays its device's own: that device drains it and edits its rows.
- * `freebuff_cloud_run_active` allows one queued or running run per chat, so a
+ * `turbocode_cloud_run_active` allows one queued or running run per chat, so a
  * server-held queue could be drained by two clients at once, or by one that is
  * gone. Cloud keeps each device's newest report only so that:
  *

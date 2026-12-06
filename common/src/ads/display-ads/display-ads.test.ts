@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { PLACEMENT_SLOTS } from '../../constants/freebuff-placements'
+import { PLACEMENT_SLOTS } from '../../constants/turbocode-placements'
 import { WEB_DESKTOP_SOURCE_PLACEMENTS } from '../web-desktop-placements'
 import {
   DISPLAY_AD_FLAG_DEFAULTS,

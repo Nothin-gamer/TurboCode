@@ -21,7 +21,7 @@
  *
  * This file is deliberately dependency-free so the Postgres schema
  * (`packages/internal/src/db/schema.ts`), the ad-serving rail, and Convex
- * modules (`freebuff/web/convex/ads/*`) can all import the same closed set.
+ * modules (`turbocode/web/convex/ads/*`) can all import the same closed set.
  */
 
 export const AGENTIC_FUNNEL_EVENT_TYPES = [
@@ -59,9 +59,9 @@ export const AGENTIC_FUNNEL_EVENT_TYPES = [
   /**
    * RETIRED 2026-10-27. Was the advertiser-side "the integrated tool was
    * used" postback, recurring with distinct event ids. Nobody reported it
-   * (five rows ever), and Freebuff now assesses the conversion itself at the
+   * (five rows ever), and TurboCode now assesses the conversion itself at the
    * end of a run: the agent browser assessment in
-   * `docs/freebuff-sponsored-local-execution.md` ("Agent-assessed
+   * `docs/turbocode-sponsored-local-execution.md` ("Agent-assessed
    * conversions (v2)"). Stays in the array because the Postgres enum mirrors
    * it in order; readouts skip it through `RETIRED_AGENTIC_FUNNEL_EVENT_TYPES`
    * and the postback refuses it. Nothing may write it.
@@ -104,7 +104,7 @@ export const AGENTIC_FUNNEL_EVENT_TYPES = [
   /**
    * An IN-PLACE run left its work in the user's working copy and stopped
    * there (the 2026-09-24 amendment in
-   * `freebuff-sponsored-local-execution.md`). The same buying stage as
+   * `turbocode-sponsored-local-execution.md`). The same buying stage as
    * `run_committed` -- the work was done -- on a surface where there is no
    * branch to commit it to, so it is a SEPARATE stage rather than a reuse:
    * `run_committed` is read as "a commit exists that a pull request could be
@@ -252,7 +252,7 @@ export function agenticProposalFunnelEventId(
  *
  * Lives HERE, in the dependency-free vocabulary, because the producer (the
  * Next settle route) and the consumer of the guarantee (Convex, which may
- * never import `@codebuff/internal`) must agree on it without either one
+ * never import `@turbocode/internal`) must agree on it without either one
  * importing the other.
  */
 export function agenticAcceptEventId(proposalId: string): string {
@@ -280,7 +280,7 @@ export function isBillableAgenticFunnelEvent(
  * accepted from a partner: an advertiser asserting `merged` about our own
  * run would be self-reported telemetry about facts we can read directly.
  * `tool_used` left this set on 2026-10-27: product-use conversions are
- * assessed by Freebuff at the end of the run, not reported by the advertiser.
+ * assessed by TurboCode at the end of the run, not reported by the advertiser.
  */
 export const AGENTIC_POSTBACK_EVENT_TYPES = ['account_created'] as const
 

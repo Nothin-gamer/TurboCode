@@ -1,8 +1,8 @@
 import path from 'path'
 
-import { MAX_AGENT_STEPS_DEFAULT } from '@codebuff/common/constants/agents'
-import { FREEBUFF_BASE3_AGENT_IDS } from '@codebuff/common/constants/free-agents'
-import { isSensitiveEnvFilePath } from '@codebuff/common/util/env-file-path'
+import { MAX_AGENT_STEPS_DEFAULT } from '@turbocode/common/constants/agents'
+import { TURBOCODE_BASE3_AGENT_IDS } from '@turbocode/common/constants/free-agents'
+import { isSensitiveEnvFilePath } from '@turbocode/common/util/env-file-path'
 
 import { gravityIndexRunMetadata } from '../ads/gravity-index-run-metadata'
 import {
@@ -11,9 +11,9 @@ import {
   createToolInputHandler,
 } from './sdk-event-handlers'
 
-import type { PrintModeEvent } from '@codebuff/common/types/print-mode'
+import type { PrintModeEvent } from '@turbocode/common/types/print-mode'
 import type { EventHandlerState, StreamChunkEvent } from './sdk-event-handlers'
-import type { Logger } from '@codebuff/common/types/contracts/logger'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
 import type {
   AgentDefinition,
   BackgroundCommandExit,
@@ -22,7 +22,7 @@ import type {
   MessageContent,
   ResolvedByokConnection,
   RunState,
-} from '@codebuff/sdk'
+} from '@turbocode/sdk'
 
 export type CreateRunConfigParams = {
   logger: Logger
@@ -36,7 +36,7 @@ export type CreateRunConfigParams = {
   costMode?: 'free' | 'lite' | 'normal' | 'max' | 'experimental' | 'ask'
   /** Runtime-only direct inference credential. Never persist this object. */
   byok?: ResolvedByokConnection
-  extraCodebuffMetadata?: Record<string, string>
+  extraTurboCodeMetadata?: Record<string, string>
   /** Periodic in-flight RunState checkpoints (see RunOptions.onStateSnapshot). */
   onStateSnapshot?: (runState: RunState) => void
   /** A background summary finished (see RunOptions.onCompactionSummary). */
@@ -121,7 +121,7 @@ export const createRunConfig = (params: CreateRunConfigParams) => {
     eventHandlerState,
     costMode,
     byok,
-    extraCodebuffMetadata,
+    extraTurboCodeMetadata,
     onStateSnapshot,
     onCompactionSummary,
     onCompactionStart,
@@ -143,9 +143,9 @@ export const createRunConfig = (params: CreateRunConfigParams) => {
     agentDefinitions,
     // A base3 root uses the symbol index only for read_files' referencedBy,
     // which it does without (bench in #7364), so its new chats skip the parse.
-    // base2, Codebuff and custom roots keep it; a chat that later switches to
+    // base2, TurboCode and custom roots keep it; a chat that later switches to
     // one keeps the state it started with.
-    skipSymbolIndex: FREEBUFF_BASE3_AGENT_IDS.has(
+    skipSymbolIndex: TURBOCODE_BASE3_AGENT_IDS.has(
       typeof agent === 'string' ? agent : agent.id,
     ),
     maxAgentSteps: MAX_AGENT_STEPS_DEFAULT,
@@ -175,9 +175,9 @@ export const createRunConfig = (params: CreateRunConfigParams) => {
     byok,
     // Every run, sponsored or not: the gravity_index handler reads these
     // (see gravityIndexRunMetadata). The caller's own keys win.
-    extraCodebuffMetadata: {
+    extraTurboCodeMetadata: {
       ...gravityIndexRunMetadata(),
-      ...(extraCodebuffMetadata ?? {}),
+      ...(extraTurboCodeMetadata ?? {}),
     },
     onStateSnapshot,
     onCompactionSummary,

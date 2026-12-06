@@ -6,7 +6,7 @@ import { getCliAdRequestUserAgent } from '../utils/ad-client-identity'
  * Gravity can join an Index recommendation to this user's ad traffic: the
  * SAME `sessionId` the CLI sends on its ad requests (the chat's
  * `chatSessionId`, regenerated on a new chat) and the SAME User-Agent header
- * they carry (`Freebuff-CLI/<v>`), which is what Gravity sees on ads
+ * they carry (`TurboCode-CLI/<v>`), which is what Gravity sees on ads
  * (`resolveGravityUserAgent`: the header wins). Read from the sources
  * `buildAdAuctionRequest` reads, never copied, so the two cannot drift.
  *

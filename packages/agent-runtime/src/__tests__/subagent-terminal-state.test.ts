@@ -3,14 +3,14 @@
 import {
   TEST_AGENT_RUNTIME_IMPL,
   mockFileContext,
-} from '@codebuff/common/testing/fixtures/agent-runtime'
+} from '@turbocode/common/testing/fixtures/agent-runtime'
 import {
   printModeSubagentFinishSchema,
   type PrintModeEvent,
-} from '@codebuff/common/types/print-mode'
-import { getInitialSessionState } from '@codebuff/common/types/session-state'
-import { AbortError } from '@codebuff/common/util/error'
-import { assistantMessage } from '@codebuff/common/util/messages'
+} from '@turbocode/common/types/print-mode'
+import { getInitialSessionState } from '@turbocode/common/types/session-state'
+import { AbortError } from '@turbocode/common/util/error'
+import { assistantMessage } from '@turbocode/common/util/messages'
 import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test'
 
 import * as runAgentStep from '../run-agent-step'
@@ -19,7 +19,7 @@ import {
   executeSubagent,
 } from '../tools/handlers/tool/spawn-agent-utils'
 
-import type { AgentTemplate } from '@codebuff/common/types/agent-template'
+import type { AgentTemplate } from '@turbocode/common/types/agent-template'
 
 afterEach(() => mock.restore())
 

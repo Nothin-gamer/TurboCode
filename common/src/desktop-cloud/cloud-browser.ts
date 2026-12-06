@@ -1,7 +1,7 @@
 /**
- * The chat's cloud browser (docs/freebuff-cloud-browser.md): lightweight iframe
+ * The chat's cloud browser (docs/turbocode-cloud-browser.md): lightweight iframe
  * previews, or a Kernel Chromium in kiosk mode streamed over WebRTC. These
- * shapes cross the workspace gateway between freebuff-web and the Cloud API.
+ * shapes cross the workspace gateway between turbocode-web and the Cloud API.
  */
 
 export type CloudBrowserViewport = { width: number; height: number }

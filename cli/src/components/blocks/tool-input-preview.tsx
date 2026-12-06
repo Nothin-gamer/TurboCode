@@ -1,8 +1,8 @@
-import { formatPartialToolInput } from '@codebuff/common/util/partial-tool-input'
-import { sanitizeTerminalOutput } from '@codebuff/common/util/terminal-safe-text'
+import { formatPartialToolInput } from '@turbocode/common/util/partial-tool-input'
+import { sanitizeTerminalOutput } from '@turbocode/common/util/terminal-safe-text'
 import { memo } from 'react'
 
-import { getToolDisplayInfo } from '../../utils/codebuff-client'
+import { getToolDisplayInfo } from '../../utils/turbocode-client'
 import { ToolCallItem } from '../tools/tool-call-item'
 
 /** How much of the arguments being written stays on screen: the newest lines. */

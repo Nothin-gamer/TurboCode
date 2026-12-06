@@ -14,7 +14,7 @@ import path from 'path'
 import {
   flattenTree,
   getProjectFileTree,
-} from '@codebuff/common/project-file-tree'
+} from '@turbocode/common/project-file-tree'
 import { afterEach, describe, expect, it } from 'bun:test'
 
 import { getBundledRgPath } from '../native/ripgrep'
@@ -22,21 +22,21 @@ import { listProjectFilesWithRipgrep } from '../tools/list-project-files'
 
 const roots: string[] = []
 const realRg = getBundledRgPath()
-const rgPathBefore = process.env.CODEBUFF_RG_PATH
+const rgPathBefore = process.env.TURBOCODE_RG_PATH
 afterEach(() => {
   for (const root of roots.splice(0)) {
     rmSync(root, { recursive: true, force: true })
   }
-  if (rgPathBefore === undefined) delete process.env.CODEBUFF_RG_PATH
-  else process.env.CODEBUFF_RG_PATH = rgPathBefore
+  if (rgPathBefore === undefined) delete process.env.TURBOCODE_RG_PATH
+  else process.env.TURBOCODE_RG_PATH = rgPathBefore
 })
 
 /** Runs `script` (POSIX sh) as ripgrep; returns the directory holding it. */
 function fakeRipgrep(script: string): string {
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'codebuff-fake-rg-'))
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'turbocode-fake-rg-'))
   roots.push(dir)
   writeFileSync(path.join(dir, 'rg'), `#!/bin/sh\n${script}\n`, { mode: 0o755 })
-  process.env.CODEBUFF_RG_PATH = path.join(dir, 'rg')
+  process.env.TURBOCODE_RG_PATH = path.join(dir, 'rg')
   return dir
 }
 
@@ -62,7 +62,7 @@ async function exits(pid: number): Promise<boolean> {
 }
 
 function project(files: Record<string, string>): string {
-  const root = mkdtempSync(path.join(os.tmpdir(), 'codebuff-list-files-'))
+  const root = mkdtempSync(path.join(os.tmpdir(), 'turbocode-list-files-'))
   roots.push(root)
   for (const [file, contents] of Object.entries(files)) {
     mkdirSync(path.dirname(path.join(root, file)), { recursive: true })
@@ -93,16 +93,16 @@ async function listWithRipgrep(root: string): Promise<string[]> {
 describe('listProjectFilesWithRipgrep', () => {
   it('lists exactly the files the uncapped walk lists', async () => {
     const root = project({
-      '.gitignore': 'dist/\n*.log\n.env*\n!.env.example\n.codebuffignore\n',
+      '.gitignore': 'dist/\n*.log\n.env*\n!.env.example\n.turbocodeignore\n',
       '.env.example': '',
       '.env.local': '',
       'dist/bundle.js': '',
       'debug.log': '',
       'Crash.LOG': '',
       // Itself gitignored, and still applied.
-      '.codebuffignore': 'generated/\n',
+      '.turbocodeignore': 'generated/\n',
       'generated/types.ts': '',
-      'packages/app/.codebuffignore': 'fixtures/\n*.snap\n',
+      'packages/app/.turbocodeignore': 'fixtures/\n*.snap\n',
       'packages/app/.gitignore': 'out/\n',
       'packages/app/src/index.ts': '',
       'packages/app/src/index.snap': '',
@@ -144,7 +144,7 @@ describe('listProjectFilesWithRipgrep', () => {
       ]),
     )
     for (const hidden of [
-      '.codebuffignore',
+      '.turbocodeignore',
       '.env.local',
       'Crash.LOG',
       'app.min.js',
@@ -164,10 +164,10 @@ describe('listProjectFilesWithRipgrep', () => {
   })
 
   for (const agentDir of ['', 'packages/web/']) {
-    it(`re-includes what .gitignore excluded when ${agentDir || 'the root'}'s .codebuffignore says so`, async () => {
+    it(`re-includes what .gitignore excluded when ${agentDir || 'the root'}'s .turbocodeignore says so`, async () => {
       const root = project({
         '.gitignore': 'dist/\n*.log\n',
-        [`${agentDir}.codebuffignore`]: '!dist/\n!keep.log\n',
+        [`${agentDir}.turbocodeignore`]: '!dist/\n!keep.log\n',
         'packages/web/dist/app.js': '',
         'packages/web/keep.log': '',
         'packages/web/other.log': '',

@@ -2,7 +2,7 @@
  * Which store owns a project's runtime and build errors (Convex
  * `runtime_error` and `build_error`; Postgres tables of the same names) — the
  * checked-in switch for the first part of the sandboxes domain to leave
- * platform Convex (COD-742; runbook in docs/freebuff-sandbox-errors-postgres.md).
+ * platform Convex (COD-742; runbook in docs/turbocode-sandbox-errors-postgres.md).
  *
  * - `convex`   Convex writes and serves, exactly as before. The
  *              registry entries answer `unknown_function`, nothing reads the
@@ -12,7 +12,7 @@
  *              Postgres, and the browser reads both and compares
  *              (`convex_pg_shadow_mismatch`). Writes stay on Convex.
  * - `postgres` (current, Owen 2026-10-19) the web's error panels read and write Postgres, and the
- *              `/runtime-error` intake on freebuff.com writes Postgres. The
+ *              `/runtime-error` intake on turbocode.com writes Postgres. The
  *              chains keep running INSERT-ONLY, for the writers still on
  *              Convex (the Convex deploy pipeline's build errors, apps that
  *              report straight to `*.convex.site`): a new Convex row is added,

@@ -2,7 +2,7 @@
 export const THEME_REFERRAL_REQUIREMENT = 3 as const
 /**
  * The same at full access: one friend. Full-access accounts get a lower bar
- * on every referral reward (docs/freebuff-referral-rewards.md).
+ * on every referral reward (docs/turbocode-referral-rewards.md).
  */
 export const THEME_REFERRAL_REQUIREMENT_FULL_ACCESS = 1 as const
 
@@ -85,7 +85,7 @@ export type ThemeReferralPromptAction =
   | 'dismissed'
 
 /**
- * What every invite placement reports on `freebuff.theme_referral_prompt`:
+ * What every invite placement reports on `turbocode.theme_referral_prompt`:
  * the card's actions, plus `opened` for a placement that opens on a click and
  * the email invite's answer.
  */

@@ -123,7 +123,7 @@ jobs:
             // it is.
             const FORBIDDEN = [
               'web/',
-              'freebuff/web/',
+              'turbocode/web/',
               'packages/internal/',
               'packages/billing/',
               'packages/bigquery/',

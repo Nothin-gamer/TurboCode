@@ -6,7 +6,7 @@
  * RENDER_GIT_COMMIT. ECS injects ECS_CONTAINER_METADATA_URI_V4 into every
  * container; the task's id and availability zone come from that endpoint, and
  * the task definition carries SERVICE_NAME (the logical Render name, e.g.
- * `freebuff-web`, so dashboards and gates keep one key across platforms) and
+ * `turbocode-web`, so dashboards and gates keep one key across platforms) and
  * GIT_SHA.
  *
  * Never shim RENDER=true on ECS to reuse old gates: isRunningOnRender()

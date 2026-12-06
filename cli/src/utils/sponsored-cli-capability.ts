@@ -3,12 +3,12 @@ import {
   type CapabilityInspection,
   type SponsoredCapability,
   type SponsoredCapabilityReason,
-} from '@codebuff/common/ads/sponsored-capability'
-import { repoFullNameFromRemote } from '@codebuff/common/ads/sponsored-proposal-target'
+} from '@turbocode/common/ads/sponsored-capability'
+import { repoFullNameFromRemote } from '@turbocode/common/ads/sponsored-proposal-target'
 import {
   sponsoredLocalContainmentIsFloor,
   type SponsoredLocalContainment,
-} from '@codebuff/common/ads/sponsored-local-execution'
+} from '@turbocode/common/ads/sponsored-local-execution'
 import { existsSync, readFileSync } from 'fs'
 import { release } from 'node:os'
 import { join } from 'path'
@@ -103,7 +103,7 @@ function framework(
 
 function workspaceId(root: string): string | null {
   try {
-    const value = readFileSync(join(root, '.freebuff', 'project-id'), 'utf8')
+    const value = readFileSync(join(root, '.turbocode', 'project-id'), 'utf8')
       .trim()
       .toLowerCase()
     return UUID.test(value) ? value : null

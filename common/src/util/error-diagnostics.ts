@@ -2,7 +2,7 @@
  * What a client diagnostic row may say about an error: its message with whatever is specific to
  * one person replaced by a placeholder, and the class chain of an error that wraps another.
  * Desktop's `desktop.workspace_native` rows and the hosted page's `desktop.workspace_ipc` rows both
- * use it, so one failure groups the same way on either side (docs/logging.md, "Freebuff Desktop
+ * use it, so one failure groups the same way on either side (docs/logging.md, "TurboCode Desktop
  * runtime failures").
  *
  * Placeholders: `<url>`, `<email>`, `<q>` (a quoted name, branch or value), `<path>` (quoted or

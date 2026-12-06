@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import { isRetiredAdPlacement, RETIRED_AD_PLACEMENT_IDS } from '../retired-placements'
-import { PLACEMENT_SLOTS } from '../../constants/freebuff-placements'
+import { PLACEMENT_SLOTS } from '../../constants/turbocode-placements'
 
 describe('retired ad placements', () => {
   test('lists the removed Spotlight and Intermission ids, native and Web', () => {

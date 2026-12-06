@@ -1,28 +1,28 @@
 import { describe, expect, test } from 'bun:test'
 import {
-  FREEBUFF_FABLE_5_1_MODEL_ID,
-  isFreebuffSessionModelId,
-} from '@codebuff/common/constants/freebuff-models'
+  TURBOCODE_FABLE_5_1_MODEL_ID,
+  isTurboCodeSessionModelId,
+} from '@turbocode/common/constants/turbocode-models'
 import {
-  isFreebuffHelperOnSessionModel,
+  isTurboCodeHelperOnSessionModel,
   isFreeModeAllowedAgentModel,
-} from '@codebuff/common/constants/free-agents'
+} from '@turbocode/common/constants/free-agents'
 
 import { bundledAgents } from '../../agents/bundled-agents.generated'
-import { getFreebuffCliAgentIdForModel } from '../freebuff-agent-selection'
+import { getTurboCodeCliAgentIdForModel } from '../turbocode-agent-selection'
 
 describe('bundled Fable training campaign', () => {
   test('selects base2 and ships every recursively spawnable helper on an allowed model', () => {
-    const rootId = getFreebuffCliAgentIdForModel(FREEBUFF_FABLE_5_1_MODEL_ID)
+    const rootId = getTurboCodeCliAgentIdForModel(TURBOCODE_FABLE_5_1_MODEL_ID)
     expect(rootId).toBe('base2-free-fable')
     expect(
       isFreeModeAllowedAgentModel(
         'base3-free-fable',
-        FREEBUFF_FABLE_5_1_MODEL_ID,
+        TURBOCODE_FABLE_5_1_MODEL_ID,
       ),
     ).toBe(false)
     const root = bundledAgents[rootId]
-    expect(root.model).toBe(FREEBUFF_FABLE_5_1_MODEL_ID)
+    expect(root.model).toBe(TURBOCODE_FABLE_5_1_MODEL_ID)
     expect(root.toolNames).toContain('spawn_agents')
     // Fable repeatedly ended on cards without a written answer in live probes.
     expect(root.toolNames).not.toContain('suggest_followups')
@@ -55,8 +55,8 @@ describe('bundled Fable training campaign', () => {
       // A helper the server treats as helper traffic (file-picker and
       // file-lister on GPT-6 Luna) is not bound to the session's model.
       if (
-        isFreebuffSessionModelId(agent.model) &&
-        !isFreebuffHelperOnSessionModel(id, agent.model)
+        isTurboCodeSessionModelId(agent.model) &&
+        !isTurboCodeHelperOnSessionModel(id, agent.model)
       ) {
         expect(agent.model, `${id} would fail the session-model gate`).toBe(
           root.model,

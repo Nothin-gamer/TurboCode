@@ -13,7 +13,7 @@ import {
 import { dirname, join } from 'path'
 import { fileURLToPath } from 'url'
 
-import { freebuffModeDefine } from './freebuff-mode'
+import { turbocodeModeDefine } from './turbocode-mode'
 import {
   ensureOpenTuiNativeBundle,
   type OpenTuiNativeTarget,
@@ -129,7 +129,7 @@ async function main() {
     throw new Error('Version argument is required when building a binary')
   }
   // Before the slow prebuild steps, so a mislabelled free build fails at once.
-  const freebuffMode = freebuffModeDefine(binaryName, process.env)
+  const turbocodeMode = turbocodeModeDefine(binaryName, process.env)
 
   log(`Building ${binaryName} @ ${version}`)
 
@@ -167,14 +167,14 @@ async function main() {
 
   const defineFlags = [
     ['process.env.NODE_ENV', '"production"'],
-    ['process.env.CODEBUFF_IS_BINARY', '"true"'],
-    ['process.env.CODEBUFF_CLI_VERSION', `"${version}"`],
-    ['process.env.CODEBUFF_CLI_TARGET', `"${getCliTargetLabel(targetInfo)}"`],
-    ['process.env.FREEBUFF_MODE', `"${freebuffMode}"`],
+    ['process.env.TURBOCODE_IS_BINARY', '"true"'],
+    ['process.env.TURBOCODE_CLI_VERSION', `"${version}"`],
+    ['process.env.TURBOCODE_CLI_TARGET', `"${getCliTargetLabel(targetInfo)}"`],
+    ['process.env.TURBOCODE_MODE', `"${turbocodeMode}"`],
     // Releases build on GitHub Actions. A binary built anywhere else keeps its
     // token out of the macOS Keychain (auth-token-store.ts).
     [
-      'process.env.CODEBUFF_LOCAL_BUILD',
+      'process.env.TURBOCODE_LOCAL_BUILD',
       process.env.GITHUB_ACTIONS === 'true' ? '""' : '"true"',
     ],
     ...nextPublicEnvVars,
@@ -188,7 +188,7 @@ async function main() {
     '--no-compile-autoload-bunfig', // User project bunfig.toml must not affect the standalone CLI.
     // Bun's standalone executables load `.env` / `.env.local` from the
     // working directory by default. The SDK resolves its API base URL from
-    // `NEXT_PUBLIC_CODEBUFF_APP_URL` / `CODEBUFF_APP_URL` at runtime, so a
+    // `NEXT_PUBLIC_TURBOCODE_APP_URL` / `TURBOCODE_APP_URL` at runtime, so a
     // repository's `.env` could send every bearer-authenticated SDK call
     // (/api/v1/me, completions, agent runs) to a host of its choosing the
     // moment the CLI starts in it. A value exported in the user's own shell
@@ -322,7 +322,7 @@ function prepareOpenTuiNativeBundle(targetInfo: TargetInfo) {
 
   const packagesDir = dirname(corePackage.packageDir)
   const registry =
-    process.env.CODEBUFF_NPM_REGISTRY ?? process.env.NPM_REGISTRY_URL
+    process.env.TURBOCODE_NPM_REGISTRY ?? process.env.NPM_REGISTRY_URL
 
   for (const target of openTuiNativeTargets(targetInfo)) {
     const packageFolder = openTuiNativePackageFolder(target)

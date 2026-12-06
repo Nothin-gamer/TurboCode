@@ -1,7 +1,7 @@
-import type { FreebuffAccessTier } from '../constants/freebuff-models'
+import type { TurboCodeAccessTier } from '../constants/turbocode-models'
 
 export type SubscriberAccessTierCounts = Record<
-  FreebuffAccessTier | 'unknown',
+  TurboCodeAccessTier | 'unknown',
   number
 >
 

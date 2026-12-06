@@ -16,7 +16,7 @@ export const PROJECTS = [
   },
   {
     id: 'sites',
-    name: 'Freebuff Sites / Templates / Community portal',
+    name: 'TurboCode Sites / Templates / Community portal',
     owner: 'Victor',
   },
   { id: 'cloud', name: 'Cloud Projects and Sandboxes', owner: 'Victor' },

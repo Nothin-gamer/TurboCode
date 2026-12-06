@@ -29,22 +29,20 @@ test('generated addresses are valid, unreserved labels', () => {
 
 const RESERVED = 'This subdomain is reserved. Choose another name.'
 
-test('a chosen address may not be reserved or read as Freebuff', () => {
+test('a chosen address may not be reserved or read as TurboCode', () => {
   for (const label of [
     'customers',
     `site-${'a'.repeat(32)}`,
-    // The hosting reserved words freebuff.app refuses.
+    // The hosting reserved words turbocode.app refuses.
     'login',
     'Admin',
     'auth',
     'wallet',
     // Brand look-alikes, anywhere in the label.
-    'freebuff',
-    'freebuff-airdrop',
-    'free-buff',
-    'fr33buff-claim',
-    'codebuff',
-    'c0debuf',
+    'turbocode',
+    'turbocode-airdrop',
+    'turbo-code',
+    'turb0c0de-claim',
     // Punycode, which can render as Unicode look-alikes (Cyrillic `аррӏе`).
     'xn--80ak6aa92e',
   ])
@@ -54,23 +52,23 @@ test('a chosen address may not be reserved or read as Freebuff', () => {
 })
 
 test('a generated address drops the brand instead of refusing the site', () => {
-  expect(siteNameSlug('Freebuff Airdrop')).toBe('airdrop')
+  expect(siteNameSlug('TurboCode Airdrop')).toBe('airdrop')
   // A word that embeds the name goes whole.
-  expect(siteNameSlug('FreebuffAirdrop')).toBe('site')
-  expect(siteNameSlug('FreebuffAirdrop Live')).toBe('live')
-  expect(siteNameSlug('Claim your FR33 BUFF tokens!')).toBe('claim-your-tokens')
-  expect(siteNameSlug('Codebuff × Freebuff Wallet')).toBe('wallet')
+  expect(siteNameSlug('TurboCodeAirdrop')).toBe('site')
+  expect(siteNameSlug('TurboCodeAirdrop Live')).toBe('live')
+  expect(siteNameSlug('Claim your TURB0C0DE tokens!')).toBe('claim-your-tokens')
+  expect(siteNameSlug('TurboCode × TurboCode Wallet')).toBe('wallet')
   // Fullwidth letters fold to ASCII before the check.
-  expect(siteNameSlug('Ｆｒｅｅｂｕｆｆ Drop')).toBe('drop')
-  expect(siteNameSlug('FREEBUFF')).toBe('site')
+  expect(siteNameSlug('ＴｕｒｂｏＣｏｄｅ Drop')).toBe('drop')
+  expect(siteNameSlug('TURBOCODE')).toBe('site')
   // The cut happens before the length cap, so a long name keeps its words.
-  expect(siteNameSlug('freebuff ' + 'a'.repeat(60))).toBe('a'.repeat(48))
+  expect(siteNameSlug('turbocode ' + 'a'.repeat(60))).toBe('a'.repeat(48))
   for (const name of [
-    'Freebuff Airdrop',
-    'free buff',
-    'fr33-8uff',
-    'Official Codebuff',
-    'freefreebuffbuff',
+    'TurboCode Airdrop',
+    'turbo code',
+    'turb0c0de',
+    'Official TurboCode',
+    'turbocodeairdrop',
   ]) {
     const { production, preview } = generatedSiteSubdomains(
       siteNameSlug(name),

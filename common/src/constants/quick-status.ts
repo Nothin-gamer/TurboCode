@@ -1,7 +1,7 @@
 /**
  * The quick status line: one short sentence, written by a small model from the
  * user's new message and the agent's last reply, that the hosted workspace shows
- * while a Freebuff turn waits for its first output. It is presentation only:
+ * while a TurboCode turn waits for its first output. It is presentation only:
  * never stored, never part of the transcript or of any model's context.
  */
 

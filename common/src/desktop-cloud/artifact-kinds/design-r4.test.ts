@@ -311,7 +311,7 @@ describe('clipboard', () => {
     expect(pasted.ids).not.toContain('row')
     expect(validateDesign(pasted.design).ok).toBe(true)
     expect(parseClipboard('hello')).toBeNull()
-    expect(parseClipboard('{"kind":"freebuff-design-nodes"}')).toBeNull()
+    expect(parseClipboard('{"kind":"turbocode-design-nodes"}')).toBeNull()
     expect(copyNodes(R4, 'a', ['a-root'])).toBeNull()
   })
 

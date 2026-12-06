@@ -5,7 +5,7 @@ import { createAgentBlock } from '../message-block-helpers'
 import { applyToolInput } from '../tool-input-blocks'
 
 import type { ContentBlock } from '../../types/chat'
-import type { PrintModeToolInput } from '@codebuff/common/types/print-mode'
+import type { PrintModeToolInput } from '@turbocode/common/types/print-mode'
 
 const input = (
   delta: string,

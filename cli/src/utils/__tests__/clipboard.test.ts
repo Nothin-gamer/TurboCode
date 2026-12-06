@@ -2,7 +2,7 @@ import * as childProcess from 'child_process'
 import { EventEmitter } from 'events'
 import * as fs from 'fs'
 
-import { createMockTimers } from '@codebuff/common/testing/mocks/timers'
+import { createMockTimers } from '@turbocode/common/testing/mocks/timers'
 import { describe, test, expect, beforeEach, afterEach, spyOn } from 'bun:test'
 
 import {
@@ -18,7 +18,7 @@ import {
 } from '../clipboard'
 import { logger } from '../logger'
 
-import type { MockTimers } from '@codebuff/common/testing/mocks/timers'
+import type { MockTimers } from '@turbocode/common/testing/mocks/timers'
 
 /**
  * Tests for clipboard.ts functionality.

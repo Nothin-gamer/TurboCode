@@ -1,5 +1,5 @@
 /**
- * Freebuff Sheets — round-4 edits shared by the page and the agent's ops: copy a block with
+ * TurboCode Sheets — round-4 edits shared by the page and the agent's ops: copy a block with
  * relative references, fold rows/columns into groups, grid lines, the workbook's locale and
  * time zone, and fitting a column to its text. Pure; each returns its input unchanged (or an
  * error) when it cannot apply.

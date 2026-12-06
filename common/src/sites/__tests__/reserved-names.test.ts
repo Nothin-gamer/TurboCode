@@ -2,9 +2,9 @@ import { describe, expect, test } from 'bun:test'
 
 import {
   RESERVED_HOSTING_SLUGS,
-  impersonatesFreebuff,
+  impersonatesTurboCode,
   isReservedHostingSlug,
-  withoutFreebuffBrand,
+  withoutTurboCodeBrand,
 } from '../reserved-names'
 
 describe('isReservedHostingSlug', () => {
@@ -19,7 +19,7 @@ describe('isReservedHostingSlug', () => {
     }
   })
 
-  test('reserves the hosts that have their own DNS record in the freebuff.app zone', () => {
+  test('reserves the hosts that have their own DNS record in the turbocode.app zone', () => {
     for (const slug of ['auth', 'integrations', 'buffcraft']) {
       expect(isReservedHostingSlug(slug)).toBe(true)
     }
@@ -37,98 +37,95 @@ describe('isReservedHostingSlug', () => {
     expect(isReservedHostingSlug('author')).toBe(false)
   })
 
-  test('stays exact: freebuff.app does not get the brand rule', () => {
-    expect(isReservedHostingSlug('freebuff')).toBe(true)
-    expect(isReservedHostingSlug('freebuffairdrop')).toBe(false)
+  test('stays exact: turbocode.app does not get the brand rule', () => {
+    expect(isReservedHostingSlug('turbocode')).toBe(true)
+    expect(isReservedHostingSlug('turbocodeairdrop')).toBe(false)
   })
 })
 
-describe('impersonatesFreebuff', () => {
-  test('catches either name anywhere in a label', () => {
+describe('impersonatesTurboCode', () => {
+  test('catches the name anywhere in a label', () => {
     for (const label of [
-      'freebuff',
-      'codebuff',
-      'freebuff-airdrop',
-      'claim-freebuff',
-      'freebuffairdrop',
-      'my-codebuff-wallet',
-      'FreeBuff',
+      'turbocode',
+      'turbocode-airdrop',
+      'claim-turbocode',
+      'turbocodeairdrop',
+      'my-turbocode-wallet',
+      'TurboCode',
+      'TURBOCODE',
     ])
-      expect(impersonatesFreebuff(label)).toBe(true)
+      expect(impersonatesTurboCode(label)).toBe(true)
   })
 
   test('catches look-alike spellings', () => {
     for (const label of [
       // Hyphens between letters.
-      'free-buff',
-      'f-r-e-e-b-u-f-f',
-      'code-buff-app',
+      'turbo-code',
+      't-u-r-b-o-c-o-d-e',
       // A doubled letter written once, a letter repeated.
-      'frebuff',
-      'freebuf',
-      'frebuf',
-      'freeebuff',
-      'freebufff',
-      'codebuf',
+      'turbocoode',
+      'turbocodee',
       // Characters that read as a letter.
-      'fr33buff',
-      'free8uff',
-      'freebvff',
-      'c0debuff',
-      'coclebuff',
-      'c0d3-8uff',
+      'turb0code',
+      'turboc0de',
+      'turbocod3',
+      'tur8ocode',
+      'tvrbocode',
+      'turbococle',
     ])
-      expect(impersonatesFreebuff(label)).toBe(true)
+      expect(impersonatesTurboCode(label)).toBe(true)
   })
 
   test('leaves ordinary names alone', () => {
     for (const label of [
+      'turbo',
+      'code',
+      'coder',
       'buff',
       'buffcraft',
       'free',
       'free-stuff',
-      'freedom-buffalo',
-      'code',
-      'code-camp',
+      'turbine',
       'coffee-buff',
-      'freebie',
       'my-cool-app',
     ])
-      expect(impersonatesFreebuff(label)).toBe(false)
+      expect(impersonatesTurboCode(label)).toBe(false)
   })
 
   test('is strict where a word only embeds a name', () => {
     // Accepted false positives: one rename for the owner.
-    expect(impersonatesFreebuff('free-buffet')).toBe(true)
-    expect(impersonatesFreebuff('codebuffer')).toBe(true)
+    expect(impersonatesTurboCode('turbocodeer')).toBe(true)
+    expect(impersonatesTurboCode('turbo-coder')).toBe(true)
   })
 })
 
-describe('withoutFreebuffBrand', () => {
+describe('withoutTurboCodeBrand', () => {
   test('drops the words that read as the name', () => {
-    expect(withoutFreebuffBrand('freebuff-airdrop')).toBe('airdrop')
-    expect(withoutFreebuffBrand('claim-your-fr33-buff-tokens')).toBe(
+    expect(withoutTurboCodeBrand('turbocode-airdrop')).toBe('airdrop')
+    expect(withoutTurboCodeBrand('claim-your-turb0c0de-tokens')).toBe(
       'claim-your-tokens',
     )
-    expect(withoutFreebuffBrand('codebuff-x-freebuff-wallet')).toBe('x-wallet')
-    expect(withoutFreebuffBrand('my-cool-app')).toBe('my-cool-app')
+    expect(withoutTurboCodeBrand('turbocode-x-turbocode-wallet')).toBe(
+      'x-wallet',
+    )
+    expect(withoutTurboCodeBrand('my-cool-app')).toBe('my-cool-app')
   })
 
   test('drops a word that embeds the name whole, leaving no fragment', () => {
-    expect(withoutFreebuffBrand('freebuffairdrop-now')).toBe('now')
-    // A partial cut would leave `reebuff`.
-    expect(withoutFreebuffBrand('codebufffreebuff-drop')).toBe('drop')
+    expect(withoutTurboCodeBrand('turbocodeairdrop-now')).toBe('now')
+    // A partial cut would leave `rbocode`.
+    expect(withoutTurboCodeBrand('turbocodeturbocode-drop')).toBe('drop')
   })
 
   test('repeats until no run of words reads as the name', () => {
-    // Dropping `codebuff` joins `free` and `buff`.
-    expect(withoutFreebuffBrand('free-codebuff-buff-airdrop')).toBe('airdrop')
-    for (const label of ['f-r-e-e-b-u-f-f-x', 'free-free-buff-buff-drop'])
-      expect(impersonatesFreebuff(withoutFreebuffBrand(label))).toBe(false)
+    // Dropping the spread-out name joins the pieces around it.
+    expect(withoutTurboCodeBrand('t-u-r-b-o-c-o-d-e-airdrop')).toBe('airdrop')
+    for (const label of ['turbocode-x-turbocode-drop'])
+      expect(impersonatesTurboCode(withoutTurboCodeBrand(label))).toBe(false)
   })
 
   test('can leave nothing', () => {
-    expect(withoutFreebuffBrand('freebuff')).toBe('')
-    expect(withoutFreebuffBrand('free-buff-codebuff')).toBe('')
+    expect(withoutTurboCodeBrand('turbocode')).toBe('')
+    expect(withoutTurboCodeBrand('turbo-code-turbocode')).toBe('')
   })
 })

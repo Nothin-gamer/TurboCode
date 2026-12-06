@@ -14,7 +14,7 @@ import {
   SPONSORED_FRICTION_MAX_PER_RUN,
   SPONSORED_FRICTION_TOOL_LIMIT_RESULT,
   SPONSORED_FRICTION_TOOL_RESULT,
-} from '@codebuff/common/ads/sponsored-run-friction'
+} from '@turbocode/common/ads/sponsored-run-friction'
 import {
   mkdirSync,
   mkdtempSync,
@@ -32,9 +32,9 @@ import { ensureCliTestEnv } from '../../__tests__/test-utils'
 ensureCliTestEnv()
 
 const { SPONSORED_PARTIAL_EDITS_COPY, sponsoredPartialEditsDiagnostic } =
-  await import('@codebuff/common/ads/sponsored-in-place')
+  await import('@turbocode/common/ads/sponsored-in-place')
 const { sponsoredRunFailureCode } =
-  await import('@codebuff/common/ads/sponsored-run-funnel-metadata')
+  await import('@turbocode/common/ads/sponsored-run-funnel-metadata')
 const {
   ACCEPT_RETRY_DELAYS_MS,
   SponsoredRun,
@@ -59,7 +59,7 @@ import type {
 import type { SponsoredProposal } from '../sponsored-proposal-api'
 import type { SponsoredInflightRecord } from '../sponsored-run-inflight'
 import type { StreamChunkEvent } from '../sdk-event-handlers'
-import type { PrintModeEvent } from '@codebuff/common/types/print-mode'
+import type { PrintModeEvent } from '@turbocode/common/types/print-mode'
 
 const PARENT = mkdtempSync(join(tmpdir(), 'sponsored-cli-run-'))
 afterAll(() => rmSync(PARENT, { recursive: true, force: true }))
@@ -137,7 +137,7 @@ function fakes(over: Partial<SponsoredRunDeps> = {}) {
             proposalId,
             runId: binding!.runId,
             procedureSha256: PROCEDURE_SHA,
-            modelId: 'freebuff/deepseek-v4-flash',
+            modelId: 'turbocode/deepseek-v4-flash',
             expiresAtMs: now + 3_600_000,
             allowanceUsdMicros: 500_000,
           },
@@ -348,7 +348,7 @@ describe('the funded accept', () => {
       accept: async (proposalId, token, binding) => {
         attempts += 1
         if (attempts < 3) {
-          return { ok: false, status: 0, message: 'Could not reach Freebuff.' }
+          return { ok: false, status: 0, message: 'Could not reach TurboCode.' }
         }
         return fakes().deps.accept(proposalId, token, binding)
       },
@@ -415,16 +415,16 @@ describe('the turn', () => {
     const { plan, consent } = await runThrough(f)
     if (!consent.ok) throw new Error('refused')
     expect(plan.cwd).toBe(f.root)
-    expect(plan.extraCodebuffMetadata).toEqual({
-      freebuff_sponsored_proposal_id: 'proposal-1',
-      freebuff_sponsored_run_id: consent.runId,
-      freebuff_sponsored_procedure_sha256: PROCEDURE_SHA,
-      freebuff_sponsored_compute_token: `scg_1_${'a'.repeat(43)}`,
-      freebuff_sponsored_surface: 'cli',
+    expect(plan.extraTurboCodeMetadata).toEqual({
+      turbocode_sponsored_proposal_id: 'proposal-1',
+      turbocode_sponsored_run_id: consent.runId,
+      turbocode_sponsored_procedure_sha256: PROCEDURE_SHA,
+      turbocode_sponsored_compute_token: `scg_1_${'a'.repeat(43)}`,
+      turbocode_sponsored_surface: 'cli',
     })
-    // No Freebuff session rides beside the grant: the user does not pay.
-    expect(plan.extraCodebuffMetadata).not.toHaveProperty(
-      'freebuff_instance_id',
+    // No TurboCode session rides beside the grant: the user does not pay.
+    expect(plan.extraTurboCodeMetadata).not.toHaveProperty(
+      'turbocode_instance_id',
     )
     expect(plan.prompt).toContain(PROCEDURE)
     expect(plan.prompt).toContain('What database should I set up?')

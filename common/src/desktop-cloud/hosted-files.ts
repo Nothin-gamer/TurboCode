@@ -38,7 +38,7 @@ export type HostedFilesHost = {
   request<T extends HostedFilesRequest>(input: T): Promise<HostedFilesResponses[T['operation']]>
   /** Shows the file in Finder or the platform's file manager; absent before Desktop supported it. */
   reveal?(input: HostedBrowserScope & { path: string }): Promise<void>
-  /** A private `freebuff-media:` URL that streams a playable file from this computer by byte
+  /** A private `turbocode-media:` URL that streams a playable file from this computer by byte
    * range, never through a server. Absent before Desktop supported it. */
   mediaUrl?(input: HostedBrowserScope & { path: string }): Promise<string>
 }

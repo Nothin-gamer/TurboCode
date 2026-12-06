@@ -1,4 +1,4 @@
-import { FREEBUFF_SPACE_BUNNY_ALPHA_MODEL_ID } from '@codebuff/common/constants/freebuff-models'
+import { TURBOCODE_SPACE_BUNNY_ALPHA_MODEL_ID } from '@turbocode/common/constants/turbocode-models'
 
 import { createBase3CliRoot } from './base3'
 
@@ -12,8 +12,8 @@ import { createBase3CliRoot } from './base3'
  */
 const definition = {
   ...createBase3CliRoot({
-    model: FREEBUFF_SPACE_BUNNY_ALPHA_MODEL_ID,
-    isFreebuff: true,
+    model: TURBOCODE_SPACE_BUNNY_ALPHA_MODEL_ID,
+    isTurboCode: true,
   }),
   id: 'base3-free-space-bunny-alpha',
   displayName: 'Buffy on Space Bunny Alpha',

@@ -13,7 +13,7 @@ import {
 const row = (id: string, label = id) => ({ id, label, tagline: '' })
 const labels = (rows: { label: string }[]) => rows.map((item) => item.label)
 
-// Desktop's list before Claude Code answers (freebuff-desktop/src/shared/models.ts).
+// Desktop's list before Claude Code answers (turbocode-desktop/src/shared/models.ts).
 const FALLBACK = [
   row('claude-opus-5-5', 'Opus 5.5'),
   row('claude-fable-5-2', 'Fable 5.2'),
@@ -92,7 +92,7 @@ test('a fresh pick of an older Claude id starts on its family\'s newest', () => 
   expect(currentClaudeModel('claude-opus-4-5')).toBe('claude-opus-5-5')
   expect(currentClaudeModel('claude-haiku-4-5-20251001')).toBe('claude-haiku-5-5')
   expect(currentClaudeModel('claude-sonnet-5')).toBe('claude-sonnet-5-5')
-  // The newest, and a newer one than Freebuff knows, are left as they are.
+  // The newest, and a newer one than TurboCode knows, are left as they are.
   expect(currentClaudeModel('claude-opus-5-5')).toBe('claude-opus-5-5')
   expect(currentClaudeModel('claude-opus-6')).toBe('claude-opus-6')
   // Aliases and other ids name no versioned Claude model.

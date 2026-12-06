@@ -15,8 +15,8 @@
     "skipLibCheck": true,
     "preserveSymlinks": false,
     "paths": {
-      "@codebuff/sdk": ["../sdk/src/index.ts"],
-      "@codebuff/common/*": ["../common/src/*"]
+      "@turbocode/sdk": ["../sdk/src/index.ts"],
+      "@turbocode/common/*": ["../common/src/*"]
     }
   },
   "include": ["src/**/*", "scripts/**/*.ts"],

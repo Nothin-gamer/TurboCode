@@ -2,17 +2,17 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 
-import { finding, type DoctorReport } from '@codebuff/common/doctor/types'
-import { createRedactor } from '@codebuff/common/doctor/redact'
-import { runDoctorChecks, type DoctorCheck } from '@codebuff/common/doctor/run'
-import { doctorAskPrompt, doctorReportMarkdown, doctorReportText } from '@codebuff/common/doctor/report'
+import { finding, type DoctorReport } from '@turbocode/common/doctor/types'
+import { createRedactor } from '@turbocode/common/doctor/redact'
+import { runDoctorChecks, type DoctorCheck } from '@turbocode/common/doctor/run'
+import { doctorAskPrompt, doctorReportMarkdown, doctorReportText } from '@turbocode/common/doctor/report'
 import {
   clockFinding, dnsFindings, endpointFindings, environmentFindings, hostsFileEntries, hostsFilePath, hostsFinding,
   inspectTls, probeEndpoint, proxyFindings, readClockSkew, tlsFinding,
-} from '@codebuff/common/doctor/node/network'
-import { architectureFinding, diskFinding, longPathFinding, memoryFinding, syncProviderFor, tempDirFinding, watcherLimitFinding } from '@codebuff/common/doctor/node/system'
-import { gitFolderFinding, gitFolderState, gitInstallFindings, runCommand, type RunCommand } from '@codebuff/common/doctor/node/git'
-import { processTable } from '@codebuff/common/doctor/node/processes'
+} from '@turbocode/common/doctor/node/network'
+import { architectureFinding, diskFinding, longPathFinding, memoryFinding, syncProviderFor, tempDirFinding, watcherLimitFinding } from '@turbocode/common/doctor/node/system'
+import { gitFolderFinding, gitFolderState, gitInstallFindings, runCommand, type RunCommand } from '@turbocode/common/doctor/node/git'
+import { processTable } from '@turbocode/common/doctor/node/processes'
 
 import { getSystemProcessEnv } from '../utils/env'
 
@@ -109,12 +109,12 @@ export async function buildDoctorReport(input: {
     { id: 'temp', area: 'system', run: async () => [await tempDirFinding(os.tmpdir(), redact)] },
     { id: 'system', area: 'system', run: async c => [architectureFinding(platform), memoryFinding(), watcherLimitFinding(platform), await longPathFinding([c.cwd], platform)].filter(f => f !== null) },
     { id: 'network', area: 'network', timeoutMs: 10_000, run: async () => endpointFindings(await Promise.all([
-      { id: 'api', label: 'the Freebuff API', url: input.apiUrl },
-      { id: 'web', label: 'freebuff.com', url: 'https://freebuff.com' },
+      { id: 'api', label: 'the TurboCode API', url: input.apiUrl },
+      { id: 'web', label: 'turbocode.com', url: 'https://turbocode.com' },
       { id: 'npm', label: 'the npm registry (updates)', url: 'https://registry.npmjs.org/' },
     ].map(endpoint => probeEndpoint(endpoint, { fetch: fetcher })))) },
     { id: 'tls', area: 'network', run: async () => [tlsFinding(apiHost, await inspectTls(apiHost))] },
-    { id: 'dns', area: 'network', run: () => dnsFindings([apiHost, 'freebuff.com']) },
+    { id: 'dns', area: 'network', run: () => dnsFindings([apiHost, 'turbocode.com']) },
     { id: 'hosts', area: 'network', run: () => { try { return [hostsFinding(hostsFileEntries(fs.readFileSync(hostsFilePath(platform, env), 'utf8')))] } catch { return [] } } },
     { id: 'proxy', area: 'network', run: () => proxyFindings(env) },
     { id: 'environment', area: 'environment', run: () => environmentFindings(env) },

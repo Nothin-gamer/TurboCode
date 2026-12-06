@@ -1,16 +1,16 @@
 import {
   isIdleReturn,
   SUMMARY_IDLE_MS,
-} from '@codebuff/agent-runtime/conversation-summary'
-import { countTokensMessages } from '@codebuff/agent-runtime/util/token-counter'
-import { getInitialSessionState } from '@codebuff/common/types/session-state'
-import { getStubProjectFileContext } from '@codebuff/common/util/file'
+} from '@turbocode/agent-runtime/conversation-summary'
+import { countTokensMessages } from '@turbocode/agent-runtime/util/token-counter'
+import { getInitialSessionState } from '@turbocode/common/types/session-state'
+import { getStubProjectFileContext } from '@turbocode/common/util/file'
 import { describe, expect, test } from 'bun:test'
 
 import { buildCancelledSessionState } from '../run'
 
-import type { Message } from '@codebuff/common/types/messages/codebuff-message'
-import type { SessionState } from '@codebuff/common/types/session-state'
+import type { Message } from '@turbocode/common/types/messages/turbocode-message'
+import type { SessionState } from '@turbocode/common/types/session-state'
 
 /**
  * The state a cancelled or errored turn persists is built HERE, after the

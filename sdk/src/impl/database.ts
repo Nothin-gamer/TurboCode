@@ -2,12 +2,12 @@ import {
   AGENT_TRUST_GATE_HEADER,
   AGENT_TRUST_GATE_HEADER_VALUE,
   MAX_AGENT_STEP_ROWS,
-} from '@codebuff/common/constants/agents'
-import { FREEBUFF_ACTING_USER_HEADER } from '@codebuff/common/constants/freebuff-models'
-import { validateSingleAgent } from '@codebuff/common/templates/agent-validation'
-import { DynamicAgentTemplateSchema } from '@codebuff/common/types/dynamic-agent-template'
-import { getErrorObject } from '@codebuff/common/util/error'
-import { truncateString } from '@codebuff/common/util/string'
+} from '@turbocode/common/constants/agents'
+import { TURBOCODE_ACTING_USER_HEADER } from '@turbocode/common/constants/turbocode-models'
+import { validateSingleAgent } from '@turbocode/common/templates/agent-validation'
+import { DynamicAgentTemplateSchema } from '@turbocode/common/types/dynamic-agent-template'
+import { getErrorObject } from '@turbocode/common/util/error'
+import { truncateString } from '@turbocode/common/util/string'
 import z from 'zod/v4'
 
 import {
@@ -38,9 +38,9 @@ import type {
   GetUserInfoFromApiKeyOutput,
   StartAgentRunFn,
   UserColumn,
-} from '@codebuff/common/types/contracts/database'
-import type { DynamicAgentTemplate } from '@codebuff/common/types/dynamic-agent-template'
-import type { ParamsOf } from '@codebuff/common/types/function-params'
+} from '@turbocode/common/types/contracts/database'
+import type { DynamicAgentTemplate } from '@turbocode/common/types/dynamic-agent-template'
+import type { ParamsOf } from '@turbocode/common/types/function-params'
 
 type CachedUserInfo = Partial<
   NonNullable<Awaited<GetUserInfoFromApiKeyOutput<UserColumn>>>
@@ -260,9 +260,9 @@ const PUBLISHED_VERSION = /^(latest|\d+\.\d+\.\d+)$/
  */
 export async function fetchAgentFromDatabase(
   params: ParamsOf<FetchAgentFromDatabaseFn> & {
-    /** `CodebuffClientOptions.trustedAgentPublishers`; unioned with the env var. */
+    /** `TurboCodeClientOptions.trustedAgentPublishers`; unioned with the env var. */
     trustedAgentPublishers?: readonly string[]
-    /** Test seam for the `CODEBUFF_TRUSTED_AGENT_PUBLISHERS` read. */
+    /** Test seam for the `TURBOCODE_TRUSTED_AGENT_PUBLISHERS` read. */
     readTrustedAgentPublishersEnv?: () => string | undefined
   },
 ): ReturnType<FetchAgentFromDatabaseFn> {
@@ -277,8 +277,8 @@ export async function fetchAgentFromDatabase(
   const requestedVersion = version ? version : 'latest'
 
   // The trust gate below judges the REQUESTED publisher, so the URL must not be
-  // able to name another one: `codebuff/x@..\..\evil\payload\latest` resolves
-  // (WHATWG treats `\` as `/`) to evil's agent while the gate sees `codebuff`.
+  // able to name another one: `turbocode/x@..\..\evil\payload\latest` resolves
+  // (WHATWG treats `\` as `/`) to evil's agent while the gate sees `turbocode`.
   // Each segment is held to the shape the registry assigns.
   if (
     !PUBLISHED_ID_SEGMENT.test(publisherId) ||
@@ -419,7 +419,7 @@ export async function startAgentRun(
         method: 'POST',
         headers: {
           Authorization: `Bearer ${apiKey}`,
-          ...(userId ? { [FREEBUFF_ACTING_USER_HEADER]: userId } : {}),
+          ...(userId ? { [TURBOCODE_ACTING_USER_HEADER]: userId } : {}),
         },
         body: JSON.stringify({
           action: 'START',
@@ -435,7 +435,7 @@ export async function startAgentRun(
       const bodyText = await response.text().catch(() => '<unreadable body>')
       logger.error({ response }, 'startAgentRun request failed')
       // The passed-in `logger` may silently drop unallowlisted error events
-      // (see freebuff/web/src/server/agent-runner/logger.ts), which turns a
+      // (see turbocode/web/src/server/agent-runner/logger.ts), which turns a
       // real failure here into an opaque "Failed to start agent run" with no
       // way to diagnose it. Always surface the raw HTTP status/body too.
       console.error('[startAgentRun] request failed', {
@@ -498,7 +498,7 @@ export async function finishAgentRun(
         method: 'POST',
         headers: {
           Authorization: `Bearer ${apiKey}`,
-          ...(userId ? { [FREEBUFF_ACTING_USER_HEADER]: userId } : {}),
+          ...(userId ? { [TURBOCODE_ACTING_USER_HEADER]: userId } : {}),
         },
         body: JSON.stringify({
           action: 'FINISH',

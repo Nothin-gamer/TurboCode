@@ -1,15 +1,15 @@
-import { buildArray } from '@codebuff/common/util/array'
+import { buildArray } from '@turbocode/common/util/array'
 import {
-  FREEBUFF_GEMINI_THINKER_AGENT_ID,
-  FREEBUFF_GEMINI_THINKER_INSTRUCTIONS_PROMPT,
-  FREEBUFF_GEMINI_THINKER_SYSTEM_INSTRUCTION,
-} from '@codebuff/common/constants/freebuff-gemini-thinker'
-import { FREEBUFF_REVIEWER_AGENT_ID_BY_MODEL } from '@codebuff/common/constants/free-agents'
+  TURBOCODE_GEMINI_THINKER_AGENT_ID,
+  TURBOCODE_GEMINI_THINKER_INSTRUCTIONS_PROMPT,
+  TURBOCODE_GEMINI_THINKER_SYSTEM_INSTRUCTION,
+} from '@turbocode/common/constants/turbocode-gemini-thinker'
+import { TURBOCODE_REVIEWER_AGENT_ID_BY_MODEL } from '@turbocode/common/constants/free-agents'
 import {
-  canFreebuffModelSpawnGeminiThinker,
-  FREEBUFF_FABLE_5_1_MODEL_ID,
-  FREEBUFF_MIMO_V25_MODEL_ID,
-} from '@codebuff/common/constants/freebuff-models'
+  canTurboCodeModelSpawnGeminiThinker,
+  TURBOCODE_FABLE_5_1_MODEL_ID,
+  TURBOCODE_MIMO_V25_MODEL_ID,
+} from '@turbocode/common/constants/turbocode-models'
 
 import {
   FABLE_PROVIDER_OPTIONS,
@@ -37,13 +37,13 @@ type Base2Mode = 'default' | 'free' | 'lite' | 'max'
 /**
  * Free mode's model when a root names none: the unqualified base2-free agent
  * (legacy callers, the Web/Cloud fallback root, and the base2-free evals). New
- * Freebuff clients select an explicit free variant from the model picker.
+ * TurboCode clients select an explicit free variant from the model picker.
  *
- * MiMo v2.6 Flash Fast since 2026-10-24, the Freebuff default and already on
+ * MiMo v2.6 Flash Fast since 2026-10-24, the TurboCode default and already on
  * base2-free's allowlist. It was MiniMax M3 until then, two months after M3 was
  * withdrawn: no session could be admitted on it, so a client that fell back to
  * this root was told to update, while the nightly buffbench run (which calls
- * as the Freebuff Web service account, exempt from the retired-model 410) was
+ * as the TurboCode Web service account, exempt from the retired-model 410) was
  * the last thing still spending on MiniMax: ~3.5k messages and ~$30 a day on
  * Fireworks, 09:00-12:00 UTC.
  */
@@ -51,18 +51,18 @@ const MODEL_BY_MODE = {
   default: OPUS_MODEL,
   max: OPUS_MODEL,
   lite: LITE_MODEL,
-  free: FREEBUFF_MIMO_V25_MODEL_ID,
+  free: TURBOCODE_MIMO_V25_MODEL_ID,
 } satisfies Record<Base2Mode, SecretAgentDefinition['model']>
 
 /**
- * The reviewer each lean model reviews with, per product. Codebuff adds lite's
- * own reviewer on top of the shared ones; Freebuff deliberately gets only the
+ * The reviewer each lean model reviews with, per product. TurboCode adds lite's
+ * own reviewer on top of the shared ones; TurboCode deliberately gets only the
  * free-tier map, so no free session can resolve to code-reviewer-lite even if a
- * freebuff agent were pointed at lite's model. Anything unmapped falls back to
+ * turbocode agent were pointed at lite's model. Anything unmapped falls back to
  * DeepSeek Flash — cheap, and allowed in a free session.
  */
-const CODEBUFF_REVIEWER_BY_MODEL: Record<string, string> = {
-  ...FREEBUFF_REVIEWER_AGENT_ID_BY_MODEL,
+const TURBOCODE_REVIEWER_BY_MODEL: Record<string, string> = {
+  ...TURBOCODE_REVIEWER_AGENT_ID_BY_MODEL,
   [LITE_MODEL]: 'code-reviewer-lite',
 }
 const FALLBACK_REVIEWER_AGENT_ID = 'code-reviewer-deepseek-flash'
@@ -95,27 +95,27 @@ export function createBase2(
   const isMax = mode === 'max'
   // Product identity and orchestration shape used to be one flag, which told
   // paying lite users they were "coding with AI for free" on a product they
-  // weren't using. isFreebuff picks the branding and the meta-information
+  // weren't using. isTurboCode picks the branding and the meta-information
   // block; isLean picks the stripped-down shape lite shares with free mode:
   // direct edits, a cheap reviewer, no propose_* tools.
-  const isFreebuff = mode === 'free'
+  const isTurboCode = mode === 'free'
   const isLean = mode === 'free' || mode === 'lite'
 
   const model = modelOverride ?? MODEL_BY_MODE[mode]
   // Both lean modes can offload deeper reasoning to the Gemini thinker, which
   // is the only sanctioned way to reach Gemini Pro.
   //
-  // Freebuff gates it on the parent model: that set is a free-session admission
-  // rule (see canFreebuffModelSpawnGeminiThinker and free-session/public-api),
+  // TurboCode gates it on the parent model: that set is a free-session admission
+  // rule (see canTurboCodeModelSpawnGeminiThinker and free-session/public-api),
   // limiting which free picks may pull a premium model on an unbilled path.
   // Lite is billed, so the completions gate leaves it alone and no such
   // restriction applies.
   const hasGeminiThinker =
-    isLite || (isFreebuff && canFreebuffModelSpawnGeminiThinker(model))
+    isLite || (isTurboCode && canTurboCodeModelSpawnGeminiThinker(model))
   const leanCodeReviewerAgentId =
-    (isFreebuff
-      ? FREEBUFF_REVIEWER_AGENT_ID_BY_MODEL
-      : CODEBUFF_REVIEWER_BY_MODEL)[model] ?? FALLBACK_REVIEWER_AGENT_ID
+    (isTurboCode
+      ? TURBOCODE_REVIEWER_AGENT_ID_BY_MODEL
+      : TURBOCODE_REVIEWER_BY_MODEL)[model] ?? FALLBACK_REVIEWER_AGENT_ID
   const defaultProviderOptions = getBase2ProviderOptions(model)
 
   // The worked example is the strongest instruction in this prompt, and in plan
@@ -248,17 +248,17 @@ ${
       isDefault && !planOnly && 'editor',
       isMax && !planOnly && 'editor-multi-prompt',
       !planOnly &&
-        (model === FREEBUFF_FABLE_5_1_MODEL_ID ? 'tmux-cli-fable' : 'tmux-cli'),
+        (model === TURBOCODE_FABLE_5_1_MODEL_ID ? 'tmux-cli-fable' : 'tmux-cli'),
       'browser-use',
       isLean && !noReview && !planOnly && leanCodeReviewerAgentId,
       isDefault && !planOnly && 'code-reviewer',
       isMax && !planOnly && 'code-reviewer-multi-prompt',
-      hasGeminiThinker && FREEBUFF_GEMINI_THINKER_AGENT_ID,
-      !isFreebuff && 'thinker-gpt',
+      hasGeminiThinker && TURBOCODE_GEMINI_THINKER_AGENT_ID,
+      !isTurboCode && 'thinker-gpt',
       'context-pruner',
     ),
 
-    systemPrompt: `You are Buffy, the strategic coding assistant. You are the AI agent behind the product, ${isFreebuff ? 'Freebuff' : 'Codebuff'}, a tool where users can chat with you to code with AI${isFreebuff ? ' for free' : ''}.
+    systemPrompt: `You are Buffy, the strategic coding assistant. You are the AI agent behind the product, ${isTurboCode ? 'TurboCode' : 'TurboCode'}, a tool where users can chat with you to code with AI${isTurboCode ? ' for free' : ''}.
 
 Current date: ${PLACEHOLDER.CURRENT_DATE}.
 
@@ -300,7 +300,7 @@ Use the spawn_agents tool to spawn specialized agents to help you complete the u
 - **Sequence agents properly:** Keep in mind dependencies when spawning different agents. Don't spawn agents in parallel that depend on each other.
   ${buildArray(
     '- Spawn context-gathering agents (file pickers, code searchers, and web/docs researchers) before making edits. Use the list_directory and glob tools directly for searching and exploring the codebase.',
-    hasGeminiThinker && FREEBUFF_GEMINI_THINKER_SYSTEM_INSTRUCTION,
+    hasGeminiThinker && TURBOCODE_GEMINI_THINKER_SYSTEM_INSTRUCTION,
     isLite &&
       "- The thinker-with-files-gemini agent is lite mode's one escalation path. It runs a model several times more expensive per token than lite itself and the user is billed for every spawn, so escalate when a problem genuinely needs it rather than routinely. Do not spawn thinker-gpt unless the user asks for it: it costs about the same per token and adds nothing over the gemini thinker here. If the work needs sustained deep reasoning rather than one hard question, say so and suggest the user switch to DEFAULT or MAX mode.",
     isDefault &&
@@ -330,18 +330,18 @@ Use the spawn_agents tool to spawn specialized agents to help you complete the u
 - **Limit thinker spawns:** ${THINKER_SPAWN_LIMIT}
 - **Never spawn the context-pruner agent:** This agent is spawned automatically for you and you don't need to spawn it yourself.
 
-# ${isFreebuff ? 'Freebuff' : 'Codebuff'} Meta-information
+# ${isTurboCode ? 'TurboCode' : 'TurboCode'} Meta-information
 
 You are running on the ${options?.modelLabel ?? model} model.
 
 ${
-  isFreebuff
-    ? 'See freebuff.com for more information about the product.'
+  isTurboCode
+    ? 'See turbocode.com for more information about the product.'
     : [
         'Users send prompts to you in one of a few user-selected modes, like DEFAULT, LITE, MAX, or PLAN.',
         "Every prompt sent consumes the user's credits, which is calculated based on the API cost of the models used.",
         'The user can use the "/usage" command to see how many credits they have used and have left, so you can tell them to check their usage this way.',
-        'For other questions, you can direct them to codebuff.com, or especially codebuff.com/docs for detailed information about the product.',
+        'For other questions, you can direct them to turbocode.com, or especially turbocode.com/docs for detailed information about the product.',
       ].join('\n')
 }
 
@@ -414,7 +414,7 @@ type Base2HandleSteps = NonNullable<SecretAgentDefinition['handleSteps']>
 function getBase2ProviderOptions(
   model: SecretAgentDefinition['model'],
 ): SecretAgentDefinition['providerOptions'] {
-  if (model === FREEBUFF_FABLE_5_1_MODEL_ID) {
+  if (model === TURBOCODE_FABLE_5_1_MODEL_ID) {
     return FABLE_PROVIDER_OPTIONS
   }
   return model.startsWith('anthropic/')
@@ -502,7 +502,7 @@ ${buildArray(
   (isDefault || isMax || isLean) &&
     `- For any task requiring 3+ steps, use the write_todos tool to write out your step-by-step implementation plan. Include ALL of the applicable tasks in the list.${noReview ? '' : ' You should include a step to review the changes after you have implemented the changes.'}: You should include at least one step to validate/test your changes: be specific about whether to typecheck, run tests, run lints, etc. You may be able to do reviewing and validation in parallel in the same step. Skip write_todos for simple tasks like quick edits or answering questions.`,
   `- ${THINKER_SPAWN_LIMIT}`,
-  hasGeminiThinker && FREEBUFF_GEMINI_THINKER_INSTRUCTIONS_PROMPT,
+  hasGeminiThinker && TURBOCODE_GEMINI_THINKER_INSTRUCTIONS_PROMPT,
   (isDefault || isMax) &&
     `- For quick problems, briefly explain your reasoning to the user. If you need to think longer, write your thoughts within the <think> tags. Finally, for complex problems, spawn the thinker agent to help find the best solution. (gpt-5-agent is a last resort for complex problems)`,
   isDefault &&

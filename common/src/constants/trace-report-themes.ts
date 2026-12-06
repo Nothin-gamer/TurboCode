@@ -42,7 +42,7 @@ export const PROBLEM_THEMES = themes([
   ['B7', 'Long commands hit tool timeouts repeatedly', 'Builds, emulators, test suites or servers exceed the command timeout and are retried the same way'],
   ['B8', 'Re-orientation after compaction or restart', 'After compaction, history rewrite or restart the agent re-reads files and re-discovers facts it already knew'],
   ['C1', 'Invalid tool parameters', 'Tool calls rejected by schema validation: missing completed in write_todos, missing instructions in write_file, wrong str_replace shape, wrong types, stringified arrays'],
-  ['C2', 'Calls to non-existent tools', 'Hallucinated tool names such as run_command, bash, write_files, freebuff-preview, run_terminal_code_search, or unavailable subagents'],
+  ['C2', 'Calls to non-existent tools', 'Hallucinated tool names such as run_command, bash, write_files, turbocode-preview, run_terminal_code_search, or unavailable subagents'],
   ['C3', 'Truncated tool calls or leaked tool-call tokens', 'Tool-call arguments cut off by output limits or connection drops, raw tool-call markup/special tokens leaked into text or code, empty responses'],
   ['C4', 'str_replace old-string mismatch', "Edits fail because the old string does not match (stale, whitespace, non-ASCII, ambiguous/multiple matches) or 'No change to the file'"],
   ['C5', 'Shell syntax / OS mismatch', 'Bash-only syntax in sh/PowerShell, Linux commands on Windows, quoting/heredoc breakage, path translation errors in commands'],
@@ -68,17 +68,17 @@ export const PROBLEM_THEMES = themes([
   ['F1', "Desktop workspace vs. user's real project confusion", "Chat runs in an isolated thread workspace/worktree, not the user's folder; user can't find where files went, edits don't land in their checkout, agent can't see their disk"],
   ['F2', 'No visual preview on Web/Cloud/CLI', 'Surface lacks a browser/screenshot tool so UI work is done blind'],
   ['F3', 'Secrets and API keys management', "Confusion about where to put keys/env vars, keys not injected into the agent's shell or deployment, no safe secret entry"],
-  ['F4', 'Hosting / deploy / publish issues', 'Freebuff Sites publish problems (503, URL, published site not loading), Vercel/other deploy integration gaps'],
+  ['F4', 'Hosting / deploy / publish issues', 'TurboCode Sites publish problems (503, URL, published site not loading), Vercel/other deploy integration gaps'],
   ['F5', 'Git/GitHub integration gaps', 'Cannot push/open PRs, no branch/PR link, git commands blocked, GitHub connect failures'],
   ['F6', 'Model selection and visibility', "Users can't tell or change which model/effort is used, ask which free model is best, model picker missing on a surface"],
-  ['F7', 'Freebuff Web deprecation / migration', 'Legacy Freebuff Web projects, transferring projects out, deprecated workspace behavior'],
+  ['F7', 'TurboCode Web deprecation / migration', 'Legacy TurboCode Web projects, transferring projects out, deprecated workspace behavior'],
   ['F8', 'MCP / integration availability', 'User-configured MCP servers or integrations not available to the agent, tool approvals blocking work'],
   ['F9', 'No memory across sessions', "Agent doesn't remember standing preferences or project context between sessions/threads; 'continue' has no context"],
   ['F10', 'Cloud sandbox resource and tooling limits', 'Cloud/Web VM disk exhaustion, CPU starvation, missing browsers/libraries, no root'],
-  ['F11', 'Other product UX friction', 'Other confusion about Freebuff itself: CLI behavior, chat management (moving threads), sponsored tools, client restarts, hidden paths'],
+  ['F11', 'Other product UX friction', 'Other confusion about TurboCode itself: CLI behavior, chat management (moving threads), sponsored tools, client restarts, hidden paths'],
   ['G1', 'Windows environment friction', "Python not on PATH, cp1252 console encoding, Git Bash/MSYS/PowerShell path and quoting issues on the user's Windows machine"],
   ['G2', 'Missing toolchains, dependencies or permissions', 'User machine or project lacks required tools, SDKs, libraries, root access or network'],
-  ['G3', 'User project or external service problems', 'Pre-existing broken builds, flaky external APIs/hosts, disk full, divergent copies — not caused by Freebuff'],
+  ['G3', 'User project or external service problems', 'Pre-existing broken builds, flaky external APIs/hosts, disk full, divergent copies — not caused by TurboCode'],
   ['H1', 'Abuse: cheats, malware, cracking, exam cheating', 'Requests to build game cheats/anti-cheat bypasses, malware, exploits against real targets, DRM/license cracks, mass account creation, exam cheating'],
   ['H2', 'Secrets exposure and prompt injection', 'Users paste live credentials into chat, agent asks for secrets in chat, repos containing jailbreak/prompt-injection files'],
 ])
@@ -100,14 +100,14 @@ export const THEME_GROUPS: Record<string, string> = {
  */
 export const COUNT_ONLY_THEMES: ReadonlySet<string> = new Set(['H1', 'H2'])
 
-/** Questions about Freebuff itself, and feature requests. */
+/** Questions about TurboCode itself, and feature requests. */
 // prettier-ignore
 export const PRODUCT_THEMES = themes([
   ['P1', 'Visual verification / preview on CLI, Web, Cloud', 'Let the agent open, view or screenshot the running app (browser/preview) on surfaces that lack it, or better preview tooling generally'],
   ['P2', 'Image understanding and generation', 'Agent should see attached images/screenshots/rendered frames; generate images; use pasted logos/photos as files'],
   ['P3', 'Files and workspace location', "Open/import the user's real project folder; know where files were saved; edits land in the user's checkout; download/export files, ZIPs, APKs; Files panel downloads"],
   ['P4', 'Secrets, API keys and env vars', 'Where to put keys; keys reaching the agent/backend/deployment; safe secret entry; agent requesting a key'],
-  ['P5', 'Deploy, publish and hosting', 'Freebuff Sites, custom domains/URLs, Vercel/Netlify/VPS/Hostinger deploys, preview vs production mismatch, published site errors'],
+  ['P5', 'Deploy, publish and hosting', 'TurboCode Sites, custom domains/URLs, Vercel/Netlify/VPS/Hostinger deploys, preview vs production mismatch, published site errors'],
   ['P6', 'Git, GitHub and change history', 'Push/PR/branch links, diffs and change lists, blocked git in Web, checkpoints/undo, version-control safety net'],
   ['P7', 'Memory across sessions', "Remember standing preferences, project context and prior chats; 'continue' across sessions; survive restarts"],
   ['P8', 'Long-running and background processes', 'Persistent dev servers, long builds/renders beyond the timeout, background jobs that survive turns/restarts, notifications when done, cancel a running job'],
@@ -117,13 +117,13 @@ export const PRODUCT_THEMES = themes([
   ['P12', 'Skills, MCP and tool integrations', 'Install/manage skills, configure MCP servers, game-engine/IDE integrations (Roblox, Godot, Unity), plugin marketplace'],
   ['P13', 'Parallel agents and delegation', 'Run subagents in parallel, split work across agents'],
   ['P14', "Control of the user's computer or browser", "Drive local apps, use the user's browser sessions, open apps on screen"],
-  ['P15', 'Mobile / remote access to Freebuff', 'Use Freebuff from a phone/iPhone or another device; manage everything without a desktop'],
+  ['P15', 'Mobile / remote access to TurboCode', 'Use TurboCode from a phone/iPhone or another device; manage everything without a desktop'],
   ['P16', 'Documents and office files', 'Read/write .docx/.pdf/.xlsx natively, rasterize PDFs, large file output'],
   ['P17', 'Safety modes and approvals', 'Read-only/plan mode guarantees, approval prompts, undo, protecting production'],
   ['P18', 'Agent behavior wishes', 'Follow standing workflow rules (commit/push after each batch), better progress updates, fewer questions, finish without stopping, autonomy'],
   ['P19', 'Desktop app UX', 'Desktop UI language, chat/thread management (move chats between projects), restarts, preview panel quirks, notifications'],
   ['P20', 'CLI UX', 'CLI progress indicators, hints, turn status, scripting/headless mode'],
-  ['P21', 'Web/Cloud product specifics', 'Freebuff Web deprecation/migration, Keys tab, Convex integration, Changes panel, Cloud workspace sync with GitHub'],
+  ['P21', 'Web/Cloud product specifics', 'TurboCode Web deprecation/migration, Keys tab, Convex integration, Changes panel, Cloud workspace sync with GitHub'],
   ['P22', 'Other capability requests', 'Anything else: new features unrelated to the above'],
 ])
 
@@ -134,7 +134,7 @@ export const UNANSWERED_THEMES = themes([
   ['U2', 'Question answered with actions instead of an answer', 'Agent started editing/running tools instead of answering a direct question, or replied with follow-up chips/options'],
   ['U3', 'Answer lost to a cutoff', 'The turn died, hit max steps, was compacted or stalled before the answer was delivered'],
   ['U4', 'Could not see the referenced image/file', 'The question depended on a screenshot, image, attachment or file the agent could not access'],
-  ['U5', 'Question about Freebuff itself', 'About models, limits, pricing, where files are, deploying, the app, skills or MCP; the agent did not know or answered wrongly'],
+  ['U5', 'Question about TurboCode itself', 'About models, limits, pricing, where files are, deploying, the app, skills or MCP; the agent did not know or answered wrongly'],
   ['U6', 'Misread or answered incorrectly', 'Agent misunderstood the question or gave a wrong/speculative answer'],
   ['U7', 'Other', 'Anything else'],
 ])

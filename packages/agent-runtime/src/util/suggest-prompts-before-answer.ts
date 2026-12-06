@@ -3,14 +3,14 @@ import {
   MAX_FOLLOWUP_SUGGESTION_CALLS_PER_RESPONSE,
 } from '../tools/stream-parser'
 
-import type { Message } from '@codebuff/common/types/messages/codebuff-message'
+import type { Message } from '@turbocode/common/types/messages/turbocode-message'
 
 /**
  * A step that calls a follow-up suggestion tool (Desktop's suggest_prompts,
  * the CLI's suggest_followups) with only a short lead-in ("Here's the plan.")
  * gets one more step, with a note to write the answer, instead of ending the
  * turn. Once per user prompt; cards beside a real answer still end it. Why and
- * how it was measured: docs/freebuff-muse-spark.md.
+ * how it was measured: docs/turbocode-muse-spark.md.
  */
 export const SUGGEST_PROMPTS_BEFORE_ANSWER_TAG = 'SUGGEST_PROMPTS_BEFORE_ANSWER'
 export const SUGGEST_PROMPTS_BEFORE_ANSWER_MESSAGE =

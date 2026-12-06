@@ -1,12 +1,12 @@
-import { toolNames } from '@codebuff/common/tools/constants'
-import { buildArray } from '@codebuff/common/util/array'
-import { STREAM_RECOVERY_EVENT } from '@codebuff/common/util/axiom-only-log'
-import { AbortError } from '@codebuff/common/util/error'
+import { toolNames } from '@turbocode/common/tools/constants'
+import { buildArray } from '@turbocode/common/util/array'
+import { STREAM_RECOVERY_EVENT } from '@turbocode/common/util/axiom-only-log'
+import { AbortError } from '@turbocode/common/util/error'
 import {
   assistantMessage,
   userMessage,
-} from '@codebuff/common/util/messages'
-import { generateCompactId } from '@codebuff/common/util/string'
+} from '@turbocode/common/util/messages'
+import { generateCompactId } from '@turbocode/common/util/string'
 
 import { processStreamWithTools } from '../tool-stream-parser'
 import { createToolInputStream } from './tool-input-stream'
@@ -29,19 +29,19 @@ import type { CustomToolCall, ExecuteToolCallParams } from './tool-executor'
 import type { ThinkStreamSegment } from '../util/think-tag-stream'
 import type { AgentTemplate } from '../templates/types'
 import type { FileProcessingState } from './handlers/tool/write-file'
-import type { ToolName } from '@codebuff/common/tools/constants'
-import type { CodebuffToolCall } from '@codebuff/common/tools/list'
-import type { Logger } from '@codebuff/common/types/contracts/logger'
-import type { StreamRecoverySource } from '@codebuff/common/types/contracts/llm'
-import type { ParamsExcluding } from '@codebuff/common/types/function-params'
+import type { ToolName } from '@turbocode/common/tools/constants'
+import type { TurboCodeToolCall } from '@turbocode/common/tools/list'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
+import type { StreamRecoverySource } from '@turbocode/common/types/contracts/llm'
+import type { ParamsExcluding } from '@turbocode/common/types/function-params'
 import type {
   Message,
   ToolMessage,
-} from '@codebuff/common/types/messages/codebuff-message'
-import type { ProviderMetadata } from '@codebuff/common/types/messages/provider-metadata'
-import type { PrintModeEvent } from '@codebuff/common/types/print-mode'
-import type { Subgoal } from '@codebuff/common/types/session-state'
-import type { ProjectFileContext } from '@codebuff/common/util/file'
+} from '@turbocode/common/types/messages/turbocode-message'
+import type { ProviderMetadata } from '@turbocode/common/types/messages/provider-metadata'
+import type { PrintModeEvent } from '@turbocode/common/types/print-mode'
+import type { Subgoal } from '@turbocode/common/types/session-state'
+import type { ProjectFileContext } from '@turbocode/common/util/file'
 
 /** History tags for the notes appended when a step's stream ends without a
  *  usable response and the loop auto-retries (see
@@ -61,7 +61,7 @@ export const PROVIDER_ERROR_TAG = 'PROVIDER_ERROR'
 export const MAX_CONSECUTIVE_STREAM_RECOVERIES = 3
 
 export const REPEATED_STREAM_INTERRUPTIONS_MESSAGE =
-  'Freebuff could not confirm that the provider finished its response after several retries. This can be a connection problem or an incompatible provider response. Check the provider settings or try a different model.'
+  'TurboCode could not confirm that the provider finished its response after several retries. This can be a connection problem or an incompatible provider response. Check the provider settings or try a different model.'
 
 export const REPEATED_OUTPUT_LIMIT_MESSAGE =
   'The model kept ending after reasoning without producing a response. Try a simpler request or a different model.'
@@ -73,7 +73,7 @@ export const REPEATED_PROVIDER_ERRORS_MESSAGE =
  * Follow-up suggestion tools render a clickable card per call and do nothing
  * else, so a model that degenerates into repeating one inside a single
  * response has no natural brake: every call streams, executes and renders
- * before the model ever sees a result. Seen 2026-09-22 on Freebuff Desktop
+ * before the model ever sees a result. Seen 2026-09-22 on TurboCode Desktop
  * (MiMo v2.5): a single response streamed suggest_prompts calls for 3.5
  * minutes (the turn logged 90 tool calls) until the user pressed Stop. The
  * guidance asks for two to four, one per call, so this cap leaves generous
@@ -89,7 +89,7 @@ export const FOLLOWUP_SUGGESTION_LIMIT_MESSAGE = `Your previous response was cut
 
 /**
  * Any tool, once a single response has made this many calls. Seen 10-22 on
- * Freebuff Desktop and Cloud (mostly MiMo v2.5): a response streamed one tool
+ * TurboCode Desktop and Cloud (mostly MiMo v2.5): a response streamed one tool
  * call per assistant message, 0-1 ms apart, for 6 to 58 minutes (3,539,
  * 6,723, 7,623 and 12,146 calls, mostly run_terminal_command with a few
  * hundred distinct inputs). Compaction always keeps the newest tool exchange
@@ -266,8 +266,8 @@ export async function processStream(
   // === MUTABLE STATE ===
   const toolResults: ToolMessage[] = []
   const toolResultsToAddToMessageHistory: ToolMessage[] = []
-  const toolCalls: (CodebuffToolCall | CustomToolCall)[] = []
-  const toolCallsToAddToMessageHistory: (CodebuffToolCall | CustomToolCall)[] = []
+  const toolCalls: (TurboCodeToolCall | CustomToolCall)[] = []
+  const toolCallsToAddToMessageHistory: (TurboCodeToolCall | CustomToolCall)[] = []
   // The provider metadata each native tool call arrived with (e.g. Gemini's
   // thought signature), stored on its history part so the next request can
   // replay it. Kept off the tool call itself, which also reaches clients.

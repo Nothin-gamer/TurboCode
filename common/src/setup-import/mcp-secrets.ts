@@ -1,8 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto'
 import type { SetupImportMcp } from './types'
 
-const service = 'Freebuff setup import'
-const reference = /^freebuff-keychain:([0-9a-f-]{36})$/
+const service = 'TurboCode setup import'
+const reference = /^turbocode-keychain:([0-9a-f-]{36})$/
 const variables = () =>
   /\$\{([A-Za-z_][A-Za-z0-9_]*)\}|\$([A-Za-z_][A-Za-z0-9_]*)/g
 const fields = (config: SetupImportMcp) =>
@@ -29,7 +29,7 @@ const binding = (name: string, config: SetupImportMcp, field: string) =>
   createHash('sha256')
     .update(JSON.stringify([name, normalized(config), field]))
     .digest('hex')
-const pathPrefix = '/.freebuff/imported-mcp/'
+const pathPrefix = '/.turbocode/imported-mcp/'
 const urlMarker = (url: string) => {
   const entry = new URL(url)
   return entry.pathname.startsWith(pathPrefix) && !entry.search
@@ -144,7 +144,7 @@ export async function sealImportedMcp(
   function seal(field: string, value: string) {
     const key = randomUUID()
     records.push({ field, value, key })
-    return 'freebuff-keychain:' + key
+    return 'turbocode-keychain:' + key
   }
   const materialized = interpolateImportedMcp(raw, bindings)
   const values = fields(materialized)

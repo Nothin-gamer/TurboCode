@@ -14,7 +14,7 @@ import {
   testChain,
 } from './util/project-ignore'
 
-import type { CodebuffFileSystem } from './types/filesystem'
+import type { TurboCodeFileSystem } from './types/filesystem'
 import type { DirectoryNode, FileTreeNode } from './util/file'
 import type { DirIgnore } from './util/project-ignore'
 
@@ -32,7 +32,7 @@ function logFileTreeError(
   error: unknown,
 ): void {
   // Only log in debug mode to avoid noisy output
-  if (!process.env.DEBUG && !process.env.CODEBUFF_DEBUG) {
+  if (!process.env.DEBUG && !process.env.TURBOCODE_DEBUG) {
     return
   }
 
@@ -90,7 +90,7 @@ export function isShallowScanRoot(
 export async function getProjectFileTree(params: {
   projectRoot: string
   maxFiles?: number
-  fs: CodebuffFileSystem
+  fs: TurboCodeFileSystem
   /**
    * Gitignore-style patterns skipped during the walk, on top of the defaults,
    * so what they hide is never counted against `maxFiles`.
@@ -204,7 +204,7 @@ export async function getProjectFileTree(params: {
 
 async function parseGitignoreWithMode(params: {
   fullDirPath: string
-  fs: CodebuffFileSystem
+  fs: TurboCodeFileSystem
   throwOnReadError: boolean
   explicitRead?: boolean
 }): Promise<ignore.Ignore> {
@@ -245,7 +245,7 @@ async function parseGitignoreWithMode(params: {
 
 export async function parseGitignore(params: {
   fullDirPath: string
-  fs: CodebuffFileSystem
+  fs: TurboCodeFileSystem
 }): Promise<ignore.Ignore> {
   return parseGitignoreWithMode({ ...params, throwOnReadError: false })
 }
@@ -260,7 +260,7 @@ export async function parseGitignore(params: {
  */
 export async function createProjectIgnoreFilter(params: {
   projectRoot: string
-  fs: CodebuffFileSystem
+  fs: TurboCodeFileSystem
   ignoreFileDirs: Iterable<string>
 }): Promise<(relativeFilePath: string) => boolean> {
   const { projectRoot, fs } = params
@@ -373,7 +373,7 @@ export function getLastReadFilePaths(
 export async function isFileIgnored(params: {
   filePath: string
   projectRoot: string
-  fs: CodebuffFileSystem
+  fs: TurboCodeFileSystem
   /** Allow the env template past built-in rules while strictly applying project rules. */
   allowEnvTemplate?: boolean
   /** Explicit reads skip Git/discovery exclusions, but keep agent-owned ignore rules. */

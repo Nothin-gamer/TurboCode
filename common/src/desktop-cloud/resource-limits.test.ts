@@ -105,7 +105,7 @@ test('the Cloud hours refusal is recognised in its current and earlier wording, 
   // What servers sent until 11-24: a workspace deployed first must still offer its card.
   expect(
     isLimitedVmCapMessage(
-      'You’ve used today’s 3 Cloud hours. They reset at midnight in your local timezone; until then, run chats on your computer with Freebuff Desktop. A plan lifts the limit.',
+      'You’ve used today’s 3 Cloud hours. They reset at midnight in your local timezone; until then, run chats on your computer with TurboCode Desktop. A plan lifts the limit.',
     ),
   ).toBe(true)
   expect(LIMITED_VM_CAP_MESSAGE).toContain('push it to GitHub')

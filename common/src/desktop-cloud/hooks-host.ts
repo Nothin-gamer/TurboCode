@@ -8,7 +8,7 @@ import {
 } from './hooks'
 
 /**
- * What Settings > Hooks and Desktop's `freebuffHost.hooks` bridge exchange. The hooks themselves
+ * What Settings > Hooks and Desktop's `turbocodeHost.hooks` bridge exchange. The hooks themselves
  * live in `~/.agents/hooks.json` (Claude Code's format); a new or changed one does not run until
  * the user switches it on here.
  */

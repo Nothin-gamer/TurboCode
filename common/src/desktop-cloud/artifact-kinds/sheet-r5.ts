@@ -1,5 +1,5 @@
 /**
- * Freebuff Sheets, round 5 — pure edits shared by the page and the agent's ops: data cleanup
+ * TurboCode Sheets, round 5 — pure edits shared by the page and the agent's ops: data cleanup
  * (trim, remove duplicates, split text to columns, text to numbers or dates), paste special
  * (values only, formats only, transposed), rows imported into a tab with typed values, person
  * cells, and `describeSheet`, the structured read of everything a tab carries besides its

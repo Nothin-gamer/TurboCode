@@ -1053,7 +1053,7 @@ export function boardToReact(design: Design, boardId: string): string {
   const fontsHref = googleFontsHref(webFontsOf(design.tokens))
   return [
     `${imports}/**`,
-    ` * ${commentText(board.title)} (${board.w}×${board.h}), exported from the Freebuff design "${commentText(design.title)}".`,
+    ` * ${commentText(board.title)} (${board.w}×${board.h}), exported from the TurboCode design "${commentText(design.title)}".`,
     ' * Tailwind classes with exact values; colours are the design tokens as hex.',
     ...(fontsHref ? [` * Web fonts: load ${commentText(fontsHref)}`, ' * (a <link rel="stylesheet"> in the page head) or self-host the same families.'] : []),
     ' */',

@@ -1,42 +1,42 @@
-import { setTreeSitterWasmPath as setCodeMapTreeSitterWasmPath } from '@codebuff/code-map/init-node'
-import { setWasmDir as setCodeMapWasmDir } from '@codebuff/code-map/languages'
-import { getFileTokenScores as getCodeMapFileTokenScores } from '@codebuff/code-map/parse'
+import { setTreeSitterWasmPath as setCodeMapTreeSitterWasmPath } from '@turbocode/code-map/init-node'
+import { setWasmDir as setCodeMapWasmDir } from '@turbocode/code-map/languages'
+import { getFileTokenScores as getCodeMapFileTokenScores } from '@turbocode/code-map/parse'
 
-export type * from '@codebuff/common/types/json'
-export type * from '@codebuff/common/types/messages/codebuff-message'
-export type * from '@codebuff/common/types/messages/data-content'
-export type * from '@codebuff/common/types/print-mode'
+export type * from '@turbocode/common/types/json'
+export type * from '@turbocode/common/types/messages/turbocode-message'
+export type * from '@turbocode/common/types/messages/data-content'
+export type * from '@turbocode/common/types/print-mode'
 export type {
   TextPart,
   ImagePart,
-} from '@codebuff/common/types/messages/content-part'
+} from '@turbocode/common/types/messages/content-part'
 export {
   run,
   STATE_SNAPSHOT_INTERRUPTION_MESSAGE,
   toUserInterruptedRunState,
 } from './run'
-export { USER_INTERRUPTED_MESSAGE } from '@codebuff/agent-runtime/util/messages'
+export { USER_INTERRUPTED_MESSAGE } from '@turbocode/agent-runtime/util/messages'
 export { getFiles } from './tools/read-files'
 export type { FileFilter, FileFilterResult } from './tools/read-files'
 export type {
-  CodebuffClientOptions,
+  TurboCodeClientOptions,
   OverrideToolHandlers,
   RunOptions,
   MessageContent,
   TextContent,
   ImageContent,
 } from './run'
-export type { TraceWriter } from '@codebuff/common/types/contracts/trace'
-export { buildUserMessageContent } from '@codebuff/agent-runtime/util/messages'
+export type { TraceWriter } from '@turbocode/common/types/contracts/trace'
+export { buildUserMessageContent } from '@turbocode/agent-runtime/util/messages'
 // Agent type exports
-export type { AgentDefinition } from '@codebuff/common/templates/initial-agents-dir/types/agent-definition'
-export type { ToolName } from '@codebuff/common/tools/constants'
+export type { AgentDefinition } from '@turbocode/common/templates/initial-agents-dir/types/agent-definition'
+export type { ToolName } from '@turbocode/common/tools/constants'
 
 export type {
   ClientToolCall,
   ClientToolName,
-  CodebuffToolOutput,
-} from '@codebuff/common/tools/list'
+  TurboCodeToolOutput,
+} from '@turbocode/common/tools/list'
 export * from './client'
 export * from './custom-tool'
 export * from './native/ripgrep'
@@ -47,7 +47,7 @@ export {
   withCompactionSummary,
 } from './compact-run-state'
 export type { CompactedRunState } from './compact-run-state'
-export type { ConversationSummary } from '@codebuff/common/types/session-state'
+export type { ConversationSummary } from '@turbocode/common/types/session-state'
 export { ToolHelpers } from './tools'
 export * from './constants'
 export { isAllowedRuntimeAppUrl } from './env'
@@ -80,9 +80,9 @@ export {
   loadSkillsSync,
   parseSkillFileContent,
 } from './skills/load-skills'
-export { formatAvailableSkillsXml } from '@codebuff/common/util/skills'
+export { formatAvailableSkillsXml } from '@turbocode/common/util/skills'
 export type { LoadSkillsOptions } from './skills/load-skills'
-export type { SkillDefinition, SkillsMap } from '@codebuff/common/types/skill'
+export type { SkillDefinition, SkillsMap } from '@turbocode/common/types/skill'
 export type {
   LoadedAgents,
   LoadedAgentDefinition,
@@ -97,7 +97,7 @@ export type { ValidationResult, ValidateAgentsOptions } from './validate-agents'
 // Free-mode capacity deferral notifications (server-side tier shedding)
 export { setFreeModeCapacityDeferralListener } from './impl/model-provider'
 export type {
-  CodebuffRequestHeadersProvider,
+  TurboCodeRequestHeadersProvider,
   FreeModeCapacityDeferral,
 } from './impl/model-provider'
 
@@ -125,7 +125,7 @@ export {
   RECONNECTION_RETRY_DELAY_MS,
 } from './retry-config'
 
-export type { CodebuffFileSystem } from '@codebuff/common/types/filesystem'
+export type { TurboCodeFileSystem } from '@turbocode/common/types/filesystem'
 
 // Tree-sitter / code-map exports
 export function getFileTokenScores(
@@ -141,7 +141,7 @@ export function setWasmDir(dir: string): void {
 export function setTreeSitterWasmPath(wasmPath: string): void {
   setCodeMapTreeSitterWasmPath(wasmPath)
 }
-export type { FileTokenData, TokenCallerMap } from '@codebuff/code-map'
+export type { FileTokenData, TokenCallerMap } from '@turbocode/code-map'
 
 export {
   getActiveTerminalCommandProcesses,
@@ -182,4 +182,4 @@ export {
   promptAiSdkStructured,
 } from './impl/llm'
 
-export { setLocalMcpCredentialResolver } from '@codebuff/common/mcp/client'
+export { setLocalMcpCredentialResolver } from '@turbocode/common/mcp/client'
