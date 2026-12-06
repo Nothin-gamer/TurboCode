@@ -1,0 +1,69 @@
+{
+  "name": "turbocode-desktop",
+  "version": "1.0.1",
+  "private": true,
+  "description": "TurboCode desktop application",
+  "author": "Nothin-gamer",
+  "license": "Apache-2.0",
+  "type": "commonjs",
+  "main": "main.cjs",
+  "packageManager": "bun@1.3.14",
+  "scripts": {
+    "start": "electron .",
+    "smoke": "electron . --smoke-test",
+    "dist": "electron-builder --win nsis portable"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  },
+  "trustedDependencies": [
+    "electron"
+  ],
+  "build": {
+    "appId": "com.turbocode.desktop",
+    "productName": "TurboCode",
+    "beforeBuild": "./before-build.cjs",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.cjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../assets/turbocode-icon.ico",
+        "to": "icon.ico"
+      }
+    ],
+    "win": {
+      "icon": "../assets/turbocode-icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "TurboCode",
+      "artifactName": "TurboCode-${version}-Setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "TurboCode-${version}-Portable.${ext}"
+    }
+  }
+}

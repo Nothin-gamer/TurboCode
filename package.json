@@ -25,6 +25,7 @@
     "release:turbocode": "bun run --cwd=turbocode release",
     "build:sdk": "cd sdk && bun run build",
     "build:turbocode": "bun turbocode/cli/build.ts 0.0.0-dev",
+    "build:desktop": "bun run --cwd=desktop dist",
     "buffbench": "bun --cwd evals run-buffbench",
     "ci": "bun run build:sdk && bun run build:turbocode"
   },
