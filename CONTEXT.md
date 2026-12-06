@@ -309,8 +309,10 @@ the terminal.
       model id, rate limiting, context overflow, an unreachable endpoint, DNS failure and abort
       onto a summary plus the provider's own words. Unmatched failures pass through unchanged.
       Abort mid-stream is covered by the stop path, not by a message.
-- [ ] Compaction behaviour on a long session (the harness already implements it; verify it
-      fires).
+- [ ] Compaction on a long session: still unverified. A scripted attempt that reported a
+      9k-token prompt against a 4k window did not trigger it, because the provider usage is only
+      known after a step and the scripted turn ended there. Firing it needs a multi-step scripted
+      provider or a live one.
 - [x] MCP add/remove: servers saved in `mcp.json` beside this app's data, validated with the
       runtime's own schema, and merged into the root agent's `mcpServers` on every run — so a
       saved server's tools are available in the next turn and a bad one fails that turn loudly
