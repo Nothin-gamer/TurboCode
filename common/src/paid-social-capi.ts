@@ -104,9 +104,9 @@ function tikTokEventPage(
   surface: SendPaidSocialConversionParams['surface'],
 ): string | undefined {
   if (eventName === 'CompleteRegistration')
-    return signupPath ? `https://freebuff.com${signupPath}` : undefined
+    return signupPath ? `https://turbocode.com${signupPath}` : undefined
   return surface === 'desktop' || surface === 'cli'
-    ? `https://freebuff.com/${surface}`
+    ? `https://turbocode.com/${surface}`
     : undefined
 }
 

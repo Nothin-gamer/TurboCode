@@ -14,7 +14,7 @@ import type { Logger } from '../types/contracts/logger'
 export * from './project-event-shape'
 
 /**
- * Server-side `project_event` (web, freebuff/web and jobs servers; Desktop's
+ * Server-side `project_event` (web, turbocode/web and jobs servers; Desktop's
  * server sends the same properties through its own `analytics.track`). The
  * user is the canonical user id, as for every server event. A bad call is
  * logged and dropped, never thrown: tracking must not break the feature.

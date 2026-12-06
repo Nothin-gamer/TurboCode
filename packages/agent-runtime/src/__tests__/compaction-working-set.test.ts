@@ -14,7 +14,7 @@ import {
 } from '../compaction-working-set'
 import { countTokensMessages } from '../util/token-counter'
 
-import type { Message } from '@codebuff/common/types/messages/codebuff-message'
+import type { Message } from '@turbocode/common/types/messages/turbocode-message'
 
 const user = (text: string, live = false): Message => ({
   role: 'user',

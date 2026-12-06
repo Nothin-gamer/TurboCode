@@ -4,12 +4,12 @@
  * left out of that hand-off is silently off. The runtime's own enforcement is
  * tested in packages/agent-runtime (root-only-spawning.test.ts).
  */
-import * as mainPromptModule from '@codebuff/agent-runtime/main-prompt'
-import { getInitialSessionState } from '@codebuff/common/types/session-state'
-import { getStubProjectFileContext } from '@codebuff/common/util/file'
+import * as mainPromptModule from '@turbocode/agent-runtime/main-prompt'
+import { getInitialSessionState } from '@turbocode/common/types/session-state'
+import { getStubProjectFileContext } from '@turbocode/common/util/file'
 import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test'
 
-import { CodebuffClient } from '../client'
+import { TurboCodeClient } from '../client'
 import * as databaseModule from '../impl/database'
 
 function stubRuntime(): { rootOnlySpawning: unknown[] } {
@@ -55,7 +55,7 @@ describe('RunOptions.rootOnlySpawning', () => {
 
   it('reaches the agent runtime when set, and is off for a run that does not set it', async () => {
     const seen = stubRuntime()
-    const client = new CodebuffClient({ apiKey: 'test-key' })
+    const client = new TurboCodeClient({ apiKey: 'test-key' })
     await client.run({ agent: 'base2', prompt: 'hi', rootOnlySpawning: true })
     await client.run({ agent: 'base2', prompt: 'hi' })
     expect(seen.rootOnlySpawning).toEqual([true, undefined])

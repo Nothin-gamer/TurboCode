@@ -44,11 +44,11 @@
  * `private-state.ts` holds the file helpers, shared with `sponsored-run.ts`,
  * so this module needs nothing from the run itself.
  */
-import { SPONSORED_RUN_TOKEN_TTL_MS } from '@codebuff/common/ads/sponsored-run-token'
+import { SPONSORED_RUN_TOKEN_TTL_MS } from '@turbocode/common/ads/sponsored-run-token'
 import {
   SPONSORED_PARTIAL_EDITS_COPY,
   sponsoredPartialEditsDiagnostic,
-} from '@codebuff/common/ads/sponsored-in-place'
+} from '@turbocode/common/ads/sponsored-in-place'
 import { readdirSync, readFileSync, unlinkSync } from 'fs'
 import { createHash } from 'node:crypto'
 import path from 'path'
@@ -137,7 +137,7 @@ export function orphanedSponsoredRunReport(
   return {
     state: 'failed',
     failureReason:
-      'The sponsored task stopped when Freebuff closed, before it changed anything. Nothing was changed in your project.',
+      'The sponsored task stopped when TurboCode closed, before it changed anything. Nothing was changed in your project.',
     diagnosticReason: SPONSORED_ORPHANED_RUN_DIAGNOSTIC,
   }
 }

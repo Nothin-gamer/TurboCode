@@ -1,14 +1,14 @@
-import * as mainPromptModule from '@codebuff/agent-runtime/main-prompt'
-import { getInitialSessionState } from '@codebuff/common/types/session-state'
-import { getStubProjectFileContext } from '@codebuff/common/util/file'
+import * as mainPromptModule from '@turbocode/agent-runtime/main-prompt'
+import { getInitialSessionState } from '@turbocode/common/types/session-state'
+import { getStubProjectFileContext } from '@turbocode/common/util/file'
 import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test'
 
-import { CodebuffClient } from '../client'
-import * as mcpClientModule from '@codebuff/common/mcp/client'
+import { TurboCodeClient } from '../client'
+import * as mcpClientModule from '@turbocode/common/mcp/client'
 import * as databaseModule from '../impl/database'
 
-import type { AgentDefinition } from '@codebuff/common/templates/initial-agents-dir/types/agent-definition'
-import type { MCPConfig } from '@codebuff/common/types/mcp'
+import type { AgentDefinition } from '@turbocode/common/templates/initial-agents-dir/types/agent-definition'
+import type { MCPConfig } from '@turbocode/common/types/mcp'
 
 const browserMcpConfig: MCPConfig = {
   type: 'stdio',
@@ -106,7 +106,7 @@ describe('MCP tool filtering', () => {
       },
     )
 
-    const client = new CodebuffClient({
+    const client = new TurboCodeClient({
       apiKey: 'test-key',
       agentDefinitions: [TEST_AGENT],
     })

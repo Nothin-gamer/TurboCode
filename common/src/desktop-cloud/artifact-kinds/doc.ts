@@ -20,7 +20,7 @@ Other blocks the editor draws: callouts as GitHub alerts (a quote whose first li
 
 Creating a long doc: create it immediately with its title and opening section, then add coherent section-sized batches with edit_artifact as you write. Use the revision each write returns. appendToTab with tab:"tab-1" adds Markdown to the default tab. When the structure is known, you can include headings and a pending block under each unfinished section, a line of its own:
 [//]: # "pending: <one line on what the section will say>"
-(the reader sees a "Writing…" placeholder there), then fill pending sections in coherent batches with replaceBlock on their ids, so the reader watches the doc fill. Put a byline under the title as its own line, an ISO date and who wrote it: *As of 2026-11-16 · Freebuff* (the date draws as a date chip).
+(the reader sees a "Writing…" placeholder there), then fill pending sections in coherent batches with replaceBlock on their ids, so the reader watches the doc fill. Put a byline under the title as its own line, an ISO date and who wrote it: *As of 2026-11-16 · TurboCode* (the date draws as a date chip).
 
 Restoring: read_artifact with an older revision shows the doc as it was; put a deleted passage back with insertAfterBlock, or rewind one tab with setTab and that tab's old content (the rest of the doc keeps its newer text). Restoring the whole doc to a revision is restore_artifact_revision.
 

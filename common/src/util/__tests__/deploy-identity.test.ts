@@ -12,13 +12,13 @@ import {
 // Parity cases with infra/postgres-pooler/deploy_identity_test.py.
 const RENDER_ENV = {
   RENDER: 'true',
-  RENDER_SERVICE_NAME: 'freebuff-web',
+  RENDER_SERVICE_NAME: 'turbocode-web',
   RENDER_INSTANCE_ID: 'srv-abc-xyz',
   RENDER_GIT_COMMIT: 'deadbeef',
 }
 const ECS_ENV = {
   ECS_CONTAINER_METADATA_URI_V4: 'http://169.254.170.2/v4/c1',
-  SERVICE_NAME: 'freebuff-web',
+  SERVICE_NAME: 'turbocode-web',
   GIT_SHA: 'cafe',
 }
 const TASK = {
@@ -32,7 +32,7 @@ describe('deployIdentity', () => {
   test('render', () => {
     expect(deployIdentity(RENDER_ENV)).toEqual({
       platform: 'render',
-      service: 'freebuff-web',
+      service: 'turbocode-web',
       instance: 'srv-abc-xyz',
       commit: 'deadbeef',
       az: null,
@@ -42,7 +42,7 @@ describe('deployIdentity', () => {
   test('aws before and after the task metadata read', async () => {
     expect(deployIdentity(ECS_ENV)).toEqual({
       platform: 'aws',
-      service: 'freebuff-web',
+      service: 'turbocode-web',
       instance: null,
       commit: 'cafe',
       az: null,
@@ -57,7 +57,7 @@ describe('deployIdentity', () => {
     expect(urls).toEqual(['http://169.254.170.2/v4/c1/task'])
     const expected = {
       platform: 'aws',
-      service: 'freebuff-web',
+      service: 'turbocode-web',
       instance: '0123abcd',
       commit: 'cafe',
       az: 'us-west-2b',
@@ -72,7 +72,7 @@ describe('deployIdentity', () => {
     }) as unknown as typeof fetch
     const identity = await loadDeployIdentity(ECS_ENV, fetchImpl)
     expect(identity.platform).toBe('aws')
-    expect(identity.service).toBe('freebuff-web')
+    expect(identity.service).toBe('turbocode-web')
     expect(identity.instance).toBeNull()
   })
 

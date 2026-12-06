@@ -1,5 +1,5 @@
 /**
- * Freebuff Data: rows from pasted or uploaded delimited text (CSV or TSV) into a dashboard's
+ * TurboCode Data: rows from pasted or uploaded delimited text (CSV or TSV) into a dashboard's
  * datasets, with column types inferred. Pure; shared by the Data pane (paste, Import CSV) and
  * the agent's import ops. Everything it produces passes `parseDashboard`: keys match the id rule,
  * dates are "YYYY-MM-DD", percents are fractions, currency is a number in major units, and the

@@ -45,7 +45,7 @@ describe('foreignPreloadFrom', () => {
     expect(
       foreignPreloadFrom({
         execArgv: [],
-        loadedModules: ['/tmp/hook.ts', '/$bunfs/root/freebuff'],
+        loadedModules: ['/tmp/hook.ts', '/$bunfs/root/turbocode'],
       }),
     ).toBe('/tmp/hook.ts')
   })
@@ -54,7 +54,7 @@ describe('foreignPreloadFrom', () => {
     expect(
       foreignPreloadFrom({
         execArgv: [],
-        loadedModules: ['/$bunfs/root/freebuff', '/$bunfs/root/a.ts'],
+        loadedModules: ['/$bunfs/root/turbocode', '/$bunfs/root/a.ts'],
       }),
     ).toBeNull()
   })
@@ -106,7 +106,7 @@ describe('describeForeignPreload', () => {
 
   test('asks the user for nothing - no variable, no flag', () => {
     const message = describeForeignPreload('/tmp/hook.ts')
-    expect(message).not.toContain('FREEBUFF_PRELOAD_GUARD')
+    expect(message).not.toContain('TURBOCODE_PRELOAD_GUARD')
     expect(message).not.toContain('enforce')
     expect(message).not.toContain('BUN_OPTIONS')
   })

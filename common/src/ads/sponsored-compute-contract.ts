@@ -1,4 +1,4 @@
-import { FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID } from '../constants/freebuff-model-ids'
+import { TURBOCODE_DEEPSEEK_V4_FLASH_MODEL_ID } from '../constants/turbocode-model-ids'
 import { SPONSORED_RUN_TOKEN_TTL_MS } from './sponsored-run-token'
 
 import type {
@@ -225,7 +225,7 @@ export function sponsoredComputeRunDeadlineMs(
 export const SPONSORED_RUNNING_SWEEP_GRACE_MS = 30 * 60_000
 
 /**
- * How long a Freebuff Web Accept may wait for its run to START before the
+ * How long a TurboCode Web Accept may wait for its run to START before the
  * stale sweep fails it (`web_start` in `sponsoredExecution.ts`), and before
  * the web worker refuses to start it.
  *
@@ -345,10 +345,10 @@ export type SponsoredComputePolicy = Readonly<{
 }>
 
 export type SponsoredComputePolicyEnv = {
-  FREEBUFF_SPONSORED_COMPUTE_ENABLED?: string
-  FREEBUFF_SPONSORED_COMPUTE_CAMPAIGN_IDS?: string
-  FREEBUFF_SPONSORED_COMPUTE_MODEL_ID?: string
-  FREEBUFF_SPONSORED_COMPUTE_ACCEPTANCE_PRICE_CENTS?: string
+  TURBOCODE_SPONSORED_COMPUTE_ENABLED?: string
+  TURBOCODE_SPONSORED_COMPUTE_CAMPAIGN_IDS?: string
+  TURBOCODE_SPONSORED_COMPUTE_MODEL_ID?: string
+  TURBOCODE_SPONSORED_COMPUTE_ACCEPTANCE_PRICE_CENTS?: string
 }
 
 const UUID =
@@ -364,7 +364,7 @@ export function sponsoredComputeAcceptancePriceCents(
   return Number.isSafeInteger(cents) ? cents : null
 }
 
-/** The value of `FREEBUFF_SPONSORED_COMPUTE_CAMPAIGN_IDS` that admits every campaign. */
+/** The value of `TURBOCODE_SPONSORED_COMPUTE_CAMPAIGN_IDS` that admits every campaign. */
 export const SPONSORED_COMPUTE_ALL_CAMPAIGNS = '*'
 
 function parseSponsoredComputeCampaigns(
@@ -399,18 +399,18 @@ export function sponsoredComputeAdmitsCampaign(
 export function readSponsoredComputePolicy(
   env: SponsoredComputePolicyEnv,
 ): SponsoredComputePolicy | null {
-  if (env.FREEBUFF_SPONSORED_COMPUTE_ENABLED !== 'true') return null
+  if (env.TURBOCODE_SPONSORED_COMPUTE_ENABLED !== 'true') return null
   const acceptancePriceCents = sponsoredComputeAcceptancePriceCents(
-    env.FREEBUFF_SPONSORED_COMPUTE_ACCEPTANCE_PRICE_CENTS,
+    env.TURBOCODE_SPONSORED_COMPUTE_ACCEPTANCE_PRICE_CENTS,
   )
-  const modelId = env.FREEBUFF_SPONSORED_COMPUTE_MODEL_ID?.trim()
+  const modelId = env.TURBOCODE_SPONSORED_COMPUTE_MODEL_ID?.trim()
   const campaigns = parseSponsoredComputeCampaigns(
-    env.FREEBUFF_SPONSORED_COMPUTE_CAMPAIGN_IDS,
+    env.TURBOCODE_SPONSORED_COMPUTE_CAMPAIGN_IDS,
   )
   if (
     acceptancePriceCents === null ||
     !modelId ||
-    modelId !== FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID ||
+    modelId !== TURBOCODE_DEEPSEEK_V4_FLASH_MODEL_ID ||
     modelId.length > 128 ||
     !/^[a-zA-Z0-9._:/-]+$/.test(modelId) ||
     !campaigns

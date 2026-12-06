@@ -1,5 +1,5 @@
 /**
- * What "Read aloud" says for a Freebuff artifact: a reading outline per kind, as plain
+ * What "Read aloud" says for a TurboCode artifact: a reading outline per kind, as plain
  * speakable sentences (no Markdown, no ids, no JSON). Pure and DOM-free; it never throws, and a
  * body it cannot read gives no sentences.
  *

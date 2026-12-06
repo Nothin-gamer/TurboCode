@@ -3,11 +3,11 @@ import { createHash } from 'node:crypto'
 import { byokCompletionUrl } from '../byok'
 
 import type { ResolvedByokConnection } from '../byok'
-import { isByokReasoningEffort } from '@codebuff/common/constants/reasoning-effort'
+import { isByokReasoningEffort } from '@turbocode/common/constants/reasoning-effort'
 import type {
   ByokReasoningEffort,
   ReasoningEffort,
-} from '@codebuff/common/constants/reasoning-effort'
+} from '@turbocode/common/constants/reasoning-effort'
 
 /**
  * Which request field a connection's endpoint reads reasoning effort from.
@@ -266,13 +266,13 @@ export function byokRequestTransform(connection: ResolvedByokConnection) {
     isAzureOpenAIHost(new URL(endpoint).hostname) &&
     isOpenAIReasoningModel(connection.model)
 
-  // Standalone BYOK has no required Freebuff account. Attribute to the provider
+  // Standalone BYOK has no required TurboCode account. Attribute to the provider
   // credential, not a connection UUID/revision that changes on re-creation.
   // Domain separation keeps this fingerprint specific to this purpose; the key
   // itself must never enter the request body or its diagnostic metadata.
   const identifier = openRouterOpenAI
     ? createHash('sha256')
-        .update('freebuff-byok:openrouter:user:')
+        .update('turbocode-byok:openrouter:user:')
         .update(connection.apiKey)
         .digest('hex')
     : undefined

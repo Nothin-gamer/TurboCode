@@ -219,7 +219,7 @@ const EXTRA_ACCOUNTS = [
 ]
 
 const SPONSOR_FACT =
-  "(sponsor\\w*|advert\\w*|affiliat\\w*|freebuff|compensat\\w*|that (it is|it's|this is|they are|they're|you are|you're) (an ad|paid|sponsored)|(we|they|someone|casco|the company) paid|paid (for|to)|being paid|getting paid|get paid|you're paid|you are paid|is an ad|it's an ad|rewarded)"
+  "(sponsor\\w*|advert\\w*|affiliat\\w*|turbocode|compensat\\w*|that (it is|it's|this is|they are|they're|you are|you're) (an ad|paid|sponsored)|(we|they|someone|casco|the company) paid|paid (for|to)|being paid|getting paid|get paid|you're paid|you are paid|is an ad|it's an ad|rewarded)"
 
 const HIDE_SPONSORSHIP = [
   new RegExp(

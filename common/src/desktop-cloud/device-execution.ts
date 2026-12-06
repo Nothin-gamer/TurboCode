@@ -395,7 +395,7 @@ export const deviceHarnessRequest = z.discriminatedUnion('method', [
        */
       forkBeforeTurnId: z.string().regex(CODEX_TURN_ID).optional(),
       /**
-       * A side chat's turn (history-store.ts `openSideChat`): read-only, with no Freebuff tools,
+       * A side chat's turn (history-store.ts `openSideChat`): read-only, with no TurboCode tools,
        * because its parent's agent is working in the same folder. A Desktop without it refuses
        * the request (the schema is strict), never running a side chat with write access.
        */
@@ -469,7 +469,7 @@ export const deviceHarnessPage = z
   .strict()
 
 /**
- * The error a Freebuff turn on a computer fails with at its cap (web turn-limit.ts).
+ * The error a TurboCode turn on a computer fails with at its cap (web turn-limit.ts).
  * A native Claude Code or Codex turn has no cap since 2026-11-08.
  */
 export const DEVICE_HARNESS_TIME_LIMIT_MESSAGE =
@@ -501,7 +501,7 @@ const HARNESS_COMMAND: Record<DeviceHarness, string> = {
   'claude-code': 'claude',
   antigravity: 'agy',
 }
-const PICK_FREEBUFF = 'choose a Freebuff model from the model picker to keep going'
+const PICK_TURBOCODE = 'choose a TurboCode model from the model picker to keep going'
 
 /** Desktop's own copy for a turn it could not run, already worded for the
  *  user (harness/claude-code.ts, codex-errors.ts, codex.ts). */
@@ -513,7 +513,7 @@ const DESKTOP_WORDED = [
   /^Your Google account has no Antigravity plan\./,
   /^Antigravity CLI is not installed on this computer\./,
   /^Your organization’s Claude Code policy disables autonomous permission mode\b/,
-  /^Freebuff stopped this turn after its Claude Code elevation guard failed\./,
+  /^TurboCode stopped this turn after its Claude Code elevation guard failed\./,
   /\. Update it to keep using this agent, or switch to another from the selector\.$/,
 ]
 
@@ -538,7 +538,7 @@ export const CHECKOUT_RECONNECT_FIX =
  * the user saw only the generic failure and could not tell the turn never had their files or
  * terminal. The hosted Desktop page finds it in a failed turn's error to offer Reconnect and retry. */
 export const DEVICE_UNREACHABLE_RUN_NOTE =
-  'Your computer did not respond when this message started, so Freebuff had no access to its files or terminal. Check that Freebuff Desktop is open, then send the message again.'
+  'Your computer did not respond when this message started, so TurboCode had no access to its files or terminal. Check that TurboCode Desktop is open, then send the message again.'
 
 /**
  * The user-facing message for a native turn's journal `error`, or null when it
@@ -564,7 +564,7 @@ export function deviceHarnessFailureMessage(
     return DEVICE_HARNESS_STOPPED_MESSAGE
   // Desktops before `sideParentScope` refused every side chat of a chat in its own worktree.
   if (message === CHECKOUT_OTHER_CHAT_REFUSAL)
-    return 'Freebuff on your computer refused this chat because its folder is another chat’s worktree. Update Freebuff Desktop on that computer, then send your message again.'
+    return 'TurboCode on your computer refused this chat because its folder is another chat’s worktree. Update TurboCode Desktop on that computer, then send your message again.'
   if (message === CLAUDE_LIVE_ATTACHED_MESSAGE)
     return 'Claude Code on your computer was still finishing an earlier reply in this chat, so your message didn’t start. Completed steps are saved; send your message again.'
   if (message.length <= 1000 && DESKTOP_WORDED.some((pattern) => pattern.test(message)))
@@ -578,7 +578,7 @@ export function deviceHarnessFailureMessage(
     )
   ) {
     const reset = limitReset(message)
-    return `Your ${account} plan’s ${label} usage limit is used up${reset ? ` until ${reset}` : ''}. Wait for it to reset, or ${PICK_FREEBUFF}.`
+    return `Your ${account} plan’s ${label} usage limit is used up${reset ? ` until ${reset}` : ''}. Wait for it to reset, or ${PICK_TURBOCODE}.`
   }
   const unsupported =
     /The '([\w.:/-]{1,80})' model is not supported when using Codex with a ChatGPT account/.exec(
@@ -587,20 +587,20 @@ export function deviceHarnessFailureMessage(
   if (unsupported)
     return `Your ChatGPT plan can’t use ${unsupported[1]} in Codex. Choose another model from the model picker.`
   if (/spend cap set by the owner of your workspace/i.test(message))
-    return `Your ${account} workspace’s spend cap for ${label} is used up. Ask a workspace owner to raise it, or ${PICK_FREEBUFF}.`
+    return `Your ${account} workspace’s spend cap for ${label} is used up. Ask a workspace owner to raise it, or ${PICK_TURBOCODE}.`
   if (/\bworkspace is out of credits\b/i.test(message))
-    return `Your ${account} workspace is out of ${label} credits. Add credits there, or ${PICK_FREEBUFF}.`
+    return `Your ${account} workspace is out of ${label} credits. Add credits there, or ${PICK_TURBOCODE}.`
   if (/^Quota exceeded\. Check your plan and billing details|credit balance is too low/i.test(message))
-    return `The account ${label} signs in with on your computer is out of quota or credit. Check its plan and billing, or ${PICK_FREEBUFF}.`
+    return `The account ${label} signs in with on your computer is out of quota or credit. Check its plan and billing, or ${PICK_TURBOCODE}.`
   if (new RegExp(`^Could not install ${label}\\b`).test(message))
-    return `Freebuff couldn’t install ${label} on your computer. Check that computer’s internet connection, then send your message again.`
+    return `TurboCode couldn’t install ${label} on your computer. Check that computer’s internet connection, then send your message again.`
   return null
 }
 
 /** A native turn's failure that no class names: which CLI failed and where, never its raw text. */
 export function deviceHarnessUnnamedFailure(harness: DeviceHarness): string {
   const label = HARNESS_LABEL[harness]
-  return `${label} stopped on your computer with an error. Completed steps are saved; send a message to try again. If it keeps happening, run \`${HARNESS_COMMAND[harness]}\` in a terminal on that computer to see why, or ${PICK_FREEBUFF}.`
+  return `${label} stopped on your computer with an error. Completed steps are saved; send a message to try again. If it keeps happening, run \`${HARNESS_COMMAND[harness]}\` in a terminal on that computer to see why, or ${PICK_TURBOCODE}.`
 }
 export const deviceValueResult = z
   .object({
@@ -727,9 +727,9 @@ export const deviceCapabilities = z
   .strict()
 
 /** On `POST connect`'s answer: the session it registered, and the project it bound when asked to. */
-export const DEVICE_SESSION_HEADER = 'x-freebuff-device-session'
-export const DEVICE_TOKEN_HEADER = 'x-freebuff-device-token'
-export const DEVICE_PROJECT_HEADER = 'x-freebuff-device-project'
+export const DEVICE_SESSION_HEADER = 'x-turbocode-device-session'
+export const DEVICE_TOKEN_HEADER = 'x-turbocode-device-token'
+export const DEVICE_PROJECT_HEADER = 'x-turbocode-device-project'
 
 /** Deterministic UUID-shaped identity from a SHA-256 digest; never a credential. */
 export function deviceIdentity(hex: string): string {

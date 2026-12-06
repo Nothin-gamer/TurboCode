@@ -1,6 +1,6 @@
 /**
  * A run's `rootOnlySpawning` option: only the run's root agent may spawn.
- * Access control for hosted Freebuff chats, where a subagent that could spawn
+ * Access control for hosted TurboCode chats, where a subagent that could spawn
  * would fan out past what the main agent (and the account's limits) can see.
  *
  * Every case drives the real stream parser, tool executor and spawn handlers
@@ -8,16 +8,16 @@
  * `handleSteps` ran. Each refused route is also run without the option, where
  * it must still nest: SDK and CLI callers depend on that.
  */
-import * as analytics from '@codebuff/common/analytics'
-import { TEST_USER_ID } from '@codebuff/common/old-constants'
-import { TEST_AGENT_RUNTIME_IMPL } from '@codebuff/common/testing/impl/agent-runtime'
+import * as analytics from '@turbocode/common/analytics'
+import { TEST_USER_ID } from '@turbocode/common/old-constants'
+import { TEST_AGENT_RUNTIME_IMPL } from '@turbocode/common/testing/impl/agent-runtime'
 import {
   createMockDbOperations,
   setupDbSpies,
-} from '@codebuff/common/testing/mocks/database'
-import { getInitialSessionState } from '@codebuff/common/types/session-state'
-import { promptSuccess } from '@codebuff/common/util/error'
-import { userMessage } from '@codebuff/common/util/messages'
+} from '@turbocode/common/testing/mocks/database'
+import { getInitialSessionState } from '@turbocode/common/types/session-state'
+import { promptSuccess } from '@turbocode/common/util/error'
+import { userMessage } from '@turbocode/common/util/messages'
 import {
   afterAll,
   afterEach,
@@ -35,13 +35,13 @@ import { clearAgentGeneratorCache } from '../run-programmatic-step'
 import { ROOT_ONLY_SPAWN_REFUSAL } from '../tools/handlers/tool/spawn-agent-utils'
 
 import type { AgentTemplate } from '../templates/types'
-import type { DbSpies } from '@codebuff/common/testing/mocks/database'
+import type { DbSpies } from '@turbocode/common/testing/mocks/database'
 import type {
   AgentRuntimeDeps,
   AgentRuntimeScopedDeps,
-} from '@codebuff/common/types/contracts/agent-runtime'
-import type { StreamChunk } from '@codebuff/common/types/contracts/llm'
-import type { ParamsExcluding } from '@codebuff/common/types/function-params'
+} from '@turbocode/common/types/contracts/agent-runtime'
+import type { StreamChunk } from '@turbocode/common/types/contracts/llm'
+import type { ParamsExcluding } from '@turbocode/common/types/function-params'
 
 describe('rootOnlySpawning', () => {
   let agentRuntimeImpl: AgentRuntimeDeps & AgentRuntimeScopedDeps
@@ -410,7 +410,7 @@ describe('rootOnlySpawning', () => {
 
   // The bare id is what every handleSteps generator yields; the registry
   // resolves it to our publisher's.
-  for (const own of ['context-pruner', 'codebuff/context-pruner']) {
+  for (const own of ['context-pruner', 'turbocode/context-pruner']) {
     it(`lets a child run the inline context pruner, so it can still compact: ${own}`, async () => {
       const yielded = await inlinePruner(own, true)
       expect(leafRuns).toBe(1)

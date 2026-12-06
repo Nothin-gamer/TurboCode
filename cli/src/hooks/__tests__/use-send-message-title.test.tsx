@@ -3,7 +3,7 @@ import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
 
-import { DEFAULT_FREEBUFF_MODEL_ID } from '@codebuff/common/constants/freebuff-models'
+import { DEFAULT_TURBOCODE_MODEL_ID } from '@turbocode/common/constants/turbocode-models'
 import { createTestRenderer } from '@opentui/core/testing'
 import { createRoot, flushSync } from '@opentui/react'
 import React, { useEffect, useRef } from 'react'
@@ -11,28 +11,28 @@ import React, { useEffect, useRef } from 'react'
 import { useSendMessage } from '../use-send-message'
 import { setProjectRoot, tryGetProjectRoot } from '../../project-files'
 import { useChatStore } from '../../state/chat-store'
-import { useFreebuffChatStore } from '../../state/freebuff-chat-store'
-import { useFreebuffModelStore } from '../../state/freebuff-model-store'
-import { useFreebuffSessionStore } from '../../state/freebuff-session-store'
+import { useTurboCodeChatStore } from '../../state/turbocode-chat-store'
+import { useTurboCodeModelStore } from '../../state/turbocode-model-store'
+import { useTurboCodeSessionStore } from '../../state/turbocode-session-store'
 import { stopActiveRun } from '../../utils/active-run'
 import * as auth from '../../utils/auth'
 import { useByokSelectionStore } from '../../utils/byok'
-import { IS_FREEBUFF } from '../../utils/constants'
+import { IS_TURBOCODE } from '../../utils/constants'
 import { setChatDirOverrideForTesting } from '../../utils/run-state-storage'
 
-import type { RunState } from '@codebuff/sdk'
+import type { RunState } from '@turbocode/sdk'
 import type { SendMessageFn } from '../../types/contracts/send-message'
 
 // An own-key chat's prompts go to the user's provider. Titling it would send
 // its first message to ours, so the title request must never happen for one.
-// The BYOK branch exists only in the Freebuff build, so this re-runs itself
-// with FREEBUFF_MODE set, as freebuff-chat-controls.test.tsx does.
+// The BYOK branch exists only in the TurboCode build, so this re-runs itself
+// with TURBOCODE_MODE set, as turbocode-chat-controls.test.tsx does.
 if (process.env.SEND_MESSAGE_TITLE_TEST !== '1') {
-  test('chat titles (isolated Freebuff build)', async () => {
+  test('chat titles (isolated TurboCode build)', async () => {
     const child = Bun.spawn([process.execPath, 'test', import.meta.path], {
       env: {
         ...process.env,
-        FREEBUFF_MODE: 'true',
+        TURBOCODE_MODE: 'true',
         SEND_MESSAGE_TITLE_TEST: '1',
       },
       stdout: 'pipe',
@@ -138,7 +138,7 @@ if (process.env.SEND_MESSAGE_TITLE_TEST !== '1') {
   }
 
   beforeEach(() => {
-    expect(IS_FREEBUFF).toBe(true)
+    expect(IS_TURBOCODE).toBe(true)
     titleRequests = []
     testRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'send-message-title-'))
     originalProjectRoot = tryGetProjectRoot() ?? process.cwd()
@@ -149,7 +149,7 @@ if (process.env.SEND_MESSAGE_TITLE_TEST !== '1') {
     globalThis.fetch = Object.assign(
       async (input: string | URL | Request) => {
         const url = String(input instanceof Request ? input.url : input)
-        if (url.endsWith('/api/v1/freebuff/title')) {
+        if (url.endsWith('/api/v1/turbocode/title')) {
           titleRequests.push(url)
           return new Response(JSON.stringify({ title: 'A Game' }))
         }
@@ -157,13 +157,13 @@ if (process.env.SEND_MESSAGE_TITLE_TEST !== '1') {
       },
       { preconnect: originalFetch.preconnect },
     ) as typeof fetch
-    // A live session on the selected model, so a Freebuff send is admitted.
-    useFreebuffModelStore.setState({ selectedModel: DEFAULT_FREEBUFF_MODEL_ID })
-    useFreebuffChatStore.setState({ nextModel: null, admission: null })
-    useFreebuffSessionStore.getState().setSession({
+    // A live session on the selected model, so a TurboCode send is admitted.
+    useTurboCodeModelStore.setState({ selectedModel: DEFAULT_TURBOCODE_MODEL_ID })
+    useTurboCodeChatStore.setState({ nextModel: null, admission: null })
+    useTurboCodeSessionStore.getState().setSession({
       status: 'active',
       accessTier: 'full',
-      model: DEFAULT_FREEBUFF_MODEL_ID,
+      model: DEFAULT_TURBOCODE_MODEL_ID,
       instanceId: 'test',
       admittedAt: new Date().toISOString(),
       expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
@@ -181,7 +181,7 @@ if (process.env.SEND_MESSAGE_TITLE_TEST !== '1') {
     fs.rmSync(testRoot, { recursive: true, force: true })
   })
 
-  test('a Freebuff chat asks for its title on the first send', async () => {
+  test('a TurboCode chat asks for its title on the first send', async () => {
     // The control: without it, a broken request would pass the test below.
     expect(await firstSendRequestsTitle()).toBe(true)
   })

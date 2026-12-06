@@ -1,13 +1,13 @@
-import type { CodebuffToolHandlerFunction } from '../handler-function-type'
+import type { TurboCodeToolHandlerFunction } from '../handler-function-type'
 import type {
-  CodebuffToolCall,
-  CodebuffToolOutput,
-} from '@codebuff/common/tools/list'
+  TurboCodeToolCall,
+  TurboCodeToolOutput,
+} from '@turbocode/common/tools/list'
 
 export const handleCloudPlanReady = (async (params: {
   previousToolCallFinished: Promise<unknown>
-  toolCall: CodebuffToolCall<'cloud_plan_ready'>
-}): Promise<{ output: CodebuffToolOutput<'cloud_plan_ready'> }> => {
+  toolCall: TurboCodeToolCall<'cloud_plan_ready'>
+}): Promise<{ output: TurboCodeToolOutput<'cloud_plan_ready'> }> => {
   await params.previousToolCallFinished
   return {
     output: [
@@ -17,4 +17,4 @@ export const handleCloudPlanReady = (async (params: {
       },
     ],
   }
-}) satisfies CodebuffToolHandlerFunction<'cloud_plan_ready'>
+}) satisfies TurboCodeToolHandlerFunction<'cloud_plan_ready'>

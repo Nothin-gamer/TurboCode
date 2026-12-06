@@ -1,7 +1,7 @@
 import { tryToDoStringReplacementWithExtraIndentation } from './generate-diffs-prompt'
 import { createBoundedPatch } from './util/bounded-patch'
 
-import type { Logger } from '@codebuff/common/types/contracts/logger'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
 
 function normalizeLineEndings(params: { str: string }): string {
   return params.str.replace(/\r\n/g, '\n')

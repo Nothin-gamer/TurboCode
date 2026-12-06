@@ -1,7 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 
-import { getCiEnv } from '@codebuff/common/env-ci'
+import { getCiEnv } from '@turbocode/common/env-ci'
 import { z } from 'zod'
 
 import {
@@ -9,12 +9,12 @@ import {
   resolveSecretStore,
   setCachedKeychainToken,
 } from './auth-token-store'
-import { getApiClient, setApiClientAuthToken } from './codebuff-api'
+import { getApiClient, setApiClientAuthToken } from './turbocode-api'
 import { getConfigDir as getConfigDirBase } from './config-dir'
-import { IS_FREEBUFF } from './constants'
+import { IS_TURBOCODE } from './constants'
 import { logger } from './logger'
 
-import type { CiEnv } from '@codebuff/common/types/contracts/env'
+import type { CiEnv } from '@turbocode/common/types/contracts/env'
 
 // User schema
 const userSchema = z.object({
@@ -245,7 +245,7 @@ export const getAuthTokenDetails = (
     return { token: userCredentials.authToken, source: 'credentials' }
   }
 
-  const envToken = ciEnv.CODEBUFF_API_KEY
+  const envToken = ciEnv.TURBOCODE_API_KEY
   if (envToken) {
     return { token: envToken, source: 'environment' }
   }
@@ -330,7 +330,7 @@ export const clearUserCredentials = (): void => {
     const { default: _, ...rest } = readCredentialsFile()
     setCachedKeychainToken(null)
     const store = resolveSecretStore({
-      isFreebuff: IS_FREEBUFF,
+      isTurboCode: IS_TURBOCODE,
       credentialsPath,
     })
     if (store) {
@@ -365,7 +365,7 @@ export const clearUserCredentials = (): void => {
  */
 export async function moveTokenToKeychain(): Promise<boolean> {
   const credentialsPath = getCredentialsPath()
-  const store = resolveSecretStore({ isFreebuff: IS_FREEBUFF, credentialsPath })
+  const store = resolveSecretStore({ isTurboCode: IS_TURBOCODE, credentialsPath })
   if (!store) return false
   try {
     const before = readCredentialsFile()
@@ -404,7 +404,7 @@ export async function moveTokenToKeychain(): Promise<boolean> {
  */
 export async function loadStoredAuthToken(): Promise<void> {
   const credentialsPath = getCredentialsPath()
-  const store = resolveSecretStore({ isFreebuff: IS_FREEBUFF, credentialsPath })
+  const store = resolveSecretStore({ isTurboCode: IS_TURBOCODE, credentialsPath })
   if (!store) return
   const profile = storedUserSchema.safeParse(readCredentialsFile().default)
   if (!profile.success) return

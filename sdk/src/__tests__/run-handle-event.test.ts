@@ -1,16 +1,16 @@
 
-import * as mainPromptModule from '@codebuff/agent-runtime/main-prompt'
-import { getInitialSessionState } from '@codebuff/common/types/session-state'
-import { getStubProjectFileContext } from '@codebuff/common/util/file'
+import * as mainPromptModule from '@turbocode/agent-runtime/main-prompt'
+import { getInitialSessionState } from '@turbocode/common/types/session-state'
+import { getStubProjectFileContext } from '@turbocode/common/util/file'
 import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test'
 
-import { CodebuffClient } from '../client'
+import { TurboCodeClient } from '../client'
 import * as databaseModule from '../impl/database'
 
-import type { CodebuffClientOptions } from '../run'
-import type { PrintModeEvent } from '@codebuff/common/types/print-mode'
+import type { TurboCodeClientOptions } from '../run'
+import type { PrintModeEvent } from '@turbocode/common/types/print-mode'
 
-describe('CodebuffClient handleEvent / handleStreamChunk', () => {
+describe('TurboCodeClient handleEvent / handleStreamChunk', () => {
   afterEach(() => {
     mock.restore()
   })
@@ -106,13 +106,13 @@ describe('CodebuffClient handleEvent / handleStreamChunk', () => {
     )
 
     type StreamChunk = Parameters<
-      NonNullable<CodebuffClientOptions['handleStreamChunk']>
+      NonNullable<TurboCodeClientOptions['handleStreamChunk']>
     >[0]
 
     const events: PrintModeEvent[] = []
     const streamChunks: StreamChunk[] = []
 
-    const client = new CodebuffClient({
+    const client = new TurboCodeClient({
       apiKey: 'test-key',
     })
 
@@ -193,7 +193,7 @@ describe('CodebuffClient handleEvent / handleStreamChunk', () => {
       return { sessionState, output }
     })
 
-    const result = await new CodebuffClient({ apiKey: 'test-key' }).run({
+    const result = await new TurboCodeClient({ apiKey: 'test-key' }).run({
       agent: 'base2',
       prompt: 'Work',
       signal: controller.signal,

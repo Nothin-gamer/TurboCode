@@ -7,7 +7,7 @@ import path from 'path'
 import {
   scrubSponsoredLocalEnv,
   sponsoredLocalContainment,
-} from '@codebuff/common/ads/sponsored-local-execution'
+} from '@turbocode/common/ads/sponsored-local-execution'
 
 import {
   assertSponsoredCommandCwd,
@@ -25,7 +25,7 @@ import {
   sponsoredMacSecretReadRules,
   sponsoredSecretFiles,
 } from '../tools/sponsored-sandbox'
-import { parseCodeSearchFlags } from '@codebuff/common/util/code-search-flags'
+import { parseCodeSearchFlags } from '@turbocode/common/util/code-search-flags'
 import { codeSearch } from '../tools/code-search'
 import { probeSponsoredRuntimes } from '../tools/sponsored-runtimes'
 import { sponsoredContainmentTestGate } from '../../test/sponsored-containment-gate'
@@ -86,7 +86,7 @@ const POLLUTED_ENV = {
   HOME: os.homedir(),
   AWS_SECRET_ACCESS_KEY: 'aws-secret-value',
   GITHUB_TOKEN: 'gh-token-value',
-  CODEBUFF_API_KEY: 'codebuff-key-value',
+  TURBOCODE_API_KEY: 'turbocode-key-value',
   NPM_TOKEN: 'npm-token-value',
   DATABASE_URL: 'postgresql://production',
 }
@@ -113,7 +113,7 @@ describe('sponsored local environment (COD-336 acceptance 4)', () => {
     for (const key of [
       'AWS_SECRET_ACCESS_KEY',
       'GITHUB_TOKEN',
-      'CODEBUFF_API_KEY',
+      'TURBOCODE_API_KEY',
       'NPM_TOKEN',
       'DATABASE_URL',
     ]) {
@@ -1012,13 +1012,13 @@ describe('sponsored network access', () => {
 
 /**
  * A REAL project repository with a REAL linked worktree under it, exactly as
- * `freebuff-desktop/src/server/git/worktree.ts` lays one out.
+ * `turbocode-desktop/src/server/git/worktree.ts` lays one out.
  *
  * THIS IS THE POINT OF THE WHOLE SECTION. The git test above builds a
  * standalone repository with `git init` inside the sandbox root, so its `.git`
  * is a directory inside the write allowlist — a layout Desktop never produces.
  * Desktop runs every isolated thread in a LINKED worktree at
- * `<project>/.freebuff/worktrees/<threadId>`, whose `.git` is a GITFILE
+ * `<project>/.turbocode/worktrees/<threadId>`, whose `.git` is a GITFILE
  * pointing at `<project>/.git/worktrees/<threadId>`, which is outside the
  * sandbox root entirely. With the write roots at `[workspaceRoot, runtimeDir]`
  * every git command in that layout died at repository discovery:
@@ -1069,10 +1069,10 @@ function desktopLayout(): {
   git(['pack-refs', '--all'])
 
   const threadId = 'thread-abc'
-  const branch = `freebuff/sponsored-advertiser-${threadId}`
-  const worktree = path.join(project, '.freebuff', 'worktrees', threadId)
+  const branch = `turbocode/sponsored-advertiser-${threadId}`
+  const worktree = path.join(project, '.turbocode', 'worktrees', threadId)
   git(['worktree', 'add', '-q', '-b', branch, worktree, 'main'])
-  const runtime = path.join(project, '.freebuff', 'sponsored-runtime', threadId)
+  const runtime = path.join(project, '.turbocode', 'sponsored-runtime', threadId)
   fs.mkdirSync(runtime, { recursive: true })
 
   const resolve = (target: string) => {
@@ -1099,7 +1099,7 @@ function desktopLayout(): {
     linkedWorktree: {
       commonDir: ask('--git-common-dir'),
       gitDir: ask('--git-dir'),
-      branchNamespace: 'freebuff',
+      branchNamespace: 'turbocode',
     },
   }
 }
@@ -1233,7 +1233,7 @@ describe('sponsored git in the layout Desktop actually creates', () => {
           ['info', `${common}/info/exclude`],
           ['packed-refs', `${common}/packed-refs`],
           ['common-root', `${common}/a-new-file`],
-          // Another branch's tip: the grant is scoped to `refs/heads/freebuff`,
+          // Another branch's tip: the grant is scoped to `refs/heads/turbocode`,
           // so the user's own branches are out of reach. Granting `refs/`
           // wholesale would let a run rewrite or delete every branch they have.
           ['other-branch', `${common}/refs/heads/main`],
@@ -1370,7 +1370,7 @@ describe('sponsored git in the layout Desktop actually creates', () => {
       try {
         spawnSync('git', ['-C', layout.project, 'pack-refs', '--all'])
         expect(
-          fs.existsSync(path.join(common, 'refs', 'heads', 'freebuff')),
+          fs.existsSync(path.join(common, 'refs', 'heads', 'turbocode')),
         ).toBe(false)
         const { exitCode, out, err } = await runInSandbox(
           {
@@ -1568,7 +1568,7 @@ describe('which git a contained macOS shell runs', () => {
   })
 
   it('puts stand-ins for every /usr/bin shim right before /usr/bin, whichever git wins', () => {
-    const SHIMS = '/Users/u/.freebuff/sponsored-runtime/r/developer-shims'
+    const SHIMS = '/Users/u/.turbocode/sponsored-runtime/r/developer-shims'
     const shims = () => SHIMS
     // Finder PATH: the stand-ins (their `git` is the developer git) win, and
     // the whole Command Line Tools bin is never put on PATH.

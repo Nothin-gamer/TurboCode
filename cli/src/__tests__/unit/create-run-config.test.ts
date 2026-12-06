@@ -158,7 +158,7 @@ describe('isSensitiveFile', () => {
 })
 
 describe('every run carries the ad session and UA for gravity_index', () => {
-  const run = (extraCodebuffMetadata?: Record<string, string>) =>
+  const run = (extraTurboCodeMetadata?: Record<string, string>) =>
     createRunConfig({
       agent: 'custom',
       prompt: 'hi',
@@ -166,14 +166,14 @@ describe('every run carries the ad session and UA for gravity_index', () => {
       previousRunState: null,
       agentDefinitions: [],
       signal: new AbortController().signal,
-      ...(extraCodebuffMetadata ? { extraCodebuffMetadata } : {}),
+      ...(extraTurboCodeMetadata ? { extraTurboCodeMetadata } : {}),
     } as unknown as CreateRunConfigParams)
 
   // The values Gravity sees on this chat's ad requests: body `sessionId` and
   // the `User-Agent` header (resolveGravityUserAgent prefers the header).
   const adRequestIdentity = async () => {
-    const saved = process.env.CODEBUFF_API_KEY
-    process.env.CODEBUFF_API_KEY = saved || 'test-key'
+    const saved = process.env.TURBOCODE_API_KEY
+    process.env.TURBOCODE_API_KEY = saved || 'test-key'
     try {
       const built = await buildAdAuctionRequest({
         provider: 'gravity',
@@ -188,34 +188,34 @@ describe('every run carries the ad session and UA for gravity_index', () => {
         ],
       }
     } finally {
-      if (saved === undefined) delete process.env.CODEBUFF_API_KEY
-      else process.env.CODEBUFF_API_KEY = saved
+      if (saved === undefined) delete process.env.TURBOCODE_API_KEY
+      else process.env.TURBOCODE_API_KEY = saved
     }
   }
 
-  test('equal to the ad request, with no caller metadata (Codebuff, BYOK)', async () => {
+  test('equal to the ad request, with no caller metadata (TurboCode, BYOK)', async () => {
     const ad = await adRequestIdentity()
     expect(ad.sessionId).toBeString()
-    expect(run().extraCodebuffMetadata).toEqual({
+    expect(run().extraTurboCodeMetadata).toEqual({
       gravity_ad_session_id: ad.sessionId,
       gravity_end_user_agent: ad.userAgent,
     })
   })
 
   test('follows a new chat, as the ad request does', async () => {
-    const before = run().extraCodebuffMetadata.gravity_ad_session_id
+    const before = run().extraTurboCodeMetadata.gravity_ad_session_id
     useChatStore.getState().reset()
     const ad = await adRequestIdentity()
     expect(ad.sessionId).not.toBe(before)
-    expect(run().extraCodebuffMetadata.gravity_ad_session_id).toBe(ad.sessionId)
+    expect(run().extraTurboCodeMetadata.gravity_ad_session_id).toBe(ad.sessionId)
   })
 
   test("merged under the caller's metadata, which is kept", async () => {
     const ad = await adRequestIdentity()
-    expect(run({ freebuff_instance_id: 'inst-1' }).extraCodebuffMetadata).toEqual({
+    expect(run({ turbocode_instance_id: 'inst-1' }).extraTurboCodeMetadata).toEqual({
       gravity_ad_session_id: ad.sessionId,
       gravity_end_user_agent: ad.userAgent,
-      freebuff_instance_id: 'inst-1',
+      turbocode_instance_id: 'inst-1',
     })
   })
 })

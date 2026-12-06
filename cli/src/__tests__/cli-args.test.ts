@@ -66,10 +66,10 @@ describe('CLI Argument Parsing', () => {
   test('parses --agent with full agent ID', () => {
     const result = parseTestArgs([
       '--agent',
-      'codebuff/base-lite@1.0.0',
+      'turbocode/base-lite@1.0.0',
       'hello',
     ])
-    expect(result.agent).toBe('codebuff/base-lite@1.0.0')
+    expect(result.agent).toBe('turbocode/base-lite@1.0.0')
     expect(result.initialPrompt).toBe('hello')
   })
 
@@ -142,11 +142,11 @@ describe('CLI Argument Parsing', () => {
   })
 })
 
-describe('Freebuff CLI Argument Parsing', () => {
+describe('TurboCode CLI Argument Parsing', () => {
   test('accepts login as a command, not an unexpected argument', () => {
     const result = parseArgs({
-      argv: ['node', 'freebuff', 'login'],
-      isFreebuff: true,
+      argv: ['node', 'turbocode', 'login'],
+      isTurboCode: true,
       version: '1.0.0',
     })
 
@@ -157,8 +157,8 @@ describe('Freebuff CLI Argument Parsing', () => {
 
   test('allows cwd before the login command', () => {
     const result = parseArgs({
-      argv: ['node', 'freebuff', '--cwd', '/tmp', 'login'],
-      isFreebuff: true,
+      argv: ['node', 'turbocode', '--cwd', '/tmp', 'login'],
+      isTurboCode: true,
       version: '1.0.0',
     })
 
@@ -169,8 +169,8 @@ describe('Freebuff CLI Argument Parsing', () => {
 
   test('allows cwd after the login command', () => {
     const result = parseArgs({
-      argv: ['node', 'freebuff', 'login', '--cwd', '/tmp'],
-      isFreebuff: true,
+      argv: ['node', 'turbocode', 'login', '--cwd', '/tmp'],
+      isTurboCode: true,
       version: '1.0.0',
     })
 
@@ -182,26 +182,26 @@ describe('Freebuff CLI Argument Parsing', () => {
   test('parses --trust-agents and defaults it to false', () => {
     expect(
       parseArgs({
-        argv: ['node', 'freebuff', '--trust-agents'],
-        isFreebuff: true,
+        argv: ['node', 'turbocode', '--trust-agents'],
+        isTurboCode: true,
         version: '1.0.0',
       }).trustAgents,
     ).toBe(true)
     expect(
       parseArgs({
-        argv: ['node', 'freebuff'],
-        isFreebuff: true,
+        argv: ['node', 'turbocode'],
+        isTurboCode: true,
         version: '1.0.0',
       }).trustAgents,
     ).toBe(false)
   })
 })
 
-describe('Codebuff --trust-agents', () => {
+describe('TurboCode --trust-agents', () => {
   test('parses --trust-agents alongside a prompt', () => {
     const result = parseArgs({
-      argv: ['node', 'codebuff', '--trust-agents', 'fix', 'it'],
-      isFreebuff: false,
+      argv: ['node', 'turbocode', '--trust-agents', 'fix', 'it'],
+      isTurboCode: false,
       version: '1.0.0',
     })
     expect(result.trustAgents).toBe(true)

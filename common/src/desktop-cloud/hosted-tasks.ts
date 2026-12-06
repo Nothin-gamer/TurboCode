@@ -13,9 +13,9 @@ export function isTasksPanelUnsupported(error: unknown): boolean {
 
 /**
  * A local chat's background work: what its kept Claude Code or Codex process is running
- * (freebuff-desktop's claude-live-session.ts and codex-tasks.ts), Claude Code's `run_in_background`
+ * (turbocode-desktop's claude-live-session.ts and codex-tasks.ts), Claude Code's `run_in_background`
  * shells, Monitors and subagents, foreground or backgrounded, Codex's subagents and the shells it
- * leaves running; and the Freebuff agent's BACKGROUND commands (device-processes.ts), while they run. It
+ * leaves running; and the TurboCode agent's BACKGROUND commands (device-processes.ts), while they run. It
  * outlives the turn that started it, so the Overview shows it beside the chat.
  */
 export type BackgroundTaskKind = 'shell' | 'agent' | 'monitor' | 'workflow' | 'other'
@@ -25,7 +25,7 @@ export type BackgroundTaskStatus = 'running' | 'completed' | 'failed' | 'stopped
 export interface BackgroundTask {
   id: string
   kind: BackgroundTaskKind
-  /** What the CLI calls it: the shell command's description, the subagent's task. Freebuff's: the command. */
+  /** What the CLI calls it: the shell command's description, the subagent's task. TurboCode's: the command. */
   title: string
   /** A subagent's type (`general-purpose`, a custom agent's name). */
   agentType?: string
@@ -34,7 +34,7 @@ export interface BackgroundTask {
   status: BackgroundTaskStatus
   /** Runs without holding a turn open: `run_in_background`, a Monitor, a backgrounded subagent. */
   background: boolean
-  /** The Freebuff agent's own background command (a dev server, say): listed, but never marks its chat working. */
+  /** The TurboCode agent's own background command (a dev server, say): listed, but never marks its chat working. */
   command?: true
   /** The subagent task that started this one, when one did. */
   parentId?: string
@@ -50,7 +50,7 @@ export const FINISHED_TASKS_KEPT = 20
 export const FINISHED_TASK_MS = 30 * 60_000
 
 export interface BackgroundTasksSnapshot {
-  /** A Claude Code or Codex process is kept for this chat, or a Freebuff command runs; false means nothing is running. */
+  /** A Claude Code or Codex process is kept for this chat, or a TurboCode command runs; false means nothing is running. */
   live: boolean
   /** Running tasks first, then recently finished ones, newest first within each. */
   tasks: BackgroundTask[]

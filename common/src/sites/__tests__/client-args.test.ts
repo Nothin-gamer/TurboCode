@@ -31,9 +31,9 @@ const run = (tool: string, args: unknown, mode = 'build') =>
 test('Next.js preparation runs in the workspace without creating or deploying a site', async () => {
   const calls: unknown[] = []
   const result = {
-    manifestPath: 'app/freebuff-sites-build/manifest.json',
-    localWranglerConfigPath: 'app/freebuff.wrangler.jsonc',
-    logPath: 'app/freebuff-sites-build/build.log',
+    manifestPath: 'app/turbocode-sites-build/manifest.json',
+    localWranglerConfigPath: 'app/turbocode.wrangler.jsonc',
+    logPath: 'app/turbocode-sites-build/build.log',
     runtime: 'opennext' as const,
     nextVersion: '16.4.1',
     adapterVersion: '1.20.12',
@@ -75,11 +75,11 @@ test('Next.js preparation runs in the workspace without creating or deploying a 
 test('realtime preparation runs locally without credentials and Next passes the explicit capability', async () => {
   const calls: unknown[] = []
   const realtimeResult = {
-    directory: 'app/freebuff-realtime',
-    localWranglerConfigPath: 'app/freebuff-realtime/wrangler.jsonc',
-    serverModulePath: 'app/freebuff-realtime/server.js',
-    browserModulePath: 'app/freebuff-realtime/browser.js',
-    readmePath: 'app/freebuff-realtime/README.md',
+    directory: 'app/turbocode-realtime',
+    localWranglerConfigPath: 'app/turbocode-realtime/wrangler.jsonc',
+    serverModulePath: 'app/turbocode-realtime/server.js',
+    browserModulePath: 'app/turbocode-realtime/browser.js',
+    readmePath: 'app/turbocode-realtime/README.md',
     created: [],
     preserved: [],
   }

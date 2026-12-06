@@ -18,7 +18,7 @@ export const CLOUD_SESSION_ENDED_BEFORE_START =
  * window recognises this by equality and continues the turn with
  * `DEVICE_AWAY_CONTINUE_PROMPT` through its queue's ordinary send, which starts
  * a new hour with every admission gate: inside Desktop with Auto-renew sessions
- * on, by itself once for any open tab, otherwise on one click (freebuff/web
+ * on, by itself once for any open tab, otherwise on one click (turbocode/web
  * `queue.ts` `queueAwayContinue`). Change both sides together.
  */
 export const DEVICE_AWAY_HOUR_ENDED =
@@ -33,6 +33,6 @@ export const DEVICE_AWAY_CONTINUE_PROMPT =
 
 /** What the transcript shows for that continue: a quiet line, never a message
  *  in the user's voice they did not write. The window knows the run by this
- *  label (`automaticTurn`, freebuff/web history-transcript.ts), as a background
+ *  label (`automaticTurn`, turbocode/web history-transcript.ts), as a background
  *  wake by its flag. */
 export const DEVICE_AWAY_CONTINUE_LABEL = 'Continued after your computer reconnected'

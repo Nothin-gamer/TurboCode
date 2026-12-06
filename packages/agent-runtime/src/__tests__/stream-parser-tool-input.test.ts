@@ -3,21 +3,21 @@
  * (COD-1820). Partial arguments are display only: the call runs once, from the
  * finished tool-call chunk, and every streamed call's preview ends.
  */
-import { TEST_AGENT_RUNTIME_IMPL } from '@codebuff/common/testing/impl/agent-runtime'
-import { getInitialSessionState } from '@codebuff/common/types/session-state'
+import { TEST_AGENT_RUNTIME_IMPL } from '@turbocode/common/testing/impl/agent-runtime'
+import { getInitialSessionState } from '@turbocode/common/types/session-state'
 import {
   getAxiomOnlyLogEvent,
   TOOL_CALL_WRITE_EVENT,
-} from '@codebuff/common/util/axiom-only-log'
+} from '@turbocode/common/util/axiom-only-log'
 import { describe, expect, it } from 'bun:test'
 
 import { mockFileContext } from './test-utils'
 import { processStream } from '../tools/stream-parser'
 
 import type { AgentTemplate } from '../templates/types'
-import type { StreamChunk } from '@codebuff/common/types/contracts/llm'
-import type { PrintModeEvent } from '@codebuff/common/types/print-mode'
-import type { PromptResult } from '@codebuff/common/util/error'
+import type { StreamChunk } from '@turbocode/common/types/contracts/llm'
+import type { PrintModeEvent } from '@turbocode/common/types/print-mode'
+import type { PromptResult } from '@turbocode/common/util/error'
 
 const template: AgentTemplate = {
   id: 'test-agent',

@@ -1,5 +1,5 @@
 /**
- * Freebuff Whiteboards: the content model.
+ * TurboCode Whiteboards: the content model.
  *
  * ── For an agent writing a board ───────────────────────────────────────────────────────────
  *
@@ -46,7 +46,7 @@
  *            40 per row.
  *   link     { id, x, y, w, h, url, title, color?, artifact? }. A card for a web page (`https://`
  *            only), usually 280×96. Only the title and host are shown: nothing is fetched. With
- *            `artifact` it stands for another Freebuff artifact (its url is `artifactCardUrl`).
+ *            `artifact` it stands for another TurboCode artifact (its url is `artifactCardUrl`).
  *
  * Optional on every element: `groups` (group ids, innermost first: a click selects the outermost
  * group), `locked: true` (the editor will not move, resize, edit or delete it) and, round 5,
@@ -84,8 +84,8 @@
  *
  * ────────────────────────────────────────────────────────────────────────────────────────────
  *
- * The one source of truth for the board body: the app (freebuff/web components/workspace/whiteboard
- * re-exports it) and the server (packages/internal freebuff-artifacts/kinds.ts) both validate with
+ * The one source of truth for the board body: the app (turbocode/web components/workspace/whiteboard
+ * re-exports it) and the server (packages/internal turbocode-artifacts/kinds.ts) both validate with
  * it. zod only: no React, no DOM. The agent's full reference (with its patch ops) is
  * `WHITEBOARD_GUIDE` at the end of this file.
  */
@@ -470,8 +470,8 @@ export function isAllowedLinkUrl(url: string): boolean {
 }
 
 /**
- * Round 5: a link card that points at another Freebuff artifact. In the workspace a click opens
- * that artifact's tab; anywhere else the card's `url` (the artifact's Freebuff address) is the link.
+ * Round 5: a link card that points at another TurboCode artifact. In the workspace a click opens
+ * that artifact's tab; anywhere else the card's `url` (the artifact's TurboCode address) is the link.
  */
 export const linkArtifactSchema = z
   .object({
@@ -481,8 +481,8 @@ export const linkArtifactSchema = z
   .strict()
 export type LinkArtifact = z.infer<typeof linkArtifactSchema>
 
-/** Where an artifact link card goes outside the workspace: the artifact's Freebuff address. */
-export const artifactCardUrl = (artifactId: string) => `https://freebuff.com/#artifact=${artifactId}`
+/** Where an artifact link card goes outside the workspace: the artifact's TurboCode address. */
+export const artifactCardUrl = (artifactId: string) => `https://turbocode.com/#artifact=${artifactId}`
 
 /** A card for a web page: its title and host, drawn locally (no favicon or preview is fetched). */
 export const linkSchema = z
@@ -493,7 +493,7 @@ export const linkSchema = z
     title: z.string().max(200),
     color: color.optional(),
     ...paints,
-    /** Round 5: the Freebuff artifact this card stands for (its `url` is `artifactCardUrl(id)`). */
+    /** Round 5: the TurboCode artifact this card stands for (its `url` is `artifactCardUrl(id)`). */
     artifact: linkArtifactSchema.optional(),
   })
   .strict()
@@ -707,7 +707,7 @@ Elements, by "type":
 - image: { id, x, y, w, h, src, alt, crop? }. src is an uploaded "/_asset/<id>" ref: for any picture from the web, call import_artifact_image first and use the ref it returns (read_artifact lists the board's assets). Never hotlink an https:// URL (readers see a placeholder instead of it), and never data: or javascript:. "crop": { "x", "y", "w", "h" } is the part shown, in fractions 0-1 of the whole picture (absent shows it all); keep w/h of the element in the crop's proportions.
 - sticker: { id, x, y, w, h, sticker, attachedTo? }. sticker: ${STICKERS.join(', ')}. Usually 56x56; stick a few on a note's corner to vote. "attachedTo": an element id: the sticker moves and copies with that element (an id the board lacks is ignored).
 - table: { id, x, y, w, h, rows: [["Name", "Owner"], ["Auth", "Ana"]], header?: true, color? }. Every row has the same number of cells (<= ${MAX_TABLE_COLS} columns, <= ${MAX_TABLE_ROWS} rows, <= ${MAX_CELL_TEXT} chars a cell); columns and rows are equal unless weighted. Size it 140 per column and 40 per row. "colWidths": [1, 2, 1] and "rowHeights" are relative weights, one per column or row (a list of the wrong length is ignored and draws evenly); "merges": [{ "row", "col", "rows", "cols" }] (at most ${MAX_TABLE_MERGES}, counted from 0) draws that block of cells as one, holding the top-left cell's text. Prefer the tableEdit op to keep these in step.
-- link: { id, x, y, w, h, url, title, color?, artifact? }. A card for a web page: url is https:// only; usually 280x96. The card shows the title and host only. "artifact": { "id": "<artifact uuid>", "kind": ${ARTIFACT_KINDS.map((k) => `"${k}"`).join(' | ')} } makes it a card for another Freebuff artifact (a click opens it; url is then ${artifactCardUrl('<id>')}): add one with the linkArtifact op.
+- link: { id, x, y, w, h, url, title, color?, artifact? }. A card for a web page: url is https:// only; usually 280x96. The card shows the title and host only. "artifact": { "id": "<artifact uuid>", "kind": ${ARTIFACT_KINDS.map((k) => `"${k}"`).join(' | ')} } makes it a card for another TurboCode artifact (a click opens it; url is then ${artifactCardUrl('<id>')}): add one with the linkArtifact op.
 Optional on every element: "groups": ["group-id", ...] (innermost first; a click selects the whole outermost group, so give elements that belong together one shared id) and "locked": true (the reader's editor will not move, resize, edit or delete it: use it for a template's frame or legend) and "hidden": true (invisible to readers: not drawn, exported or shown on a shared link, and arrows bound to it hide too; the layers panel can show it again. Use it for speaker notes or a draft, never to keep a secret).
 Notes and shapes: "fontSize": xs|s|m|l|xl (absent fits the text to the box), and their text may use **bold**, *italic* and lines starting with "- " as bullets.
 Arrows: "startHead" / "endHead": ${ARROWHEAD_SHAPES.join(' | ')} is the shape at that end (absent: a triangle where "head" puts one, none elsewhere). "routing": "elbow" draws right angles (good for flowcharts and org charts; absent or "curved" is a curve, "straight" one straight segment) and, without a "bend", routes itself round any box in its way; "bend": a number moves an elbow's middle segment that far (and turns that routing off); "labelAt": 0-1 is where the label sits (absent 0.5).
@@ -742,7 +742,7 @@ Editing a stored board: edit_artifact with patch, a list of ops applied in order
 - {"op":"setHidden","ids":[...],"hidden":true|false} (hides elements from readers, or shows them again)
 - {"op":"setLocked","ids":[...],"locked":true|false} (locks elements against the reader's editor, or unlocks them)
 - {"op":"arrowHeads","ids":[arrow ids],"start"?:"${ARROWHEAD_SHAPES.join('"|"')}","end"?:...} (the shape at each end; an end left out keeps its shape; "none" draws nothing)
-- {"op":"linkArtifact","artifactId":"<artifact uuid>","kind":"doc"|"slides"|"sheet"|"data"|"whiteboard"|"design","title":"...","x"?:0,"y"?:0,"place"?:{"near":"<element id>"}} (adds a 280x96 card for another Freebuff artifact: x, y is its top-left, or with place it sits 40 to the right of that element, centred on it. artifactId is the artifact's UUID as create_artifact or list_artifacts gave it)
+- {"op":"linkArtifact","artifactId":"<artifact uuid>","kind":"doc"|"slides"|"sheet"|"data"|"whiteboard"|"design","title":"...","x"?:0,"y"?:0,"place"?:{"near":"<element id>"}} (adds a 280x96 card for another TurboCode artifact: x, y is its top-left, or with place it sits 40 to the right of that element, centred on it. artifactId is the artifact's UUID as create_artifact or list_artifacts gave it)
 - {"op":"layoutSubtree","root":"<element id>","direction"?:"right"|"down"} (a tidy mind-map tree: everything the root's bound arrows reach, one rank per level, siblings stacked, each parent centred on its children; the root stays put, locked nodes stay)
 - {"op":"addChild","parent":"<element id>","text"?:"...","direction"?:"right"|"down"} (mind map: a new node like the parent (a note or shape keeps its type, size and colour) joined to it by an arrow, then the parent's whole tree is laid out again from its root; read the board to find the new id)
 - {"op":"attachSticker","ids":[sticker ids]} (attaches each sticker to the element under its centre, so it moves and copies with it, or frees it when it sits on nothing)

@@ -192,7 +192,7 @@ test('prepares the same private cache and public artifact contract without repla
   await prepareNextSite(root)
   expect(
     (await readFile(join(root, '.gitignore'), 'utf8')).split(
-      '/freebuff-sites-build/',
+      '/turbocode-sites-build/',
     ),
   ).toHaveLength(2)
 })
@@ -296,23 +296,23 @@ test.skipIf(process.platform === 'win32' || !node)(
 test('refuses to overwrite an existing deployment config or unrelated output directory', async () => {
   const root = await fixture()
   await writeFile(
-    join(root, 'freebuff.open-next.config.ts'),
+    join(root, 'turbocode.open-next.config.ts'),
     'export default {custom: true}',
   )
   await expect(prepareNextSite(root)).rejects.toThrow(
     'already exists and is not generated',
   )
   expect(
-    await readFile(join(root, 'freebuff.open-next.config.ts'), 'utf8'),
+    await readFile(join(root, 'turbocode.open-next.config.ts'), 'utf8'),
   ).toBe('export default {custom: true}')
   const second = await fixture()
-  await mkdir(join(second, 'freebuff-sites-build'))
-  await writeFile(join(second, 'freebuff-sites-build/notes.txt'), 'user notes')
+  await mkdir(join(second, 'turbocode-sites-build'))
+  await writeFile(join(second, 'turbocode-sites-build/notes.txt'), 'user notes')
   await expect(prepareNextSite(second)).rejects.toThrow(
-    'not created by Freebuff',
+    'not created by TurboCode',
   )
   expect(
-    await readFile(join(second, 'freebuff-sites-build/notes.txt'), 'utf8'),
+    await readFile(join(second, 'turbocode-sites-build/notes.txt'), 'utf8'),
   ).toBe('user notes')
 })
 
@@ -331,7 +331,7 @@ test('Next realtime generates a local helper and retains the capability on rebui
   )
   const first = await prepareNextSite(root, '.', undefined, { realtime: true })
   expect(first.realtimeWranglerConfigPath).toBe(
-    'freebuff-realtime/wrangler.jsonc',
+    'turbocode-realtime/wrangler.jsonc',
   )
   const local = JSON.parse(
     (await readFile(join(root, first.localWranglerConfigPath), 'utf8'))
@@ -341,11 +341,11 @@ test('Next realtime generates a local helper and retains the capability on rebui
   )
   expect(local.durable_objects.bindings).toContainEqual({
     name: 'REALTIME',
-    class_name: 'FreebuffRealtime',
-    script_name: 'freebuff-sites-realtime-local',
+    class_name: 'TurboCodeRealtime',
+    script_name: 'turbocode-sites-realtime-local',
   })
   expect((await bundleSite(root, first.manifestPath)).realtime).toBe(true)
-  await writeFile(join(root, 'freebuff-realtime/browser.js'), '// customized\n')
+  await writeFile(join(root, 'turbocode-realtime/browser.js'), '// customized\n')
   const next = await prepareNextSite(root)
   const bundle = await bundleSite(root, next.manifestPath)
   expect(bundle.realtime).toBe(true)
@@ -353,7 +353,7 @@ test('Next realtime generates a local helper and retains the capability on rebui
     bundle.modules.every((module) => !module.name.includes('realtime')),
   ).toBe(true)
   expect(
-    await readFile(join(root, 'freebuff-realtime/browser.js'), 'utf8'),
+    await readFile(join(root, 'turbocode-realtime/browser.js'), 'utf8'),
   ).toBe('// customized\n')
 })
 
@@ -365,10 +365,10 @@ test('hosted entry preserves asset routing and reuses a private runtime env with
     'export default {fetch(request,env){return env.RESULT(env)}}; export class DOQueueHandler{}; export class DOShardedTagCache{};',
   )
   const hosted = await import(
-    pathToFileURL(join(root, 'freebuff-sites-build/deploy-entry.js')).href
+    pathToFileURL(join(root, 'turbocode-sites-build/deploy-entry.js')).href
   )
   const local = await import(
-    pathToFileURL(join(root, 'freebuff-sites-build/entry.js')).href
+    pathToFileURL(join(root, 'turbocode-sites-build/entry.js')).href
   )
   expect(Object.keys(hosted)).toEqual(['default'])
   expect(local.DOQueueHandler).toBeDefined()
@@ -426,7 +426,7 @@ test('hosted entry preserves asset routing and reuses a private runtime env with
   expect(messages).toEqual([
     {
       MessageDeduplicationId: 'test',
-      freebuffNext: { buildId: 'build-123', previewModeId: 'a'.repeat(32) },
+      turbocodeNext: { buildId: 'build-123', previewModeId: 'a'.repeat(32) },
     },
   ])
   await local.default.fetch(
@@ -446,7 +446,7 @@ test('rejects projects outside the workspace and leaves credentials out of build
     nextPreparationEnvironment({
       PATH: '/bin',
       HOME: '/home/app',
-      FREEBUFF_API_KEY: 'secret',
+      TURBOCODE_API_KEY: 'secret',
       CLOUDFLARE_API_TOKEN: 'secret',
       DATABASE_URL: 'secret',
       NODE_OPTIONS: '--import=bad',

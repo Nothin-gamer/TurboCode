@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 
-import { validateAgents } from '@codebuff/sdk'
+import { validateAgents } from '@turbocode/sdk'
 import { useCallback, useState } from 'react'
 
 import { getAuthToken } from '../utils/auth'
@@ -9,10 +9,10 @@ import {
   loadAgentDefinitions,
 } from '../utils/local-agent-registry'
 import { hasSelectedByokConnection } from '../utils/byok'
-import { IS_FREEBUFF } from '../utils/constants'
+import { IS_TURBOCODE } from '../utils/constants'
 import { logger } from '../utils/logger'
 
-import type { AgentDefinition } from '@codebuff/sdk'
+import type { AgentDefinition } from '@turbocode/sdk'
 
 export type ValidationError = {
   id: string
@@ -24,10 +24,10 @@ export type ValidationCheckResult = {
   errors: ValidationError[]
 }
 
-/** BYOK runs validate local agent definitions without sending them to Freebuff. */
+/** BYOK runs validate local agent definitions without sending them to TurboCode. */
 export const shouldValidateAgentsRemotely = (
-  isFreebuff = IS_FREEBUFF,
-): boolean => !isFreebuff || !hasSelectedByokConnection()
+  isTurboCode = IS_TURBOCODE,
+): boolean => !isTurboCode || !hasSelectedByokConnection()
 
 type AgentValidationResult = Awaited<ReturnType<typeof validateAgents>>
 
@@ -96,7 +96,7 @@ const mergeResults = (
 export const validateSelectedAgentDefinitions = async (
   agentDefinitions: AgentDefinition[],
   options?: {
-    isFreebuff?: boolean
+    isTurboCode?: boolean
     userAgentDefinitions?: AgentDefinition[]
   },
 ): Promise<AgentValidationResult> => {
@@ -104,7 +104,7 @@ export const validateSelectedAgentDefinitions = async (
     options?.userAgentDefinitions ?? getUserAgentDefinitions()
   const remote =
     userAgentDefinitions.length > 0 &&
-    shouldValidateAgentsRemotely(options?.isFreebuff)
+    shouldValidateAgentsRemotely(options?.isTurboCode)
 
   if (!remote) {
     return cachedValidation({ local: agentDefinitions }, () =>

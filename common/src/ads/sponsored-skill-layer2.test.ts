@@ -29,7 +29,7 @@ import {
 } from './sponsored-procedure-steps'
 
 const SIGNUP =
-  'https://app.posthog.com/signup?utm_source=freebuff&utm_medium=cpc&utm_campaign=analytics&bfcid={bfcid}'
+  'https://app.posthog.com/signup?utm_source=turbocode&utm_medium=cpc&utm_campaign=analytics&bfcid={bfcid}'
 
 const base: SponsoredSkillLayer2 = {
   id: 'posthog-product-analytics',

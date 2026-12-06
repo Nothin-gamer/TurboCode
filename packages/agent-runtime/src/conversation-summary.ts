@@ -28,42 +28,42 @@
 import {
   compactionThreshold,
   DEEPSEEK_FLASH_COMPACTION_POLICY,
-} from '@codebuff/common/constants/compaction-policy'
+} from '@turbocode/common/constants/compaction-policy'
 import {
   buildCompactionSummaryPrompt,
   COMPACTION_SUMMARY_FIRST_HEADING,
   PERSONAL_SUMMARY_FIRST_HEADING,
   type CompactionSummaryStyle,
   COMPACTION_SUMMARY_METADATA_KEY,
-} from '@codebuff/common/constants/compaction-summary'
+} from '@turbocode/common/constants/compaction-summary'
 import {
-  FREEBUFF_DEEPSEEK_V4_FLASH_FAST_MODEL_ID,
-  FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID,
-} from '@codebuff/common/constants/freebuff-model-ids'
-import { COMPACTION_SUMMARY_EVENT } from '@codebuff/common/util/axiom-only-log'
+  TURBOCODE_DEEPSEEK_V4_FLASH_FAST_MODEL_ID,
+  TURBOCODE_DEEPSEEK_V4_FLASH_MODEL_ID,
+} from '@turbocode/common/constants/turbocode-model-ids'
+import { COMPACTION_SUMMARY_EVENT } from '@turbocode/common/util/axiom-only-log'
 import {
   AbortError,
   getErrorObject,
   isAbortError,
-} from '@codebuff/common/util/error'
+} from '@turbocode/common/util/error'
 import {
   dropUnansweredToolCalls,
   systemMessage,
   userMessage,
-} from '@codebuff/common/util/messages'
+} from '@turbocode/common/util/messages'
 
 import { SUMMARY_HEADER } from './compact-history'
 import { expireMessages, withSystemInstructionTags } from './util/messages'
 import { countTokens, countTokensMessages } from './util/token-counter'
 
-import type { OpenRouterReasoningOptions } from '@codebuff/common/types/agent-template'
+import type { OpenRouterReasoningOptions } from '@turbocode/common/types/agent-template'
 import type {
   ModelUsageData,
   PromptAiSdkStreamFn,
-} from '@codebuff/common/types/contracts/llm'
-import type { Logger } from '@codebuff/common/types/contracts/logger'
-import type { Message } from '@codebuff/common/types/messages/codebuff-message'
-import type { ConversationSummary } from '@codebuff/common/types/session-state'
+} from '@turbocode/common/types/contracts/llm'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
+import type { Message } from '@turbocode/common/types/messages/turbocode-message'
+import type { ConversationSummary } from '@turbocode/common/types/session-state'
 
 /**
  * The idle gap after which the summary replaces the history. Five minutes is
@@ -85,9 +85,9 @@ export const SUMMARY_IDLE_MS = 5 * 60 * 1000
  * (common/src/constants/compaction-policy.ts).
  */
 const MODEL_SUMMARY_IDLE_MS: Readonly<Record<string, number>> = {
-  [FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID]:
+  [TURBOCODE_DEEPSEEK_V4_FLASH_MODEL_ID]:
     DEEPSEEK_FLASH_COMPACTION_POLICY.cacheExpiryMs,
-  [FREEBUFF_DEEPSEEK_V4_FLASH_FAST_MODEL_ID]:
+  [TURBOCODE_DEEPSEEK_V4_FLASH_FAST_MODEL_ID]:
     DEEPSEEK_FLASH_COMPACTION_POLICY.cacheExpiryMs,
 }
 
@@ -407,7 +407,7 @@ export type SummaryStream = (params: {
   /** Absent: the agent's own limit. */
   maxOutputTokens?: number
   signal: AbortSignal
-  extraCodebuffMetadata: Record<string, string>
+  extraTurboCodeMetadata: Record<string, string>
   onFinishReason: (reason: string) => void
   onUsageReceived: (usage: ModelUsageData) => void
 }) => ReturnType<PromptAiSdkStreamFn>
@@ -491,7 +491,7 @@ export async function generateConversationSummary(params: {
         ? Math.min(SUMMARY_MAX_OUTPUT_TOKENS, params.maxOutputTokens)
         : SUMMARY_MAX_OUTPUT_TOKENS,
     signal: params.signal,
-    extraCodebuffMetadata: {
+    extraTurboCodeMetadata: {
       [COMPACTION_SUMMARY_METADATA_KEY]: '1',
       compaction_summary_id: summaryId,
       compaction_request_id: summaryId,

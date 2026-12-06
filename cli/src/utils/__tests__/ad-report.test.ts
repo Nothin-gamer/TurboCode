@@ -31,7 +31,7 @@ describe('CLI ad reporting transport', () => {
   test('sends the selected snapshot with CLI session auth, never private context or a click', async () => {
     const calls: { url: string; init?: RequestInit }[] = []
     const send = createAdReportClient({
-      baseUrl: 'https://freebuff.example/',
+      baseUrl: 'https://turbocode.example/',
       getToken: () => 'session-token',
       fetchImpl: (async (url, init) => {
         calls.push({ url: String(url), init })
@@ -45,7 +45,7 @@ describe('CLI ad reporting transport', () => {
       clickUrl: 'https://example.com/click',
     } as typeof AD)
     expect(calls).toHaveLength(1)
-    expect(calls[0]!.url).toBe('https://freebuff.example/api/ads/report')
+    expect(calls[0]!.url).toBe('https://turbocode.example/api/ads/report')
     expect(calls[0]!.init?.method).toBe('POST')
     expect(calls[0]!.init?.redirect).toBe('error')
     expect(new Headers(calls[0]!.init?.headers).get('authorization')).toBe(

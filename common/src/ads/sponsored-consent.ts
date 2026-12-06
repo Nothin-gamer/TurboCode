@@ -10,7 +10,7 @@
  * TUI) with our words outside it, so their text can neither become markup nor be read as a promise
  * the product is making.
  *
- * Desktop's `freebuff-desktop/electron/mcp-consent-bridge.cjs` carries its own copy of these two
+ * Desktop's `turbocode-desktop/electron/mcp-consent-bridge.cjs` carries its own copy of these two
  * values rather than importing them: it is a plain CJS module loaded by the Electron main process,
  * deliberately free of workspace requires so it unit-tests under Bun and survives packaging
  * untouched. `consent-window.render.test.ts` pins the copies equal to these, so a change here that
@@ -33,10 +33,10 @@ export const SPONSORED_CONSENT_SENTENCE =
  * place before the edits happen. Desktop's bridge carries the same words
  * (`SPONSORED_IN_PLACE_SENTENCE` in `mcp-consent-bridge.cjs`).
  *
- * It never says "free": every Freebuff run is, so saying it of this one is pitch, not consent.
+ * It never says "free": every TurboCode run is, so saying it of this one is pitch, not consent.
  */
 export const SPONSORED_CONSENT_IN_PLACE_SENTENCE =
-  ' sponsors this run. Freebuff’s agent edits the files in the folder below and commits nothing, and you can undo it after.'
+  ' sponsors this run. TurboCode’s agent edits the files in the folder below and commits nothing, and you can undo it after.'
 
 /**
  * The CLI card's line after the sponsor's name (`sponsored-proposal-block.tsx`): what an in-place

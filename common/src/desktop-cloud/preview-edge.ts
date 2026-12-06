@@ -10,7 +10,7 @@
  * (`sites-dispatcher/worker.ts`). No site is ever named `pv-…` (sites are
  * `site-<hex>`). A client opens a preview URL only on a host this recognises.
  */
-export const CLOUD_PREVIEW_EDGE_DOMAINS = ['freebuff.site', 'freebuffweb.site'] as const
+export const CLOUD_PREVIEW_EDGE_DOMAINS = ['turbocode.site', 'turbocodeweb.site'] as const
 
 /** The label `previewEdgeHost` builds: a chat key, a provider, a generation id. */
 const LABEL =

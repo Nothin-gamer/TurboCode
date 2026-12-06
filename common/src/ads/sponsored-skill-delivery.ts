@@ -4,7 +4,7 @@
  * A client used to drive a sponsored skill (the step driver and its checks)
  * only when that exact version was in its own bundled registry
  * (`sponsoredProcedureSkill`), so a version merged after a Desktop release ran
- * as free text with no checks. freebuff.com deploys in minutes, so it hands the
+ * as free text with no checks. turbocode.com deploys in minutes, so it hands the
  * skill to the client instead:
  *
  * - The Accept preview (`GET /api/v1/ads/proposal/{id}/accept`) and the funded
@@ -19,7 +19,7 @@
  * A client must still hold what it receives to the procedure it consented to
  * ({@link deliveredSponsoredSkillForProcedure}) or to the reference its run
  * recorded ({@link deliveredSponsoredSkillForRef}); never run an unmatched one.
- * Doc: `docs/freebuff-sponsored-local-execution.md`, "Skills are delivered by
+ * Doc: `docs/turbocode-sponsored-local-execution.md`, "Skills are delivered by
  * the server".
  */
 

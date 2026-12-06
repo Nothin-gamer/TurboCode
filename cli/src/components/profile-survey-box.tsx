@@ -1,6 +1,6 @@
 import { TextAttributes } from '@opentui/core'
-import { formatHoursWithUnit } from '@codebuff/common/util/freebuff-hours'
-import { SPONSORED_SURVEY_LIMITS } from '@codebuff/common/constants/freebuff-sponsored-survey'
+import { formatHoursWithUnit } from '@turbocode/common/util/turbocode-hours'
+import { SPONSORED_SURVEY_LIMITS } from '@turbocode/common/constants/turbocode-sponsored-survey'
 import React from 'react'
 
 import { useTheme } from '../hooks/use-theme'

@@ -1,5 +1,5 @@
 /**
- * Freebuff Sheets — TSV (the clipboard format Excel and Google Sheets exchange)
+ * TurboCode Sheets — TSV (the clipboard format Excel and Google Sheets exchange)
  * and CSV (RFC 4180). Pure.
  *
  * Writing quotes a field only when it must (it holds the delimiter, a quote, a

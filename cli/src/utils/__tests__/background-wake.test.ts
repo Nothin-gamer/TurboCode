@@ -13,7 +13,7 @@ import {
   wakeLabel,
 } from '../background-wake'
 
-import type { BackgroundCommandExit } from '@codebuff/sdk'
+import type { BackgroundCommandExit } from '@turbocode/sdk'
 
 const exit = (
   overrides: Partial<BackgroundCommandExit> = {},
@@ -74,9 +74,9 @@ describe('toolCallShowsExit', () => {
   const ended = exit({
     processId: 4242,
     exitCode: 2,
-    stdoutPath: '/tmp/codebuff-process-Ab1/stdout.log',
+    stdoutPath: '/tmp/turbocode-process-Ab1/stdout.log',
   })
-  const file = '/tmp/codebuff-process-Ab1/exit.json'
+  const file = '/tmp/turbocode-process-Ab1/exit.json'
   const shell = (command: string, stdout = '', exitCode: number | null = 0) =>
     toolCallShowsExit(
       {
@@ -122,7 +122,7 @@ describe('toolCallShowsExit', () => {
     ).toBe(true)
   })
 
-  const dir = '/tmp/codebuff-process-Ab1'
+  const dir = '/tmp/turbocode-process-Ab1'
   // The dogfood's own polling commands (lab run 46578316681, tries 1 to 3), with this log directory.
   const polls: Array<[string, string]> = [
     [
@@ -144,7 +144,7 @@ describe('toolCallShowsExit', () => {
   })
 
   test('a program whose own output holds such a record is not plainly read', () => {
-    const logs = mkdtempSync(path.join(tmpdir(), 'codebuff-process-'))
+    const logs = mkdtempSync(path.join(tmpdir(), 'turbocode-process-'))
     try {
       const own = { ...ended, stdoutPath: path.join(logs, 'stdout.log'), stderrPath: path.join(logs, 'stderr.log') }
       const command = `cat ${logs}/exit.json ${logs}/stdout.log ${logs}/stderr.log`
@@ -183,11 +183,11 @@ describe('toolCallShowsExit', () => {
   })
 
   test.each([
-    `echo ${file}; cat /tmp/codebuff-process-Zz9/exit.json`,
-    `cat ${file}; cat /tmp/codebuff-process-Zz9/stdout.log`,
+    `echo ${file}; cat /tmp/turbocode-process-Zz9/exit.json`,
+    `cat ${file}; cat /tmp/turbocode-process-Zz9/stdout.log`,
     `cat ${dir}x/exit.json`,
-    'cat /tmp/x-codebuff-process-Ab1/exit.json',
-    'cat /tmp/codebuff-process-*/exit.json',
+    'cat /tmp/x-turbocode-process-Ab1/exit.json',
+    'cat /tmp/turbocode-process-*/exit.json',
     `cat ${file}; for d in /tmp/c*; do cat $d/exit.json; done`,
     `echo "$(cat $D/exit.json)"; cat ${file}`,
     `echo /tmp/other/exit.json | xargs cat; cat ${file}`,
@@ -214,7 +214,7 @@ describe('toolCallShowsExit', () => {
   })
 
   test('commands that end together are each shown when each one’s own record is', () => {
-    const other = '/tmp/codebuff-process-Zz9/exit.json'
+    const other = '/tmp/turbocode-process-Zz9/exit.json'
     const both = `cat ${other} ${file}`
     expect(shell(both, '{"exitCode":0}{"exitCode":2}')).toBe(true)
     for (const stdout of ['{"exitCode":2}', '{"exitCode":2}{"exitCode":0}', '{"exitCode":0}{"exitCode":2}{"exitCode":2}'])
@@ -227,7 +227,7 @@ describe('toolCallShowsExit', () => {
 
   test('anything that could have missed the exit does not', () => {
     // A log reads the same just before the exit as just after it.
-    expect(shell('tail /tmp/codebuff-process-Ab1/stdout.log', 'ok')).toBe(false)
+    expect(shell('tail /tmp/turbocode-process-Ab1/stdout.log', 'ok')).toBe(false)
     expect(shell(`ls ${file}`, file)).toBe(false)
     // Another command's exit, another pid, a timed-out or failed call.
     expect(shell(`cat ${file}`, '{"exitCode":20}')).toBe(false)
@@ -261,7 +261,7 @@ describe('toolCallShowsExit', () => {
       false,
     )
     expect(
-      shell(`cat /tmp/codebuff-process-Zz9/exit.json ${file}`, '{"exitCode":2}'),
+      shell(`cat /tmp/turbocode-process-Zz9/exit.json ${file}`, '{"exitCode":2}'),
     ).toBe(false)
     expect(shell(`(until [ -f ${file} ]; do sleep 1; done) &`)).toBe(false)
     expect(

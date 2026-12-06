@@ -104,10 +104,10 @@ export function setLocalMcpCredentialResolver(resolve: (config: MCPConfig) => Pr
 }
 
 export async function getMCPClient(config: MCPConfig): Promise<string> {
-  const marker = /^freebuff-keychain:[0-9a-f-]{36}$/
+  const marker = /^turbocode-keychain:[0-9a-f-]{36}$/
   const imported = Object.values(config.type === 'stdio' ? config.env : config.headers).some(value => marker.test(value)) ||
     (config.type === 'stdio' ? config.args.some(value => marker.test(value)) :
-      /\/\.freebuff\/imported-mcp\/freebuff-keychain:[0-9a-f-]{36}$/.test(config.url))
+      /\/\.turbocode\/imported-mcp\/turbocode-keychain:[0-9a-f-]{36}$/.test(config.url))
   // This identifier may leave the client. Derive it before credentials are hydrated.
   const key = imported ? JSON.stringify(config) : hashConfig(config)
   if (imported) {
@@ -161,7 +161,7 @@ export async function getMCPClient(config: MCPConfig): Promise<string> {
   }
 
   const client = new Client({
-    name: 'codebuff',
+    name: 'turbocode',
     version: '1.0.0',
   })
 

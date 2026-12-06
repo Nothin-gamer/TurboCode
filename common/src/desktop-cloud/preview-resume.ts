@@ -3,8 +3,8 @@
  * app showing it to wake the VM: this message from the panel's frame, or this
  * fragment on its address in the chat's cloud browser (`previewResumeTab`).
  */
-export const PREVIEW_RESUME_MESSAGE = 'freebuff:preview-resume'
-export const PREVIEW_RESUME_FRAGMENT = 'freebuff-resume'
+export const PREVIEW_RESUME_MESSAGE = 'turbocode:preview-resume'
+export const PREVIEW_RESUME_FRAGMENT = 'turbocode-resume'
 
 export const isPreviewResumeMessage = (data: unknown) =>
   !!data &&

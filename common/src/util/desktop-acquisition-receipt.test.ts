@@ -46,7 +46,7 @@ test('receipt syntax rejects identity strings, noncanonical timestamps and trail
 test('filename receipts survive browser collision suffixes across installer formats', () => {
   for (const extension of ['exe', 'app', 'zip', 'AppImage', 'deb']) {
     for (const collision of ['', ' (1)', ' (42)']) {
-      const basename = `Freebuff Installer--fb_${token()}${collision}.${extension}`
+      const basename = `TurboCode Installer--fb_${token()}${collision}.${extension}`
       expect(
         extractDesktopAcquisitionReceipt(`/downloads/${basename}`),
       ).toEqual(parseDesktopAcquisitionReceipt(token()))
@@ -57,44 +57,44 @@ test('filename receipts survive browser collision suffixes across installer form
       ).toEqual(parseDesktopAcquisitionReceipt(token()))
     }
   }
-  expect(extractDesktopAcquisitionReceipt('Freebuff Installer.exe')).toBeNull()
+  expect(extractDesktopAcquisitionReceipt('TurboCode Installer.exe')).toBeNull()
   expect(
-    extractDesktopAcquisitionReceipt(`Freebuff--fb_${token()}.exe.untrusted`),
+    extractDesktopAcquisitionReceipt(`TurboCode--fb_${token()}.exe.untrusted`),
   ).toBeNull()
 })
 
 test('short installer codes name each filename-only installer and parse back', () => {
-  expect(desktopInstallerCodeName('Freebuff-1.2.3-win-x64.exe', 'k7m2qx')).toBe(
-    'Freebuff-Setup-k7m2qx.exe',
+  expect(desktopInstallerCodeName('TurboCode-1.2.3-win-x64.exe', 'k7m2qx')).toBe(
+    'TurboCode-Setup-k7m2qx.exe',
   )
   expect(
     desktopInstallerCodeName(
-      'Freebuff-Installer-1.2.3-mac-arm64.dmg',
+      'TurboCode-Installer-1.2.3-mac-arm64.dmg',
       'k7m2qx',
     ),
-  ).toBe('Freebuff-Installer-k7m2qx.dmg')
+  ).toBe('TurboCode-Installer-k7m2qx.dmg')
   expect(
-    desktopInstallerCodeName('Freebuff-1.2.3-linux-x86_64.AppImage', 'k7m2qx'),
-  ).toBe('Freebuff-k7m2qx.AppImage')
+    desktopInstallerCodeName('TurboCode-1.2.3-linux-x86_64.AppImage', 'k7m2qx'),
+  ).toBe('TurboCode-k7m2qx.AppImage')
   expect(
-    desktopInstallerCodeName('Freebuff-1.2.3-linux-amd64.deb', 'k7m2qx'),
+    desktopInstallerCodeName('TurboCode-1.2.3-linux-amd64.deb', 'k7m2qx'),
   ).toBeNull()
   expect(
-    desktopInstallerCodeName('Freebuff-1.2.3-win-x64.exe', 'k7m2q1'),
+    desktopInstallerCodeName('TurboCode-1.2.3-win-x64.exe', 'k7m2q1'),
   ).toBeNull()
   for (const name of [
-    'C:\\Users\\a\\Downloads\\Freebuff-Setup-k7m2qx.exe',
-    'Freebuff-Setup-k7m2qx (12).exe',
-    '/tmp/Freebuff-Installer-k7m2qx.dmg',
-    'Freebuff-k7m2qx.AppImage',
+    'C:\\Users\\a\\Downloads\\TurboCode-Setup-k7m2qx.exe',
+    'TurboCode-Setup-k7m2qx (12).exe',
+    '/tmp/TurboCode-Installer-k7m2qx.dmg',
+    'TurboCode-k7m2qx.AppImage',
   ])
     expect(extractDesktopInstallerCode(name)).toBe('k7m2qx')
   for (const name of [
-    'Freebuff-Setup-k7m2qx.exe.untrusted',
-    'Freebuff-Setup-k7m2qx copy.exe',
-    'Freebuff-Setup-K7M2QX.exe',
-    'Freebuff-Setup-k7m2qxx.exe',
-    'Freebuff-1.2.3-win-x64.exe',
+    'TurboCode-Setup-k7m2qx.exe.untrusted',
+    'TurboCode-Setup-k7m2qx copy.exe',
+    'TurboCode-Setup-K7M2QX.exe',
+    'TurboCode-Setup-k7m2qxx.exe',
+    'TurboCode-1.2.3-win-x64.exe',
   ])
     expect(extractDesktopInstallerCode(name)).toBeNull()
   // Every alphabet symbol is a valid code character, and nothing else is.

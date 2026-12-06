@@ -5,7 +5,7 @@
  * A login code is minted without authentication, so a link that connected on
  * sight would hand the signed-in person's session to whoever minted it. The
  * Connect click guards that. The same-place rule
- * (`@codebuff/auth/cli-login-network`) skips it when the app and the browser
+ * (`@turbocode/auth/cli-login-network`) skips it when the app and the browser
  * are on the same network and neither is on a VPN or other anonymizing
  * network; this skips it on any network, VPN included, because the proof
  * travels through the app itself:
@@ -45,7 +45,7 @@ export const CLI_LOGIN_CHALLENGE_PARAM = 'challenge'
  *  navigates to it, like the launch route. */
 export const CLI_LOGIN_CONFIRM_PATH = '/auth/login/confirm'
 
-const DOMAIN = 'freebuff-cli-login-bind:v1'
+const DOMAIN = 'turbocode-cli-login-bind:v1'
 /** 32 random bytes, and an HMAC-SHA256, are both 43 base64url characters. */
 const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/
 const PORT_RE = /^[1-9][0-9]{3,4}$/

@@ -1,4 +1,4 @@
-import { isFreebuffModelHandle } from '@codebuff/common/types/freebuff-model-catalog'
+import { isTurboCodeModelHandle } from '@turbocode/common/types/turbocode-model-catalog'
 
 import {
   countTokens,
@@ -6,9 +6,9 @@ import {
   countTokensMessages,
 } from './token-counter'
 
-import type { Message } from '@codebuff/common/types/messages/codebuff-message'
-import type { ModelUsageData } from '@codebuff/common/types/contracts/llm'
-import type { AgentState } from '@codebuff/common/types/session-state'
+import type { Message } from '@turbocode/common/types/messages/turbocode-message'
+import type { ModelUsageData } from '@turbocode/common/types/contracts/llm'
+import type { AgentState } from '@turbocode/common/types/session-state'
 
 /** The slice of AgentState this file needs, so the SDK and the step loop can
  *  both call in without either owning the full type. */
@@ -31,8 +31,8 @@ const MAX_SCALE = 2.5
 
 /**
  * Whether a token receipt for `anchorModel` still describes `model`. A
- * Freebuff catalog handle (`fbm1.…`) is reissued each session for the same
- * thread model, and a Freebuff thread cannot switch models, so two handles
+ * TurboCode catalog handle (`fbm1.…`) is reissued each session for the same
+ * thread model, and a TurboCode thread cannot switch models, so two handles
  * are the same model. Without this, every Desktop restart dropped the
  * provider's count and the limit check fell back to a text estimate.
  */
@@ -42,7 +42,7 @@ export function sameContextModel(
 ): boolean {
   return (
     anchorModel === model ||
-    (isFreebuffModelHandle(anchorModel) && isFreebuffModelHandle(model))
+    (isTurboCodeModelHandle(anchorModel) && isTurboCodeModelHandle(model))
   )
 }
 

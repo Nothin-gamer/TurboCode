@@ -5,7 +5,7 @@
  * process env with CLI-specific vars for terminal/IDE detection.
  */
 
-import { getBaseEnv } from '@codebuff/common/env-process'
+import { getBaseEnv } from '@turbocode/common/env-process'
 
 import type { CliEnv } from '../types/env'
 
@@ -73,31 +73,31 @@ export const getCliEnv = (): CliEnv => ({
   // Editor preferences
   VISUAL: process.env.VISUAL,
   EDITOR: process.env.EDITOR,
-  CODEBUFF_CLI_EDITOR: process.env.CODEBUFF_CLI_EDITOR,
-  CODEBUFF_EDITOR: process.env.CODEBUFF_EDITOR,
+  TURBOCODE_CLI_EDITOR: process.env.TURBOCODE_CLI_EDITOR,
+  TURBOCODE_EDITOR: process.env.TURBOCODE_EDITOR,
 
   // Theme preferences
   OPEN_TUI_THEME: process.env.OPEN_TUI_THEME,
   OPENTUI_THEME: process.env.OPENTUI_THEME,
 
   // Binary build configuration
-  CODEBUFF_IS_BINARY: process.env.CODEBUFF_IS_BINARY,
-  CODEBUFF_CLI_VERSION: process.env.CODEBUFF_CLI_VERSION,
-  CODEBUFF_CLI_TARGET: process.env.CODEBUFF_CLI_TARGET,
-  CODEBUFF_LOCAL_BUILD: process.env.CODEBUFF_LOCAL_BUILD,
-  CODEBUFF_RG_PATH: process.env.CODEBUFF_RG_PATH,
-  CODEBUFF_TRUSTED_AGENT_PUBLISHERS:
-    process.env.CODEBUFF_TRUSTED_AGENT_PUBLISHERS,
-  CODEBUFF_SCROLL_MULTIPLIER: process.env.CODEBUFF_SCROLL_MULTIPLIER,
-  CODEBUFF_PERF_TEST: process.env.CODEBUFF_PERF_TEST,
-  CODEBUFF_TRACE: process.env.CODEBUFF_TRACE,
-  CODEBUFF_LAUNCHER_PID: process.env.CODEBUFF_LAUNCHER_PID,
-  CODEBUFF_LAUNCHER_VERSION: process.env.CODEBUFF_LAUNCHER_VERSION,
-  CODEBUFF_SHIP_LOGS: process.env.CODEBUFF_SHIP_LOGS,
-  CODEBUFF_NO_TERMINAL_WATCHDOG: process.env.CODEBUFF_NO_TERMINAL_WATCHDOG,
-  CODEBUFF_TRUST_AGENT_DIRS: process.env.CODEBUFF_TRUST_AGENT_DIRS,
-  FREEBUFF_MODE: process.env.FREEBUFF_MODE,
-  FREEBUFF_CONFIG_DIR: process.env.FREEBUFF_CONFIG_DIR,
+  TURBOCODE_IS_BINARY: process.env.TURBOCODE_IS_BINARY,
+  TURBOCODE_CLI_VERSION: process.env.TURBOCODE_CLI_VERSION,
+  TURBOCODE_CLI_TARGET: process.env.TURBOCODE_CLI_TARGET,
+  TURBOCODE_LOCAL_BUILD: process.env.TURBOCODE_LOCAL_BUILD,
+  TURBOCODE_RG_PATH: process.env.TURBOCODE_RG_PATH,
+  TURBOCODE_TRUSTED_AGENT_PUBLISHERS:
+    process.env.TURBOCODE_TRUSTED_AGENT_PUBLISHERS,
+  TURBOCODE_SCROLL_MULTIPLIER: process.env.TURBOCODE_SCROLL_MULTIPLIER,
+  TURBOCODE_PERF_TEST: process.env.TURBOCODE_PERF_TEST,
+  TURBOCODE_TRACE: process.env.TURBOCODE_TRACE,
+  TURBOCODE_LAUNCHER_PID: process.env.TURBOCODE_LAUNCHER_PID,
+  TURBOCODE_LAUNCHER_VERSION: process.env.TURBOCODE_LAUNCHER_VERSION,
+  TURBOCODE_SHIP_LOGS: process.env.TURBOCODE_SHIP_LOGS,
+  TURBOCODE_NO_TERMINAL_WATCHDOG: process.env.TURBOCODE_NO_TERMINAL_WATCHDOG,
+  TURBOCODE_TRUST_AGENT_DIRS: process.env.TURBOCODE_TRUST_AGENT_DIRS,
+  TURBOCODE_MODE: process.env.TURBOCODE_MODE,
+  TURBOCODE_CONFIG_DIR: process.env.TURBOCODE_CONFIG_DIR,
   // `bun run dev:agentic-ads cli` only: force one LOCAL campaign on the offer
   // route. Honoured only by a backend whose own environment names the same
   // campaign (`common/src/ads/local-agentic-test.ts`).

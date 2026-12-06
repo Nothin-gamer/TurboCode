@@ -3,7 +3,7 @@ import type { HostedBrowserScope } from './hosted-workspace'
 export type HostedOpenEditorId = 'vscode' | 'cursor' | 'zed'
 export type HostedOpenTargetId = HostedOpenEditorId | 'terminal' | 'file-manager' | 'copy-path'
 
-/** An app Desktop found on this computer (freebuff-desktop/electron/open-in.cjs). */
+/** An app Desktop found on this computer (turbocode-desktop/electron/open-in.cjs). */
 export type HostedOpenTarget = {
   id: HostedOpenTargetId
   label: string

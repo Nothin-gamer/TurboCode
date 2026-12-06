@@ -17,7 +17,7 @@
 import {
   SPONSORED_RUNTIMES,
   type SponsoredRuntime,
-} from '@codebuff/common/ads/sponsored-capability'
+} from '@turbocode/common/ads/sponsored-capability'
 
 import type { TerminalCommandBroker } from './run-terminal-command'
 
@@ -44,10 +44,10 @@ export const SPONSORED_RUNTIME_PROBE_SCRIPT = [
   '    if "$p" --version >/dev/null 2>&1; then echo python; break; fi',
   '  fi',
   'done',
-  'echo __freebuff_runtimes_done__',
+  'echo __turbocode_runtimes_done__',
 ].join('\n')
 
-const DONE = '__freebuff_runtimes_done__'
+const DONE = '__turbocode_runtimes_done__'
 
 /** The probe's stdout, parsed; `undefined` when it did not run to the end. */
 export function parseSponsoredRuntimeProbe(

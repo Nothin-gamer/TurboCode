@@ -1,16 +1,16 @@
 import { describe, expect, test } from 'bun:test'
 
-import { freebucksFixture } from '../../testing/freebuff'
+import { freebucksFixture } from '../../testing/turbocode'
 import type {
-  FreebuffFreebucksInfo,
-  FreebuffFreebucksWindow,
-} from '../../types/freebuff-session'
-import { formatHoursClock } from '../freebuff-hours'
+  TurboCodeFreebucksInfo,
+  TurboCodeFreebucksWindow,
+} from '../../types/turbocode-session'
+import { formatHoursClock } from '../turbocode-hours'
 import {
   freebucksDailyShown,
   freebucksDrainEndsAt,
 } from '../freebucks-open-hours'
-import { getFreebuffModelMeter } from '../freebuff-session-pools'
+import { getTurboCodeModelMeter } from '../turbocode-session-pools'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -22,8 +22,8 @@ const at = (ms: number) => new Date(ms).toISOString()
  *  already in `spent`, and each running hour in `openHours`. */
 function pool(
   bought: { amount: number; at: number }[],
-  overrides: Partial<FreebuffFreebucksWindow> = {},
-): FreebuffFreebucksWindow {
+  overrides: Partial<TurboCodeFreebucksWindow> = {},
+): TurboCodeFreebucksWindow {
   const spent = bought.reduce((sum, hour) => sum + hour.amount, 0)
   return {
     limit: 25,
@@ -39,7 +39,7 @@ function pool(
   }
 }
 
-const shownLeft = (daily: FreebuffFreebucksWindow, nowMs: number) =>
+const shownLeft = (daily: TurboCodeFreebucksWindow, nowMs: number) =>
   formatHoursClock(freebucksDailyShown(daily, nowMs).remaining)
 
 describe('a running hour counts down instead of dropping at once', () => {
@@ -167,7 +167,7 @@ describe('the shown figure is never the affordability source', () => {
   test('a row the real balance cannot cover stays locked while the display shows room', () => {
     const daily = pool([{ amount: 15, at: T0 }])
     const fixture = freebucksFixture(10)
-    const freebucks: FreebuffFreebucksInfo = {
+    const freebucks: TurboCodeFreebucksInfo = {
       ...fixture,
       balance: daily.remaining,
       daily,
@@ -179,7 +179,7 @@ describe('the shown figure is never the affordability source', () => {
     expect(freebucksDailyShown(daily, nowMs).remaining).toBeGreaterThan(15)
     // ...but the pickers and the server both judge the 10 actually left.
     expect(
-      getFreebuffModelMeter({ model: 'mimo/mimo-v2.5', freebucks }).canStart,
+      getTurboCodeModelMeter({ model: 'mimo/mimo-v2.5', freebucks }).canStart,
     ).toBe(false)
     // And the snapshot itself is untouched.
     expect(freebucks.daily.remaining).toBe(10)

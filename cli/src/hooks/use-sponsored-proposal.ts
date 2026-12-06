@@ -21,7 +21,7 @@
  *  - the first user message — nothing is fetched into an empty transcript.
  *  - ACTIVITY. `isUserActive` is the gate that matters most here: a terminal
  *    left open overnight is not a terminal to poll, and this rail costs a
- *    round trip to freebuff.com rather than a cached rotation.
+ *    round trip to turbocode.com rather than a cached rotation.
  *
  * ## Two cadences, and the reason there are two
  *
@@ -41,7 +41,7 @@
 import {
   SPONSORED_STATE_IS_TERMINAL,
   sponsoredProposalAwaitsVerdict,
-} from '@codebuff/common/ads/sponsored-proposal-view'
+} from '@turbocode/common/ads/sponsored-proposal-view'
 import { useEffect, useRef } from 'react'
 
 import { getAdsEnabled } from '../commands/ads'

@@ -268,7 +268,7 @@ const cssName = (value: string) => value.toLowerCase().replace(/[^a-z0-9-]+/g, '
 
 /**
  * A font id's CSS stack for exported code. The app's stack starts with `var(--fbd-font-<id>)`
- * (the face Freebuff serves); nothing defines that variable in a developer's project, and an
+ * (the face TurboCode serves); nothing defines that variable in a developer's project, and an
  * undefined var() makes the whole font-family invalid, so exports start at the family name.
  */
 export function exportFontStack(id: DesignFontId | undefined): string {

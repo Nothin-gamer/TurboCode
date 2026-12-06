@@ -20,7 +20,7 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 
-import { withRetry } from '@codebuff/common/util/promise'
+import { withRetry } from '@turbocode/common/util/promise'
 
 import {
   SPONSORED_POWERSHELL_ARGS,
@@ -216,7 +216,7 @@ describe('what the floor runs', () => {
   })
 
   it('anything else runs directly with no shell, and only by absolute path', () => {
-    const rg = 'C:\\Program Files\\Freebuff\\rg.exe'
+    const rg = 'C:\\Program Files\\TurboCode\\rg.exe'
     expect(
       sponsoredWindowsFloorLaunch({
         executable: rg,

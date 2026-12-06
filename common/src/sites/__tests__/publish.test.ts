@@ -25,7 +25,7 @@ afterEach(async () => {
   )
 })
 async function project(files: Record<string, string>) {
-  const root = await mkdtemp(join(tmpdir(), 'freebuff-publish-'))
+  const root = await mkdtemp(join(tmpdir(), 'turbocode-publish-'))
   roots.push(root)
   for (const [path, content] of Object.entries(files)) {
     await mkdir(join(root, path, '..'), { recursive: true })
@@ -39,7 +39,7 @@ const prepared = (
   result: Partial<SitePreparationResult> = {},
 ): SitePreparationResult => ({
   kind: 'static',
-  manifestPath: 'freebuff-sites-build/manifest.json',
+  manifestPath: 'turbocode-sites-build/manifest.json',
   usesAuth: false,
   storage: { d1: [], r2: [] },
   ...result,
@@ -47,13 +47,13 @@ const prepared = (
 function fakeSites(
   environment: Record<string, unknown> = {},
   deploy: Record<string, unknown> = {
-    operation: { id: 'op', state: 'succeeded', result: { url: 'https://new.freebuff.page' } },
+    operation: { id: 'op', state: 'succeeded', result: { url: 'https://new.turbocode.page' } },
   },
 ) {
   const calls: [string, Record<string, unknown>][] = []
   let ids = 0
   const details = {
-    url: 'https://env.freebuff.page',
+    url: 'https://env.turbocode.page',
     bindings: [],
     auth: null,
     deployed_at: null as string | null,
@@ -79,7 +79,7 @@ function fakeSites(
       }
       if (name === 'sites_add_storage') return { operation: { id: 's', state: 'succeeded' } }
       if (name === 'sites_prepare_next')
-        return { manifestPath: 'freebuff-sites-build/manifest.json' }
+        return { manifestPath: 'turbocode-sites-build/manifest.json' }
       return { ok: true }
     },
   }
@@ -100,7 +100,7 @@ test('publishing a new project creates its site, then deploys it with no agent',
     type: 'done',
     siteId: 'id-1',
     environment: 'preview',
-    url: 'https://new.freebuff.page',
+    url: 'https://new.turbocode.page',
   })
   expect(sites.calls.map(([name]) => name)).toEqual([
     'sites_create',
@@ -113,7 +113,7 @@ test('publishing a new project creates its site, then deploys it with no agent',
     siteId: 'id-1',
     environment: 'preview',
     requestId: 'id-2',
-    manifestPath: 'freebuff-sites-build/manifest.json',
+    manifestPath: 'turbocode-sites-build/manifest.json',
   })
   expect(events.map((event) => (event.type === 'stage' ? event.stage : event.type))).toEqual([
     'building',
@@ -197,7 +197,7 @@ test('a deployment still running is polled by its operation id', async () => {
       if (name === 'sites_deploy') return { operation: { id: 'op', state: 'running' } }
       if (name === 'sites_inspect')
         return {
-          environment: { url: 'https://env.freebuff.page', bindings: [], published: true },
+          environment: { url: 'https://env.turbocode.page', bindings: [], published: true },
           activity: {
             operations: [
               { id: 'op', state: ++polls > 2 ? 'succeeded' : 'running', result: polls > 2 ? { url: 'https://done.page' } : null },
@@ -224,7 +224,7 @@ test('publishing preserves a newer Unpublish made during the upload', async () =
       if (name === 'sites_inspect')
         return {
           environment: {
-            url: 'https://env.freebuff.page',
+            url: 'https://env.turbocode.page',
             deployed_at: '2026-10-21T00:00:00Z',
             // It was published initially, then unpublished during upload.
             published: ++inspections === 1,
@@ -369,15 +369,15 @@ test('a static site is prepared from public files only and passes the upload che
     'css/site.css': 'body{}',
     '.env': 'SECRET=1',
     'app.js.map': '{}',
-    'freebuff-realtime/worker.js': 'private local-only helper',
+    'turbocode-realtime/worker.js': 'private local-only helper',
   })
   const result = await prepareSiteLocally(root)
-  expect(result).toMatchObject({ kind: 'static', manifestPath: 'freebuff-sites-build/manifest.json', usesAuth: false })
+  expect(result).toMatchObject({ kind: 'static', manifestPath: 'turbocode-sites-build/manifest.json', usesAuth: false })
   const bundle = await bundleSite(root, result.manifestPath!)
   expect(bundle.entrypoint).toBe('worker.js')
   expect(bundle.assets?.map((asset) => asset.path)).toEqual(['/css/site.css', '/index.html'])
   expect(bundle.spa).toBe(false)
-  expect(await readFile(join(root, '.gitignore'), 'utf8')).toContain('/freebuff-sites-build/')
+  expect(await readFile(join(root, '.gitignore'), 'utf8')).toContain('/turbocode-sites-build/')
 })
 
 test('a Vite app runs its build script and publishes dist as a single-page app', async () => {
@@ -386,7 +386,7 @@ test('a Vite app runs its build script and publishes dist as a single-page app',
     'node_modules/.keep': '',
     'package.json': JSON.stringify({
       name: '@me/cool-app',
-      devDependencies: { vite: '^6.0.0', '@freebuff/auth': '1.0.0' },
+      devDependencies: { vite: '^6.0.0', '@turbocode/auth': '1.0.0' },
       scripts: {
         build:
           "node -e \"const f=require('fs');f.mkdirSync('dist/.vite',{recursive:true});f.writeFileSync('dist/index.html','built');f.writeFileSync('dist/.vite/manifest.json','{}')\" # vite build",
@@ -444,8 +444,8 @@ test('unsupported projects and Worker features are refused with a reason', async
 test('automatic Worker publishing includes only the managed realtime binding and refuses custom Durable Objects', async () => {
   const binding = {
     name: 'REALTIME',
-    class_name: 'FreebuffRealtime',
-    script_name: 'freebuff-sites-realtime-local',
+    class_name: 'TurboCodeRealtime',
+    script_name: 'turbocode-sites-realtime-local',
   }
   const config = {
     name: 'realtime-app',
@@ -522,7 +522,7 @@ test('Next.js is left to sites_prepare_next with its declared storage', async ()
 test('preparation output is validated before it is trusted', () => {
   expect(() =>
     parseSitePreparationOutput(
-      'FREEBUFF_SITE_RESULT:' + JSON.stringify({ kind: 'static', usesAuth: false, storage: { d1: ['lower'], r2: [] }, manifestPath: 'm' }),
+      'TURBOCODE_SITE_RESULT:' + JSON.stringify({ kind: 'static', usesAuth: false, storage: { d1: ['lower'], r2: [] }, manifestPath: 'm' }),
     ),
   ).toThrow()
 })
@@ -544,7 +544,7 @@ test('the progress stream round-trips and a stream that ends early is an error',
 })
 
 test('a refusal to replace another chat’s deploy reaches the button with what to confirm', async () => {
-  const replace = { chatId: 'chat-0', chatTitle: 'Build MARAH', url: 'https://marah.freebuff.page' }
+  const replace = { chatId: 'chat-0', chatTitle: 'Build MARAH', url: 'https://marah.turbocode.page' }
   const response = sitePublishResponse(async (onEvent) => {
     onEvent({ type: 'error', message: 'Replace?', replace })
   }, new AbortController().signal)
@@ -556,7 +556,7 @@ test('a refusal to replace another chat’s deploy reaches the button with what 
 })
 
 test.skipIf(process.platform === 'win32')(
-  'a Bun project builds locally even when Bun is not on PATH by using bundled FREEBUFF_BUN',
+  'a Bun project builds locally even when Bun is not on PATH by using bundled TURBOCODE_BUN',
   async () => {
   const root = await project({
     'index.html': '<div id="app"></div>',
@@ -592,7 +592,7 @@ test.skipIf(process.platform === 'win32')(
   try {
     const result = await prepareSiteLocally(root)
     expect(result).toMatchObject({ kind: 'static', name: 'bun-app' })
-    expect(await readFile(join(root, 'freebuff-sites-build/assets/index.html'), 'utf8')).toBe('bun-built')
+    expect(await readFile(join(root, 'turbocode-sites-build/assets/index.html'), 'utf8')).toBe('bun-built')
   } finally {
     process.env.PATH = prevPath
     if (prevHome === undefined) delete process.env.HOME
@@ -605,7 +605,7 @@ test.skipIf(process.platform === 'win32')(
 },
 )
 
-test('a failing build records its failure detail in freebuff-sites-build/build.log', async () => {
+test('a failing build records its failure detail in turbocode-sites-build/build.log', async () => {
   const root = await project({
     'index.html': '<div id="app"></div>',
     'node_modules/.keep': '',
@@ -616,7 +616,7 @@ test('a failing build records its failure detail in freebuff-sites-build/build.l
     }),
   })
   await expect(prepareSiteLocally(root)).rejects.toThrow('running the build script')
-  const log = await readFile(join(root, 'freebuff-sites-build/build.log'), 'utf8')
+  const log = await readFile(join(root, 'turbocode-sites-build/build.log'), 'utf8')
   expect(log).toContain('Publishing failed at running the build script')
   expect(log).toContain('command failed')
 })

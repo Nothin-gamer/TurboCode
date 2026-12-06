@@ -6,23 +6,23 @@ import type {
 /** The hosted renderer receives selectors and capabilities, never native credentials. */
 export const HOSTED_WORKSPACE_PROTOCOL_VERSION = 1 as const
 export const HOSTED_WORKSPACE_API_ORIGIN =
-  'https://staging-2-api.freebuffweb.site'
-export const HOSTED_WORKSPACE_ORIGIN = 'https://staging-2-auth.freebuffweb.site'
+  'https://staging-2-api.turbocodeweb.site'
+export const HOSTED_WORKSPACE_ORIGIN = 'https://staging-2-auth.turbocodeweb.site'
 /** Exact reviewed pairs: a staging session must never cross into another environment. */
 export const HOSTED_WORKSPACE_ENVIRONMENTS = [
   { apiOrigin: HOSTED_WORKSPACE_API_ORIGIN, authOrigin: HOSTED_WORKSPACE_ORIGIN },
-  { apiOrigin: 'https://staging-api.freebuff.com', authOrigin: 'https://staging-auth.freebuff.com' },
-  { apiOrigin: 'https://www.codebuff.com', authOrigin: 'https://freebuff.com' },
+  { apiOrigin: 'https://staging-api.turbocode.com', authOrigin: 'https://staging-auth.turbocode.com' },
+  { apiOrigin: 'https://www.turbocode.com', authOrigin: 'https://turbocode.com' },
 ] as const
 
 /**
- * AWS slots serve the API on `N.staging.codebuff.com` and auth/web on
- * `N.staging.freebuff.com`; `slotOrigins()` in `infra/staging/instance.ts` derives both
+ * AWS slots serve the API on `N.staging.turbocode.com` and auth/web on
+ * `N.staging.turbocode.com`; `slotOrigins()` in `infra/staging/instance.ts` derives both
  * from the slot number. One reviewed rule rather than one entry per slot, and it still
  * pairs a single number: a session cannot cross slots.
  */
-const SLOT_API_ORIGIN = /^https:\/\/([1-9][0-9]?)\.staging\.codebuff\.com$/
-const SLOT_AUTH_ORIGIN = /^https:\/\/([1-9][0-9]?)\.staging\.freebuff\.com$/
+const SLOT_API_ORIGIN = /^https:\/\/([1-9][0-9]?)\.staging\.turbocode\.com$/
+const SLOT_AUTH_ORIGIN = /^https:\/\/([1-9][0-9]?)\.staging\.turbocode\.com$/
 
 export function isStagingSlotOriginPair(apiOrigin: string, authOrigin: string): boolean {
   const api = SLOT_API_ORIGIN.exec(apiOrigin)
@@ -30,10 +30,10 @@ export function isStagingSlotOriginPair(apiOrigin: string, authOrigin: string): 
   return api !== null && auth !== null && api[1] === auth[1]
 }
 
-/** A slot's auth origin from its API origin (`N.staging.codebuff.com` => `N.staging.freebuff.com`). */
+/** A slot's auth origin from its API origin (`N.staging.turbocode.com` => `N.staging.turbocode.com`). */
 export function stagingSlotAuthOrigin(apiOrigin: string): string | null {
   const api = SLOT_API_ORIGIN.exec(apiOrigin)
-  return api ? `https://${api[1]}.staging.freebuff.com` : null
+  return api ? `https://${api[1]}.staging.turbocode.com` : null
 }
 
 /** The origins a hosted workspace may open on: a reviewed pair, or one slot's pair. */
@@ -280,7 +280,7 @@ export type HostedCompanionSettings = {
   character: 'buffy' | 'doc' | 'chef' | 'old-buff' | 'rocker'
   /** Off: the pet stays idle whatever the agent does. */
   reactions: boolean
-  /** Bounce and badge the Dock icon while Freebuff waits on the user (macOS). */
+  /** Bounce and badge the Dock icon while TurboCode waits on the user (macOS). */
   badge: boolean
   /** A party for milestones; off, a calm done instead. */
   celebrate: boolean
@@ -373,7 +373,7 @@ export type HostedWorkspaceHost = {
     review(): Promise<void>
   }
   /**
-   * Settings > General > Diagnose (freebuff-desktop/src/server/services/diagnose). Builds without
+   * Settings > General > Diagnose (turbocode-desktop/src/server/services/diagnose). Builds without
    * it omit the key, and the page hides Diagnose. Repairs take only a handle a scan minted.
    */
   diagnostics?: {
@@ -433,7 +433,7 @@ export type HostedWorkspaceHost = {
     report(busy: boolean): Promise<void>
   }
   /**
-   * The desktop companion (freebuff-desktop/electron/companion/README.md): the page reports what
+   * The desktop companion (turbocode-desktop/electron/companion/README.md): the page reports what
    * the agent is doing, on transitions only, and receives the companion bubble's buttons. Absent
    * on shells without a companion; the page must treat it as optional.
    */
@@ -453,7 +453,7 @@ export type HostedWorkspaceHost = {
      * Which characters this account has unlocked. Until a page says so Desktop
      * locks nothing (an older page never does). Absent on older shells.
      */
-    setUnlocks?(unlocks: import('../constants/freebuff-companions').CompanionUnlocksForDesktop): Promise<void>
+    setUnlocks?(unlocks: import('../constants/turbocode-companions').CompanionUnlocksForDesktop): Promise<void>
     /** The active theme's three base colours: the companion is tinted from them as the app's Buffy is. */
     setColors?(colors: { surface: string; accent: string; text: string }): Promise<void>
     onAction(callback: (action: HostedCompanionAction) => void): () => void
@@ -475,7 +475,7 @@ export type HostedWorkspaceHost = {
     setSettings(patch: Partial<HostedCompanionSettings>): Promise<HostedCompanionSettings | null>
   }
   /**
-   * The native updater (freebuff-desktop/electron/updater.cjs). While this
+   * The native updater (turbocode-desktop/electron/updater.cjs). While this
    * window is the workspace, the local window that used to show update cards is
    * hidden, so the page renders them. Subscribing tells native the page does;
    * without a subscriber, native answers a menu check with its own dialogs.
@@ -487,8 +487,8 @@ export type HostedWorkspaceHost = {
     onCard(listener: (card: import('./desktop-update').UpdateCard | null) => void): () => void
   }
   /**
-   * Settings > General > Discord: the "Playing Freebuff" Rich Presence switch
-   * (freebuff-desktop/electron/discord-presence.cjs). `null` when the build has
+   * Settings > General > Discord: the "Playing TurboCode" Rich Presence switch
+   * (turbocode-desktop/electron/discord-presence.cjs). `null` when the build has
    * no presence. Older builds omit the key, and the page hides the switch.
    */
   discordPresence?: {
@@ -497,7 +497,7 @@ export type HostedWorkspaceHost = {
   }
   /**
    * Whether macOS shows this app's notifications
-   * (freebuff-desktop/electron/notification-permission.cjs): `unknown` off macOS and wherever
+   * (turbocode-desktop/electron/notification-permission.cjs): `unknown` off macOS and wherever
    * Desktop cannot tell. `request()` asks macOS's one-time question only while it is `not-asked`.
    * Older builds omit the key, and the page shows no permission notices.
    */
@@ -637,7 +637,7 @@ export type HostedWorkspaceHost = {
   /** Sites for a chat running on this computer, read from its own checkout. Older builds omit it. */
   sitesContext?(scope: { projectId: string; threadId: string }): Promise<
     import('../sites/project-context').SiteCompatibility & {
-      /** Desktop's `Site` rows (freebuff-desktop/src/shared/sites.ts). */
+      /** Desktop's `Site` rows (turbocode-desktop/src/shared/sites.ts). */
       sites: unknown[]
     }
   >

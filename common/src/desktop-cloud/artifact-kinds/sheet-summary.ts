@@ -1,5 +1,5 @@
 /**
- * Freebuff Sheets — "Summarise": a pivot-style summary of a range on a new tab,
+ * TurboCode Sheets — "Summarise": a pivot-style summary of a range on a new tab,
  * written as LIVE formulas, never a static copy. The group keys are one spilled
  * formula (`SORT(UNIQUE(FILTER(...)))`) and each measure one spilled *IFS
  * formula whose criteria are the key spill (`SUMIFS(..., A2#)`), so editing the

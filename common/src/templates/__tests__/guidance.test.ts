@@ -31,7 +31,7 @@ describe('starter template context', () => {
     }
   }
 
-  test('the Freebuff API key rules ride along only where an AI template is in play', () => {
+  test('the TurboCode API key rules ride along only where an AI template is in play', () => {
     const keyRule = 'Never ask for that key in chat'
     // Build mode without provenance may apply ai-chat, so it carries the rules.
     expect(templatesGuidance('build')).toContain(keyRule)
@@ -77,7 +77,7 @@ describe('starter template context', () => {
         expect(prompt).toContain('not by framework names')
         expect(prompt).toContain('without asking the user to choose a stack')
         expect(prompt).toContain('Honor an explicitly requested language or framework')
-        expect(prompt).toContain('prefer Freebuff Sites')
+        expect(prompt).toContain('prefer TurboCode Sites')
         expect(prompt).toContain('cannot deploy Python/FastAPI servers')
         expect(prompt).toContain('do not silently replace the requested language')
       }

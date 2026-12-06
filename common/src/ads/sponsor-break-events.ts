@@ -156,7 +156,7 @@ export function readDwellMs(...candidates: unknown[]): number | null {
 }
 
 /** Header form, for the ack-shaped callers that have no body to put it in. */
-export const FREEBUFF_DWELL_HEADER = 'X-Freebuff-Dwell-Ms'
+export const TURBOCODE_DWELL_HEADER = 'X-TurboCode-Dwell-Ms'
 
 export interface SponsorBreakEventPayload {
   placement_id: string

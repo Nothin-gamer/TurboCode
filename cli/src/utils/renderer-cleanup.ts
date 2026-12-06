@@ -1,11 +1,11 @@
 import { resetTerminalTitle } from './terminal-title'
 import { stopActiveRun } from './active-run'
-import { IS_FREEBUFF } from './constants'
+import { IS_TURBOCODE } from './constants'
 import { getCliEnv } from './env'
 import { exitCliCleanly, registerExitCleanup } from './exit-cleanly'
 import { recordFatalCrashSync } from './fatal-crash-report'
-import { holdsLiveFreebuffSlot } from './freebuff-session-api'
-import { isProcessAlive } from './freebuff-session-relaunch'
+import { holdsLiveTurboCodeSlot } from './turbocode-session-api'
+import { isProcessAlive } from './turbocode-session-relaunch'
 import { isLauncherUpdateTermination } from './launcher-update-restart'
 import { logger } from './logger'
 import { flushLiveChatState } from './run-state-storage'
@@ -13,7 +13,7 @@ import { reportFatalErrorSync, writeTerminalControlSync } from './terminal-io'
 import { TERMINAL_RESET_SEQUENCES } from './terminal-reset-sequences'
 import { isTerminalGoneError } from './terminal-gone'
 import { stopTerminalWatchdog } from './terminal-watchdog'
-import { useFreebuffSessionStore } from '../state/freebuff-session-store'
+import { useTurboCodeSessionStore } from '../state/turbocode-session-store'
 
 import type { CliRenderer } from '@opentui/core'
 
@@ -167,13 +167,13 @@ function cleanup(): boolean {
 export function exitCliWithFatalError(label: string, error: unknown): never {
   // Before teardown, while the store still says whether an hour is live. The
   // next launch ships this as `cli.fatal_crash` (see fatal-crash-report.ts).
-  let heldFreebuffSession = false
+  let heldTurboCodeSession = false
   try {
-    heldFreebuffSession =
-      IS_FREEBUFF &&
-      holdsLiveFreebuffSlot(useFreebuffSessionStore.getState().session)
+    heldTurboCodeSession =
+      IS_TURBOCODE &&
+      holdsLiveTurboCodeSlot(useTurboCodeSessionStore.getState().session)
   } catch {}
-  recordFatalCrashSync(label, error, { heldFreebuffSession })
+  recordFatalCrashSync(label, error, { heldTurboCodeSession })
   const resetCompletedSynchronously = cleanup() || resetTerminalState()
   if (resetCompletedSynchronously) {
     stopTerminalWatchdog()
@@ -184,18 +184,18 @@ export function exitCliWithFatalError(label: string, error: unknown): never {
 
 // A signal from OUTSIDE the app — the terminal window closed (SIGHUP), a
 // kill/shutdown (SIGTERM), the npm launcher gone — is not the user choosing
-// to end their Freebuff hour. It is usually how they get out of a CLI that
+// to end their TurboCode hour. It is usually how they get out of a CLI that
 // froze or went blank. Ending the hour there was a pure loss: no early-end
 // refund settles, and a multi-session (`cli:`) relaunch is never covered by
 // the earlier debit, so the next launch bought the same hour again ("the CLI
 // crashed ... when manually opened again the Freebucks are deducted"). Keep
 // the hour exactly as a crash does: the live record survives, and the next
-// launch resumes it (consumeCrashedFreebuffSession). Quitting from inside
+// launch resumes it (consumeCrashedTurboCodeSession). Quitting from inside
 // the app (Ctrl+C, /exit) still ends it.
 function handleExternalExit(): void {
-  if (IS_FREEBUFF) {
+  if (IS_TURBOCODE) {
     try {
-      useFreebuffSessionStore.getState().keepSlotForResume()
+      useTurboCodeSessionStore.getState().keepSlotForResume()
     } catch {
       // Never let session bookkeeping block the exit.
     }
@@ -243,7 +243,7 @@ export function installProcessCleanupHandlers(cliRenderer: CliRenderer): void {
   // Signal 0 starts no process (on Windows it is libuv's OpenProcess exit-code
   // check). The `tasklist` this replaced spawned twice a second, and its spawn
   // failures were 87% of Windows fatal crashes on 0.2.38.
-  const launcherPid = Number(getCliEnv().CODEBUFF_LAUNCHER_PID)
+  const launcherPid = Number(getCliEnv().TURBOCODE_LAUNCHER_PID)
   if (
     Number.isInteger(launcherPid) &&
     launcherPid > 0 &&
@@ -258,11 +258,11 @@ export function installProcessCleanupHandlers(cliRenderer: CliRenderer): void {
   }
 
   // SIGTERM - Default kill signal (e.g., `kill <pid>`), and the launcher's
-  // update restart. For the latter, keep the Freebuff session the user may
+  // update restart. For the latter, keep the TurboCode session the user may
   // have just paid for so the relaunched binary resumes it.
   process.on('SIGTERM', () => {
     if (
-      IS_FREEBUFF &&
+      IS_TURBOCODE &&
       process.platform !== 'win32' &&
       isLauncherUpdateTermination({
         launcherPid,
@@ -270,15 +270,15 @@ export function installProcessCleanupHandlers(cliRenderer: CliRenderer): void {
         isProcessRunning: isProcessAlive,
       })
     ) {
-      const { session } = useFreebuffSessionStore.getState()
-      useFreebuffSessionStore.getState().keepSlotForRelaunch()
-      if (holdsLiveFreebuffSlot(session)) {
+      const { session } = useTurboCodeSessionStore.getState()
+      useTurboCodeSessionStore.getState().keepSlotForRelaunch()
+      if (holdsLiveTurboCodeSlot(session)) {
         logger.info(
           {
-            metric: 'freebuff_session_kept_for_update_restart',
+            metric: 'turbocode_session_kept_for_update_restart',
             model: session && 'model' in session ? session.model : undefined,
           },
-          '[freebuff-session] launcher update restart; keeping the session for the relaunch',
+          '[turbocode-session] launcher update restart; keeping the session for the relaunch',
         )
       }
     }

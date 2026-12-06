@@ -21,7 +21,7 @@
  *
  * `agents/context-pruner.ts` cannot import this module: its `handleSteps` is
  * serialized with `toString()` and re-evaluated standalone, and `agents/` is
- * bundled at build time into the CLI binary, the desktop app and the freebuff
+ * bundled at build time into the CLI binary, the desktop app and the turbocode
  * web server separately — so a shared import (or a runtime-injected helper)
  * would break on any artifact that has not been rebuilt. The pruner therefore
  * keeps its own inlined copy. Treat this file as the source of truth and port
@@ -29,7 +29,7 @@
  * same histories and fails when they drift.
  */
 
-import { CONTEXT_COMPACTION_COMPLETED_EVENT } from '@codebuff/common/util/axiom-only-log'
+import { CONTEXT_COMPACTION_COMPLETED_EVENT } from '@turbocode/common/util/axiom-only-log'
 import {
   WORKING_SET_SHARE,
   WORKING_SET_TOKEN_LIMIT,
@@ -42,12 +42,12 @@ import type {
   FilePart,
   ImagePart,
   TextPart,
-} from '@codebuff/common/types/messages/content-part'
+} from '@turbocode/common/types/messages/content-part'
 import type {
   Message,
   ToolMessage,
-} from '@codebuff/common/types/messages/codebuff-message'
-import type { Logger } from '@codebuff/common/types/contracts/logger'
+} from '@turbocode/common/types/messages/turbocode-message'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
 
 /** Agent IDs whose output should be excluded from spawn_agents results */
 const SPAWN_AGENTS_OUTPUT_BLACKLIST = [

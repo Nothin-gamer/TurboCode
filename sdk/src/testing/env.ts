@@ -1,4 +1,4 @@
-import { createTestBaseEnv } from '@codebuff/common/testing-env-process'
+import { createTestBaseEnv } from '@turbocode/common/testing-env-process'
 
 import type { SdkEnv } from '../types/env'
 
@@ -11,8 +11,8 @@ export const createTestSdkEnv = (
   ...createTestBaseEnv(),
 
   // SDK-specific defaults
-  CODEBUFF_RG_PATH: undefined,
-  CODEBUFF_WASM_DIR: undefined,
+  TURBOCODE_RG_PATH: undefined,
+  TURBOCODE_WASM_DIR: undefined,
   VERBOSE: undefined,
   OVERRIDE_TARGET: undefined,
   OVERRIDE_PLATFORM: undefined,

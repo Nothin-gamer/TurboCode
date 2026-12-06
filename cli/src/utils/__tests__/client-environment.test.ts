@@ -16,15 +16,15 @@ import {
   type MachineFacts,
 } from '../client-environment'
 
-import type { CiEnv } from '@codebuff/common/types/contracts/env'
+import type { CiEnv } from '@turbocode/common/types/contracts/env'
 
 const noCi: CiEnv = {
   CI: undefined,
   GITHUB_ACTIONS: undefined,
   RENDER: undefined,
   IS_PULL_REQUEST: undefined,
-  CODEBUFF_GITHUB_TOKEN: undefined,
-  CODEBUFF_API_KEY: undefined,
+  TURBOCODE_GITHUB_TOKEN: undefined,
+  TURBOCODE_API_KEY: undefined,
 }
 
 describe('bucketTerminalProgram', () => {

@@ -2,8 +2,8 @@ import { mkdirSync, mkdtempSync, promises, rmSync, writeFileSync } from 'fs'
 import os from 'os'
 import path from 'path'
 
-import { DEFAULT_MAX_FILES } from '@codebuff/common/project-file-tree'
-import { createMockFs } from '@codebuff/common/testing/mocks/filesystem'
+import { DEFAULT_MAX_FILES } from '@turbocode/common/project-file-tree'
+import { createMockFs } from '@turbocode/common/testing/mocks/filesystem'
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 
 import { glob } from '../tools/glob'
@@ -63,7 +63,7 @@ describe('glob', () => {
     const kotlin = 'app/src/main/java/com/example/ui/Inventory.kt'
     const classFiles = DEFAULT_MAX_FILES + 50
     beforeAll(() => {
-      root = mkdtempSync(path.join(os.tmpdir(), 'codebuff-glob-'))
+      root = mkdtempSync(path.join(os.tmpdir(), 'turbocode-glob-'))
       for (let i = 0; i < classFiles; i++) {
         const dir = path.join(root, 'app/build', `chunk${Math.floor(i / 500)}`)
         if (i % 500 === 0) mkdirSync(dir, { recursive: true })

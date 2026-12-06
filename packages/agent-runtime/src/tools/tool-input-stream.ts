@@ -1,9 +1,9 @@
-import { TOOL_CALL_WRITE_EVENT } from '@codebuff/common/util/axiom-only-log'
+import { TOOL_CALL_WRITE_EVENT } from '@turbocode/common/util/axiom-only-log'
 
 import { countTokens } from '../util/token-counter'
 
-import type { Logger } from '@codebuff/common/types/contracts/logger'
-import type { PrintModeToolInput } from '@codebuff/common/types/print-mode'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
+import type { PrintModeToolInput } from '@turbocode/common/types/print-mode'
 
 type OpenInput = {
   toolName: string

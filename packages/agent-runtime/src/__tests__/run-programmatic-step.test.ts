@@ -1,14 +1,14 @@
-import { compactionPolicyForModel } from '@codebuff/common/constants/compaction-policy'
-import { contextPrunerBudgetForModel } from '@codebuff/common/constants/model-config'
-import * as analytics from '@codebuff/common/analytics'
-import { TEST_USER_ID } from '@codebuff/common/old-constants'
-import { TEST_AGENT_RUNTIME_IMPL } from '@codebuff/common/testing/impl/agent-runtime'
-import { getInitialSessionState } from '@codebuff/common/types/session-state'
+import { compactionPolicyForModel } from '@turbocode/common/constants/compaction-policy'
+import { contextPrunerBudgetForModel } from '@turbocode/common/constants/model-config'
+import * as analytics from '@turbocode/common/analytics'
+import { TEST_USER_ID } from '@turbocode/common/old-constants'
+import { TEST_AGENT_RUNTIME_IMPL } from '@turbocode/common/testing/impl/agent-runtime'
+import { getInitialSessionState } from '@turbocode/common/types/session-state'
 import {
   assistantMessage,
   jsonToolResult,
   userMessage,
-} from '@codebuff/common/util/messages'
+} from '@turbocode/common/util/messages'
 import {
   afterEach,
   beforeEach,
@@ -30,17 +30,17 @@ import * as toolExecutor from '../tools/tool-executor'
 
 import type { AgentTemplate, StepGenerator } from '../templates/types'
 import type { executeToolCall } from '../tools/tool-executor'
-import type { PublicAgentState } from '@codebuff/common/types/agent-template'
+import type { PublicAgentState } from '@turbocode/common/types/agent-template'
 import type {
   AgentRuntimeDeps,
   AgentRuntimeScopedDeps,
-} from '@codebuff/common/types/contracts/agent-runtime'
-import type { SendActionFn } from '@codebuff/common/types/contracts/client'
-import type { Logger } from '@codebuff/common/types/contracts/logger'
-import type { ParamsOf } from '@codebuff/common/types/function-params'
-import type { ToolMessage } from '@codebuff/common/types/messages/codebuff-message'
-import type { ToolResultOutput } from '@codebuff/common/types/messages/content-part'
-import type { AgentState } from '@codebuff/common/types/session-state'
+} from '@turbocode/common/types/contracts/agent-runtime'
+import type { SendActionFn } from '@turbocode/common/types/contracts/client'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
+import type { ParamsOf } from '@turbocode/common/types/function-params'
+import type { ToolMessage } from '@turbocode/common/types/messages/turbocode-message'
+import type { ToolResultOutput } from '@turbocode/common/types/messages/content-part'
+import type { AgentState } from '@turbocode/common/types/session-state'
 
 const logger: Logger = {
   debug: () => {},
@@ -155,7 +155,7 @@ describe('runProgrammaticStep', () => {
     it('passes the template model to handleSteps', async () => {
       // handleSteps is serialized with toString(), so a generator cannot close
       // over request-time state. Callers that override a template's model per
-      // request (freebuff chat picks one per message) rely on reading it here
+      // request (turbocode chat picks one per message) rely on reading it here
       // — e.g. agents/base-chat.ts sizes its context-pruning budget to the
       // selected model's window.
       let seenModel: string | undefined = 'not-called'

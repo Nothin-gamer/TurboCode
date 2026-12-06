@@ -1,19 +1,19 @@
 // Test TypeScript type resolution in ESM environment
 import {
-  CodebuffClient as ClientClass,
+  TurboCodeClient as ClientClass,
   getCustomToolDefinition,
-} from '@codebuff/sdk'
-import * as FullSDK from '@codebuff/sdk'
+} from '@turbocode/sdk'
+import * as FullSDK from '@turbocode/sdk'
 ;
 
 import type {
-  CodebuffClient,
+  TurboCodeClient,
   CustomToolDefinition,
   RunState,
-} from '@codebuff/sdk'
+} from '@turbocode/sdk'
 (async () => {
   // Test 1: Type imports work correctly
-  const testClient: CodebuffClient = {} as any
+  const testClient: TurboCodeClient = {} as any
   const testTool: CustomToolDefinition = {} as any
   const testState: RunState = {} as any
 
@@ -48,12 +48,12 @@ import type {
   console.log('✅ Custom tool definition types work correctly')
 
   // Test 5: Dynamic imports also work in TypeScript ESM
-  const dynamicSDK = await import('@codebuff/sdk')
-  const ClientFromDynamic: typeof ClientClass = dynamicSDK.CodebuffClient
+  const dynamicSDK = await import('@turbocode/sdk')
+  const ClientFromDynamic: typeof ClientClass = dynamicSDK.TurboCodeClient
   console.log('✅ Dynamic imports work in TypeScript ESM')
 
   // Test 6: Namespace imports work
-  const ClientFromNamespace: typeof ClientClass = FullSDK.CodebuffClient
+  const ClientFromNamespace: typeof ClientClass = FullSDK.TurboCodeClient
   console.log('✅ Namespace imports work correctly')
 })()
 

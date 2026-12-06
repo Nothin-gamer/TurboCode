@@ -1,5 +1,5 @@
-import { SUBSCRIPTION_TIERS } from '@codebuff/common/constants/subscription-plans'
-import { IS_FREEBUFF } from '../utils/constants'
+import { SUBSCRIPTION_TIERS } from '@turbocode/common/constants/subscription-plans'
+import { IS_TURBOCODE } from '../utils/constants'
 import { safeOpen } from '../utils/open-url'
 import React from 'react'
 
@@ -15,7 +15,7 @@ import { formatResetTimeLong } from '../utils/time-format'
 import { BORDER_CHARS } from '../utils/ui-constants'
 
 export const SubscriptionLimitBanner = () => {
-  if (IS_FREEBUFF) return null
+  if (IS_TURBOCODE) return null
 
   const setInputMode = useChatStore((state) => state.setInputMode)
   const theme = useTheme()

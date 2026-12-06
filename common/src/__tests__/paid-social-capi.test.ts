@@ -299,7 +299,7 @@ describe('paid social transport contracts', () => {
             ip: '203.0.113.9',
             user_agent: 'Browser',
           },
-          page: { url: 'https://freebuff.com/api/auth/callback/github' },
+          page: { url: 'https://turbocode.com/api/auth/callback/github' },
         },
       ],
     })
@@ -318,7 +318,7 @@ describe('paid social transport contracts', () => {
         {
           event: 'CodingActivation',
           event_id: 'stable-occurrence',
-          page: { url: `https://freebuff.com/${surface}` },
+          page: { url: `https://turbocode.com/${surface}` },
           user: { ttclid: 'click-id', user_agent: 'Browser' },
         },
       ])
@@ -343,7 +343,7 @@ describe('paid social transport contracts', () => {
       {
         event: 'CompleteRegistration',
         event_id: 'stable-occurrence',
-        page: { url: 'https://freebuff.com/api/auth/email' },
+        page: { url: 'https://turbocode.com/api/auth/email' },
       },
     ])
     expect(JSON.stringify(request.body)).not.toContain('/callback/')

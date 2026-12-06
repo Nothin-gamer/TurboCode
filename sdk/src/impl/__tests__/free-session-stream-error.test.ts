@@ -12,7 +12,7 @@ import { isExpectedFreeSessionStreamError } from '../free-session-stream-error'
 function gate(statusCode: number, error: string) {
   return new APICallError({
     message: 'refused',
-    url: 'https://www.codebuff.com/api/v1/chat/completions',
+    url: 'https://www.turbocode.com/api/v1/chat/completions',
     requestBodyValues: {},
     statusCode,
     responseBody: JSON.stringify({ error, message: 'refused' }),

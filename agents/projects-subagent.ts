@@ -1,7 +1,7 @@
 import {
-  FREEBUFF_PROJECTS_MAX_LIVE_SUBAGENTS,
-  FREEBUFF_PROJECTS_SUBAGENT_ID,
-} from '@codebuff/common/constants/free-agents'
+  TURBOCODE_PROJECTS_MAX_LIVE_SUBAGENTS,
+  TURBOCODE_PROJECTS_SUBAGENT_ID,
+} from '@turbocode/common/constants/free-agents'
 
 import { base3ProviderOptions } from './base3'
 import { publisher } from './constants'
@@ -9,7 +9,7 @@ import { publisher } from './constants'
 import type { SecretAgentDefinition } from './types/secret-agent-definition'
 
 /**
- * The subagent a Freebuff Projects account's threads may spawn (the
+ * The subagent a TurboCode Projects account's threads may spawn (the
  * Projects allowlist only; the completions route refuses the id for anyone
  * else). Unlike fast mode's worker it is a full agent: it has the root's
  * coding tools, terminal included. It spawns nothing: it has no spawn
@@ -24,7 +24,7 @@ import type { SecretAgentDefinition } from './types/secret-agent-definition'
  * is the session's own. The inherited prompt was written for the root, so
  * the instructions below say which parts of it are not the subagent's.
  *
- * At most FREEBUFF_PROJECTS_MAX_LIVE_SUBAGENTS run at once under one root
+ * At most TURBOCODE_PROJECTS_MAX_LIVE_SUBAGENTS run at once under one root
  * (the agent runtime's spawn_agents handler), and every spawn_agents call is
  * held to MAX_SPAWN_AGENTS_PER_CALL. Every agent also has its step budget.
  */
@@ -35,13 +35,13 @@ export function createProjectsSubagent(options: {
   toolNames: readonly string[]
 }): SecretAgentDefinition {
   return {
-    id: FREEBUFF_PROJECTS_SUBAGENT_ID,
+    id: TURBOCODE_PROJECTS_SUBAGENT_ID,
     publisher,
     model: options.model,
     providerOptions: base3ProviderOptions(options.model),
     displayName: 'Buffy Subagent',
     spawnerPrompt:
-      `A full coding agent that takes one piece of the current task and works it to the end in parallel with any siblings: it reads, edits, runs commands and tests. It cannot start subagents of its own. It sees this whole conversation and inherits your system prompt, so brief it rather than re-explaining. At most ${FREEBUFF_PROJECTS_MAX_LIVE_SUBAGENTS} may run at once in a session. Its last message is its report.`,
+      `A full coding agent that takes one piece of the current task and works it to the end in parallel with any siblings: it reads, edits, runs commands and tests. It cannot start subagents of its own. It sees this whole conversation and inherits your system prompt, so brief it rather than re-explaining. At most ${TURBOCODE_PROJECTS_MAX_LIVE_SUBAGENTS} may run at once in a session. Its last message is its report.`,
     inputSchema: {
       prompt: {
         type: 'string',

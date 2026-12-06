@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { TURN_REVIEW_ACTION_KINDS } from './turn-review'
 import { templateAnalyticsFields } from '../templates/analytics'
 
-export const PRODUCT_FUNNEL_EVENT = 'freebuff.product_funnel_step'
+export const PRODUCT_FUNNEL_EVENT = 'turbocode.product_funnel_step'
 export const productFunnelProductSchema = z.enum([
   'web',
   'app_builder',
@@ -39,7 +39,7 @@ export const productFunnelStageSchema = z.enum([
   'template',
   /** a finished turn's review: shown, selected (one of its buttons), opened (its verdict, in the Overview) */
   'turn_review',
-  /** a new account's starter pills under the new chat's composer (freebuff-starters.ts): shown
+  /** a new account's starter pills under the new chat's composer (turbocode-starters.ts): shown
    *  (once per landing and set, `starter_ids`), clicked (`starter_id`; `templates` for the
    *  Start from a template pill). The run a click sends carries the id: server rows are `starter_*`. */
   'starter',
@@ -54,7 +54,7 @@ export const productFunnelStageSchema = z.enum([
   'publish',
   /** a user action on a finished turn: undo, redo, rollback, edit, retry or copy (`source`).
    *  Stop is `turn:cancelled`. The server's outcome of an undo or redo is
-   *  `freebuff.turn_action_outcome` (docs/product-analytics.md, "Turn actions"). */
+   *  `turbocode.turn_action_outcome` (docs/product-analytics.md, "Turn actions"). */
   'turn_action',
 ])
 export const productFunnelStateSchema = z.enum([
@@ -133,7 +133,7 @@ export const REFERRAL_INVITE_VIA = Object.freeze({
   }),
   /** The CLI's referral banner (its link opens /get-started). */
   cli: Object.freeze({ link: 'cli_link', email: 'cli_email' }),
-  /** The Rewards page on the rail (docs/freebuff-referral-rewards.md). */
+  /** The Rewards page on the rail (docs/turbocode-referral-rewards.md). */
   rewards: Object.freeze({ link: 'rewards_link', email: 'rewards_email' }),
   /** The streak milestone dialog (docs/referrals.md). */
   streak: Object.freeze({ link: 'streak_link', email: 'streak_email' }),
@@ -147,7 +147,7 @@ export const REFERRAL_INVITE_VIA = Object.freeze({
     link: 'first_publish_link',
     email: 'first_publish_email',
   }),
-  /** Settings → Usage → Share, the "year in Freebuff" card's link (docs/freebuff-account-hub.md). */
+  /** Settings → Usage → Share, the "year in TurboCode" card's link (docs/turbocode-account-hub.md). */
   year: Object.freeze({ link: 'year_link', email: 'year_email' }),
   /** The invite dialog when lifetime tokens pass a tier (docs/referrals.md). */
   token_milestone: Object.freeze({
@@ -157,7 +157,7 @@ export const REFERRAL_INVITE_VIA = Object.freeze({
 })
 /**
  * The inviter's own link in the "friend started coding" lifecycle email
- * (`freebuff.friend_activated`), which they forward themselves; apart from
+ * (`turbocode.friend_activated`), which they forward themselves; apart from
  * the notice's copied link so the two charts separate.
  */
 export const FRIEND_JOINED_LIFECYCLE_VIA = 'friend_joined_lifecycle'
@@ -175,7 +175,7 @@ export const REFERRAL_INVITE_EMAIL_VIA: readonly ReferralInviteEmailVia[] =
 /**
  * The PostHog person property naming a signed-in account's OWN invite code
  * (`user.referral_code`), set once per account per browser when the workspace
- * learns the code (freebuff/web `lib/own-referral-code.ts`). A friend's landing
+ * learns the code (turbocode/web `lib/own-referral-code.ts`). A friend's landing
  * carries the code they arrived through (`referral_code`, an event property;
  * `ref=` in the landing URL), which is random, so this is the only key that
  * ties an inviter's share to the friends it brought: the Referrals dashboard's
@@ -187,7 +187,7 @@ export const OWN_REFERRAL_CODE_PERSON_PROPERTY = 'own_referral_code'
  * `via` values of links that carry only the account's own `/?ref=` link, with
  * no email invite behind them, so the invite route never accepts them.
  * `lifecycle_email`: the Activated sequence's day-3 referral ask
- * (docs/freebuff-lifecycle-email.md).
+ * (docs/turbocode-lifecycle-email.md).
  */
 export const REFERRAL_LINK_ONLY_VIA = Object.freeze({
   lifecycleEmail: 'lifecycle_email',
@@ -239,7 +239,7 @@ const PLACEMENT_BY_VIA: ReadonlyMap<
 
 /**
  * Which placement a stored `via` names, and whether it was a copied link or an
- * emailed invite, for `freebuff.referral.activated` (referral-v2.ts). A null
+ * emailed invite, for `turbocode.referral.activated` (referral-v2.ts). A null
  * or unknown `via` is the unmarked bucket, with no method.
  */
 export function referralPlacementFromVia(via: string | null | undefined): {
@@ -339,7 +339,7 @@ export const productFunnelPropertiesSchema = z
     model: modelId.optional(),
     previous_model: modelId.optional(),
     harness: z
-      .enum(['codebuff', 'codex', 'claude-code', 'antigravity', 'external', 'unknown'])
+      .enum(['turbocode', 'codex', 'claude-code', 'antigravity', 'external', 'unknown'])
       .optional(),
     project_kind: z
       .enum([
@@ -370,7 +370,7 @@ export const productFunnelPropertiesSchema = z
         'footer',
         'workspace',
         'picker',
-        // Settings → Apps & downloads (freebuff/web settings/apps-settings.tsx).
+        // Settings → Apps & downloads (turbocode/web settings/apps-settings.tsx).
         'settings',
         'unknown',
       ])

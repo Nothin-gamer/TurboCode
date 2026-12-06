@@ -6,10 +6,10 @@ describe('normalizeErrorMessage', () => {
   test.each([
     // Node and Bun quote the path they failed on.
     [
-      "ENOENT: no such file or directory, open '/Users/jane/Library/Application Support/Freebuff/hosted-runtime-transfers/9f2c.json'",
+      "ENOENT: no such file or directory, open '/Users/jane/Library/Application Support/TurboCode/hosted-runtime-transfers/9f2c.json'",
       'ENOENT: no such file or directory, open <path>',
     ],
-    ['EPERM: operation not permitted, mkdir C:\\Users\\Jane\\AppData\\Roaming\\Freebuff', 'EPERM: operation not permitted, mkdir <path>'],
+    ['EPERM: operation not permitted, mkdir C:\\Users\\Jane\\AppData\\Roaming\\TurboCode', 'EPERM: operation not permitted, mkdir <path>'],
     ['Could not read ~/code/garden/package.json.', 'Could not read <path>.'],
     ['Could not open \\\\nas\\share\\garden', 'Could not open <path>'],
     ['Cannot stat src/components/app.tsx (missing)', 'Cannot stat <path> (missing)'],
@@ -23,7 +23,7 @@ describe('normalizeErrorMessage', () => {
     ['Folder “Client Work” is missing', 'Folder <q> is missing'],
     ['Signed in as jane.doe+work@example.co.uk, not owner@example.com', 'Signed in as <email>, not <email>'],
     [
-      'request to https://www.codebuff.com/api/v1/cloud/history/chats/abc?token=secret failed',
+      'request to https://www.turbocode.com/api/v1/cloud/history/chats/abc?token=secret failed',
       'request to <url> failed',
     ],
     ['connect ECONNREFUSED 127.0.0.1:54321', 'connect ECONNREFUSED <ip>'],
@@ -43,7 +43,7 @@ describe('normalizeErrorMessage', () => {
       'The operation timed out.',
       'Cloud history request failed (404)',
       'SQLITE_FULL: database or disk is full',
-      'getaddrinfo ENOTFOUND www.codebuff.com',
+      'getaddrinfo ENOTFOUND www.turbocode.com',
       "This chat’s checkout is locked after its first run",
       "can't open the folder: Desktop's profile was reset",
       'ERR_TLS_CERT_ALTNAME_INVALID',

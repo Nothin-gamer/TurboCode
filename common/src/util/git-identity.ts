@@ -1,6 +1,6 @@
 /**
- * `codebuff_metadata.git_identity`: which organisation a checkout belongs to,
- * so Freebuff can tell which company or school an account works for.
+ * `turbocode_metadata.git_identity`: which organisation a checkout belongs to,
+ * so TurboCode can tell which company or school an account works for.
  *
  * It holds the host and the owner (the first path segment) of the `origin`
  * remote, e.g. `github.com` and `acme` for `git@github.com:acme/api.git`, and
@@ -135,7 +135,7 @@ export function buildGitIdentity(input: {
 }
 
 /**
- * The server's reading of the JSON string in `codebuff_metadata.git_identity`.
+ * The server's reading of the JSON string in `turbocode_metadata.git_identity`.
  * Every field goes through the same normaliser the SDK used, and an unknown
  * field is dropped, because anything that can reach the endpoint can send
  * anything. Null when nothing is left.

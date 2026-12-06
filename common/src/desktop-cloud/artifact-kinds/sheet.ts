@@ -1,5 +1,5 @@
 /**
- * Freebuff Sheets — the workbook content model (version 1).
+ * TurboCode Sheets — the workbook content model (version 1).
  *
  * ============================== FOR AN LLM AUTHOR ==============================
  * A workbook is ONE JSON object. Write it whole; every field not marked

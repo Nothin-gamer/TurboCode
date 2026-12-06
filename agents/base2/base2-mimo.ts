@@ -1,4 +1,4 @@
-import { mimoModels } from '@codebuff/common/constants/model-config'
+import { mimoModels } from '@turbocode/common/constants/model-config'
 
 import { createBase2 } from './base2'
 

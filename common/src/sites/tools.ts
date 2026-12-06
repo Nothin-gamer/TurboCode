@@ -9,8 +9,8 @@ export type SiteToolSpec = {
  *  handler inject them, so a project may not claim one. */
 export const SITE_RESERVED_BINDINGS = [
   'ASSETS',
-  'FREEBUFF_CLIENT_ID',
-  'FREEBUFF_ISSUER',
+  'TURBOCODE_CLIENT_ID',
+  'TURBOCODE_ISSUER',
   'APP_ORIGIN',
   'NEXT_INC_CACHE_R2_BUCKET',
   'WORKER_SELF_REFERENCE',
@@ -97,7 +97,7 @@ export const SITE_TOOL_SPECS: SiteToolSpec[] = [
   ),
   spec(
     'sites_create',
-    'Create a Sites project with isolated preview and production environments. Generate a UUID for siteId and reuse it on retries. Save the returned id in the workspace, never in .freebuff/project-id (Freebuff’s own project marker). The user must have asked to create/publish a site; this does not deploy anything yet.',
+    'Create a Sites project with isolated preview and production environments. Generate a UUID for siteId and reuse it on retries. Save the returned id in the workspace, never in .turbocode/project-id (TurboCode’s own project marker). The user must have asked to create/publish a site; this does not deploy anything yet.',
     { siteId: SITE_ARGS.siteId, name: SITE_ARGS.siteName },
   ),
   spec(
@@ -112,12 +112,12 @@ export const SITE_TOOL_SPECS: SiteToolSpec[] = [
   ),
   spec(
     'sites_enable_auth',
-    'Enable Sign in with Freebuff for a site environment. Idempotently registers exact deployed callbacks; optionally pass the local Worker origin to get a separate development client. Returns public variables and requiresDeployment. Install @freebuff/auth and read its AGENTS.md. Next.js uses @freebuff/auth/next with getCloudflareContext from @opennextjs/cloudflare; integrate its auth middleware and request helpers in the Next app. Other Workers wrap their handler before ASSETS. Use env.FREEBUFF_CLIENT_ID / env.FREEBUFF_ISSUER / env.APP_ORIGIN; deploy injects these automatically. No client secret or platform token belongs in the project. Does not modify site code or deploy it.',
+    'Enable Sign in with TurboCode for a site environment. Idempotently registers exact deployed callbacks; optionally pass the local Worker origin to get a separate development client. Returns public variables and requiresDeployment. Install @turbocode/auth and read its AGENTS.md. Next.js uses @turbocode/auth/next with getCloudflareContext from @opennextjs/cloudflare; integrate its auth middleware and request helpers in the Next app. Other Workers wrap their handler before ASSETS. Use env.TURBOCODE_CLIENT_ID / env.TURBOCODE_ISSUER / env.APP_ORIGIN; deploy injects these automatically. No client secret or platform token belongs in the project. Does not modify site code or deploy it.',
     { ...target, localOrigin: SITE_ARGS.localOrigin.optional() },
   ),
   spec(
     'sites_prepare_realtime',
-    'Create local Freebuff Sites realtime helpers and documentation without provisioning or deploying. Returns paths to a server module, reconnecting browser client, README, and a Wrangler helper Worker for local multi-worker tests. Existing files and project configs are preserved. Read the README; implement an authenticated same-origin ticket endpoint that checks room membership and uses the server user ID, plus durable D1 snapshots. Add realtime:true to the deploy manifest (Next.js: sites_prepare_next with realtime:true). Deploy injects the isolated REALTIME binding. Rooms support ephemeral broadcast and presence, not automatic database subscriptions. Test two clients, nonmember rejection, disconnect/reconnect and durable snapshot recovery in local Wrangler before publishing. No Cloudflare credentials are needed.',
+    'Create local TurboCode Sites realtime helpers and documentation without provisioning or deploying. Returns paths to a server module, reconnecting browser client, README, and a Wrangler helper Worker for local multi-worker tests. Existing files and project configs are preserved. Read the README; implement an authenticated same-origin ticket endpoint that checks room membership and uses the server user ID, plus durable D1 snapshots. Add realtime:true to the deploy manifest (Next.js: sites_prepare_next with realtime:true). Deploy injects the isolated REALTIME binding. Rooms support ephemeral broadcast and presence, not automatic database subscriptions. Test two clients, nonmember rejection, disconnect/reconnect and durable snapshot recovery in local Wrangler before publishing. No Cloudflare credentials are needed.',
     {
       projectDirectory: SITE_ARGS.workspacePath
         .optional()
@@ -128,13 +128,13 @@ export const SITE_TOOL_SPECS: SiteToolSpec[] = [
   ),
   spec(
     'sites_prepare_next',
-    'Automatically prepare a Next.js project for Freebuff Sites. Installs the supported OpenNext and Wrangler versions with the project package manager, preserves user configs, creates dedicated Freebuff build configs, builds Next.js, and validates/bundles its Worker with Wrangler. Returns manifestPath, localWranglerConfigPath, and a private build log path. Pass projectDirectory for a nested app. It uses no Cloudflare credentials, does not deploy, and does not start a server. If the app uses auth/D1/R2 bindings in next dev, you must read its Next config and add/update one development initOpenNextCloudflareForDev({configPath:"./freebuff.wrangler.jsonc"}) call; preserve module syntax and existing exports/options, avoid duplicate imports/calls, and use only local bindings/development auth variables. Restart next dev and verify a bound route before showing the preview. Run the separate local Wrangler preview and auth/data tests, then pass manifestPath to sites_deploy. Next.js versions outside the supported adapter range return an actionable upgrade error; this tool never silently upgrades Next.js.',
+    'Automatically prepare a Next.js project for TurboCode Sites. Installs the supported OpenNext and Wrangler versions with the project package manager, preserves user configs, creates dedicated TurboCode build configs, builds Next.js, and validates/bundles its Worker with Wrangler. Returns manifestPath, localWranglerConfigPath, and a private build log path. Pass projectDirectory for a nested app. It uses no Cloudflare credentials, does not deploy, and does not start a server. If the app uses auth/D1/R2 bindings in next dev, you must read its Next config and add/update one development initOpenNextCloudflareForDev({configPath:"./turbocode.wrangler.jsonc"}) call; preserve module syntax and existing exports/options, avoid duplicate imports/calls, and use only local bindings/development auth variables. Restart next dev and verify a bound route before showing the preview. Run the separate local Wrangler preview and auth/data tests, then pass manifestPath to sites_deploy. Next.js versions outside the supported adapter range return an actionable upgrade error; this tool never silently upgrades Next.js.',
     {
       realtime: z
         .literal(true)
         .optional()
         .describe(
-          'Include Freebuff Sites realtime, generate its local helper files and add the platform REALTIME binding. Existing realtime stays enabled on rebuilds.',
+          'Include TurboCode Sites realtime, generate its local helper files and add the platform REALTIME binding. Existing realtime stays enabled on rebuilds.',
         ),
       projectDirectory: SITE_ARGS.workspacePath
         .optional()
@@ -159,7 +159,7 @@ export const SITE_TOOL_SPECS: SiteToolSpec[] = [
   ),
   spec(
     'sites_set_published',
-    'Publish or unpublish an existing site environment when the user requests it. published=false stops new requests within 30 seconds; code, data, secrets and URL are retained. Unpublishing is not deletion: if the user wants the site and its data gone, say that Delete site in the Sites panel removes the whole project — its code and secrets, its D1 database, its R2 bucket and its objects, and its custom domains — and that deleting their account removes all of it. No tool here deletes anything, so never tell the user there is no way to. If Delete site is refused because an earlier operation never reported its result, relay the refusal: Sites checks that operation with Cloudflare 10 minutes after it ended, so deleting again after that usually works; if the refusal names support@freebuff.com, that site needs support to remove it. Never say it cannot be removed. Preview and Production are independent and both public. The allowance is 20 published sites; either published environment counts its site once. Unpublish every published environment of a site to free its slot; saved unpublished sites do not use a publication slot. Deploying new code does not republish an unpublished environment. published=true resumes the saved deployment subject to hosting limits. Reuse requestId for a retry and check the receipt.',
+    'Publish or unpublish an existing site environment when the user requests it. published=false stops new requests within 30 seconds; code, data, secrets and URL are retained. Unpublishing is not deletion: if the user wants the site and its data gone, say that Delete site in the Sites panel removes the whole project — its code and secrets, its D1 database, its R2 bucket and its objects, and its custom domains — and that deleting their account removes all of it. No tool here deletes anything, so never tell the user there is no way to. If Delete site is refused because an earlier operation never reported its result, relay the refusal: Sites checks that operation with Cloudflare 10 minutes after it ended, so deleting again after that usually works; if the refusal names support@turbocode.com, that site needs support to remove it. Never say it cannot be removed. Preview and Production are independent and both public. The allowance is 20 published sites; either published environment counts its site once. Unpublish every published environment of a site to free its slot; saved unpublished sites do not use a publication slot. Deploying new code does not republish an unpublished environment. published=true resumes the saved deployment subject to hosting limits. Reuse requestId for a retry and check the receipt.',
     { ...mutation, published: z.boolean() },
   ),
 ]

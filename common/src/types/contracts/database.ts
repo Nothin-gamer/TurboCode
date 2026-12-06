@@ -1,9 +1,9 @@
 import type {
   ProjectProfile,
   ProjectProfileReport,
-} from '@codebuff/common/constants/project-profile'
-import type { AgentTemplate } from '@codebuff/common/types/agent-template'
-import type { Logger } from '@codebuff/common/types/contracts/logger'
+} from '@turbocode/common/constants/project-profile'
+import type { AgentTemplate } from '@turbocode/common/types/agent-template'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
 
 type User = {
   id: string

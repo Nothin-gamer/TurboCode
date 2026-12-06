@@ -44,7 +44,7 @@ const refused = (command: string, context: UserFolderDeleteContext) =>
 // The command that ran, its user and folder names changed. A third-party skill's installer
 // had walked up from the project, a folder inside Downloads, to a marker file in the home folder
 // and installed there; the agent then cleaned up in the home folder by bare names.
-const INCIDENT = 'echo "=== CLEANUP home ==="; cd /c/Users/ana; rm -f browser.py cli.py daemon.py snapshot.js snapshot_js.py pyproject.toml uv.lock; rm -rf .venv .codebuff/skills/browser-control; rmdir .codebuff/skills .codebuff 2>/dev/null; rm -rf shots downloads .freebuff-browser-profile; ls -d browser.py .venv .codebuff 2>&1\necho "=== INSTALL into project ==="; cd "/c/Users/ana/Downloads/My Project"; mkdir -p .codebuff/skills/browser-control'
+const INCIDENT = 'echo "=== CLEANUP home ==="; cd /c/Users/ana; rm -f browser.py cli.py daemon.py snapshot.js snapshot_js.py pyproject.toml uv.lock; rm -rf .venv .turbocode/skills/browser-control; rmdir .turbocode/skills .turbocode 2>/dev/null; rm -rf shots downloads .turbocode-browser-profile; ls -d browser.py .venv .turbocode 2>&1\necho "=== INSTALL into project ==="; cd "/c/Users/ana/Downloads/My Project"; mkdir -p .turbocode/skills/browser-control'
 
 describe('the 2026-11-25 incident', () => {
   test('the command as it ran, from the project folder inside Downloads', () => {
@@ -175,9 +175,9 @@ describe('allows', () => {
     ['a cache folder in home', 'rm -rf ~/.cache/ms-playwright', linux()],
     ['a skill folder in home', 'rm -rf ~/.agents/skills/browser', mac()],
     ['a folder in Library', 'rm -rf ~/Library/Caches/ms-playwright', mac()],
-    ['temp', 'rm -rf "$TMPDIR/freebuff-shots"', mac()],
+    ['temp', 'rm -rf "$TMPDIR/turbocode-shots"', mac()],
     ['/tmp', 'rm -rf /tmp/shots', linux()],
-    ['the run’s own folder in home', 'rm -rf ~/freebuff-scratch', mac()],
+    ['the run’s own folder in home', 'rm -rf ~/turbocode-scratch', mac()],
     ['a non-user folder in home', 'cd ~ && rm -rf shots', mac()],
     ['not recursive', 'rm ~/Downloads', mac()],
     ['rm -d', 'rm -d ~/Downloads', mac()],
@@ -250,6 +250,6 @@ describe('the refusal', () => {
 
   test('a chat whose folder is the home folder is told to make its own', () => {
     const found = refused('rm -rf shots downloads', windows(windowsHome))!
-    expect(userFolderDeleteRefusal(found, { platform: 'win32', projectRoot: windowsHome })).toContain('freebuff-scratch')
+    expect(userFolderDeleteRefusal(found, { platform: 'win32', projectRoot: windowsHome })).toContain('turbocode-scratch')
   })
 })

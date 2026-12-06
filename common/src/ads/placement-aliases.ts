@@ -1,8 +1,8 @@
 /**
  * Descriptive placement ids (COD-1043): `[<Screen>-]<Position>-<App>`, e.g.
  * `Above-Input-Desktop`, `Inline-After-Agent-CLI`. `Legacy-` marks the old
- * project agent chat on freebuff.com. The app is one of Desktop, CLI, Web,
- * Mobile (the phone layout of freebuff.com), Android or iOS.
+ * project agent chat on turbocode.com. The app is one of Desktop, CLI, Web,
+ * Mobile (the phone layout of turbocode.com), Android or iOS.
  *
  * The new id is canonical. The legacy id is what shipped clients, stored rows,
  * campaign targets, the live click model and Gravity's registered slugs still

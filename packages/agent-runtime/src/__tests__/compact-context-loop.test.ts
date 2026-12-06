@@ -4,18 +4,18 @@
  * time and that the history the model sees is the one it should.
  */
 
-import * as analytics from '@codebuff/common/analytics'
-import { BYOK_RUN_ID_PREFIX } from '@codebuff/common/constants/byok'
-import { TEST_USER_ID } from '@codebuff/common/old-constants'
-import { createTestAgentRuntimeParams } from '@codebuff/common/testing/fixtures/agent-runtime'
-import { clearMockedModules } from '@codebuff/common/testing/mock-modules'
+import * as analytics from '@turbocode/common/analytics'
+import { BYOK_RUN_ID_PREFIX } from '@turbocode/common/constants/byok'
+import { TEST_USER_ID } from '@turbocode/common/old-constants'
+import { createTestAgentRuntimeParams } from '@turbocode/common/testing/fixtures/agent-runtime'
+import { clearMockedModules } from '@turbocode/common/testing/mock-modules'
 import {
   createMockDbOperations,
   setupDbSpies,
-} from '@codebuff/common/testing/mocks/database'
-import { getInitialSessionState } from '@codebuff/common/types/session-state'
-import { AbortError, promptSuccess } from '@codebuff/common/util/error'
-import { assistantMessage, userMessage } from '@codebuff/common/util/messages'
+} from '@turbocode/common/testing/mocks/database'
+import { getInitialSessionState } from '@turbocode/common/types/session-state'
+import { AbortError, promptSuccess } from '@turbocode/common/util/error'
+import { assistantMessage, userMessage } from '@turbocode/common/util/messages'
 import {
   afterAll,
   afterEach,
@@ -41,12 +41,12 @@ import { countTokensMessages } from '../util/token-counter'
 import { createToolCallChunk, mockFileContext } from './test-utils'
 
 import type { AgentTemplate } from '../templates/types'
-import type { Message } from '@codebuff/common/types/messages/codebuff-message'
+import type { Message } from '@turbocode/common/types/messages/turbocode-message'
 import type {
   AgentState,
   ConversationSummary,
-} from '@codebuff/common/types/session-state'
-import type { DbSpies } from '@codebuff/common/testing/mocks/database'
+} from '@turbocode/common/types/session-state'
+import type { DbSpies } from '@turbocode/common/testing/mocks/database'
 
 const MINUTE = 60 * 1000
 const SUMMARY_TEXT = `## Objective\n- MODEL SUMMARY of the work so far ${'detail '.repeat(60)}`
@@ -208,7 +208,7 @@ describe('compactContext in loopAgentSteps', () => {
       }
     }
     runtimeImpl.promptAiSdkStream = mock(async function* (params: any) {
-      if (params.extraCodebuffMetadata?.compaction_summary === '1') {
+      if (params.extraTurboCodeMetadata?.compaction_summary === '1') {
         summaryRequests.push(params.messages)
         order.push('summary')
         if (summaryRefusal) throw summaryRefusal
@@ -267,9 +267,9 @@ describe('compactContext in loopAgentSteps', () => {
       userId: TEST_USER_ID,
       clientSessionId: 'test-session',
       ancestorRunIds: [],
-      extraCodebuffMetadata: {
+      extraTurboCodeMetadata: {
         trace_session_id: 'thread-1',
-        ...runtimeImpl.extraCodebuffMetadata,
+        ...runtimeImpl.extraTurboCodeMetadata,
       },
       onResponseChunk: () => {},
       signal: options.signal ?? new AbortController().signal,
@@ -296,7 +296,7 @@ describe('compactContext in loopAgentSteps', () => {
     })
     expect(attempt.duration_ms).toBeGreaterThanOrEqual(0)
     const request =
-      runtimeImpl.promptAiSdkStream.mock.calls[0][0].extraCodebuffMetadata
+      runtimeImpl.promptAiSdkStream.mock.calls[0][0].extraTurboCodeMetadata
     expect(request).toMatchObject({
       compaction_request_group: 'first_after_compaction',
       compaction_id: attempt.compaction_id,
@@ -320,7 +320,7 @@ describe('compactContext in loopAgentSteps', () => {
       reportedInput: 100,
       state: { parentId: 'parent' },
       runtimeOverrides: {
-        extraCodebuffMetadata: {
+        extraTurboCodeMetadata: {
           compaction_root_version: 'summary-v1',
           compaction_root_run_id: 'root',
           compaction_id: 'parent-swap',
@@ -330,7 +330,7 @@ describe('compactContext in loopAgentSteps', () => {
       },
     })
     const request =
-      runtimeImpl.promptAiSdkStream.mock.calls[0][0].extraCodebuffMetadata
+      runtimeImpl.promptAiSdkStream.mock.calls[0][0].extraTurboCodeMetadata
     expect(request).toMatchObject({
       compaction_version: 'not-enabled',
       compaction_root_version: 'summary-v1',
@@ -1343,7 +1343,7 @@ describe('compactContext in loopAgentSteps', () => {
       )
       expect(next.agentState.compactionSummary?.contextTokens).toBe(9_010)
       expect(
-        runtimeImpl.promptAiSdkStream.mock.calls[0][0].extraCodebuffMetadata,
+        runtimeImpl.promptAiSdkStream.mock.calls[0][0].extraTurboCodeMetadata,
       ).toMatchObject({
         compaction_request_group: 'first_after_compaction',
         compaction_id: compacted.agentState.pendingCompactionTelemetry!.id,
@@ -1366,7 +1366,7 @@ describe('compactContext in loopAgentSteps', () => {
       const logged: Array<Record<string, unknown>> = []
       await runLoop(optedIn, idleHistory(0), { prompt: '/compact', logged })
       expect(
-        runtimeImpl.promptAiSdkStream.mock.calls[0][0].extraCodebuffMetadata,
+        runtimeImpl.promptAiSdkStream.mock.calls[0][0].extraTurboCodeMetadata,
       ).toMatchObject({
         compaction_request_group: 'summary',
         compaction_trigger: 'manual',
@@ -1561,7 +1561,7 @@ describe('compactContext in loopAgentSteps', () => {
 
   it('survives agent-definition validation, which strips unknown keys', async () => {
     const { validateSingleAgent } =
-      await import('@codebuff/common/templates/agent-validation')
+      await import('@turbocode/common/templates/agent-validation')
     const definition = {
       id: 'validated-agent',
       displayName: 'Validated',

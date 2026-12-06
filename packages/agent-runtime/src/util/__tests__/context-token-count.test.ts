@@ -8,9 +8,9 @@ import {
 } from '../context-token-count'
 import { countTokensMessages } from '../token-counter'
 
-import type { Message } from '@codebuff/common/types/messages/codebuff-message'
-import type { AgentState } from '@codebuff/common/types/session-state'
-import type { ModelUsageData } from '@codebuff/common/types/contracts/llm'
+import type { Message } from '@turbocode/common/types/messages/turbocode-message'
+import type { AgentState } from '@turbocode/common/types/session-state'
+import type { ModelUsageData } from '@turbocode/common/types/contracts/llm'
 
 const text = (role: 'user' | 'assistant', body: string) =>
   ({ role, content: [{ type: 'text', text: body }] }) as unknown as Message
@@ -149,7 +149,7 @@ describe('provider-anchored context size', () => {
     expect(estimateContextTokens(params)).toBe(fallback)
   })
 
-  test('keeps the receipt when only the Freebuff session handle changed', () => {
+  test('keeps the receipt when only the TurboCode session handle changed', () => {
     const params = { ...setup(), model: 'fbm1.session-1' }
     params.agentState.contextTokenBaseline!.model = 'fbm1.session-1'
     expect(estimateContextTokens({ ...params, model: 'fbm1.session-2' })).toBe(

@@ -1,20 +1,20 @@
-import { GRAVITY_END_USER_RUN_METADATA_KEYS } from '@codebuff/common/types/gravity-index'
-import { FREEBUFF_DESKTOP_THREAD_AGENT_ID } from '@codebuff/common/constants/free-agents'
-import { jsonToolResult } from '@codebuff/common/util/messages'
+import { GRAVITY_END_USER_RUN_METADATA_KEYS } from '@turbocode/common/types/gravity-index'
+import { TURBOCODE_DESKTOP_THREAD_AGENT_ID } from '@turbocode/common/constants/free-agents'
+import { jsonToolResult } from '@turbocode/common/util/messages'
 
-import { callGravityIndexAPI } from '../../../llm-api/codebuff-web-api'
+import { callGravityIndexAPI } from '../../../llm-api/turbocode-web-api'
 
-import type { CodebuffToolHandlerFunction } from '../handler-function-type'
+import type { TurboCodeToolHandlerFunction } from '../handler-function-type'
 import type {
-  CodebuffToolCall,
-  CodebuffToolOutput,
-} from '@codebuff/common/tools/list'
-import type { AgentTemplate } from '@codebuff/common/types/agent-template'
-import type { ClientEnv, CiEnv } from '@codebuff/common/types/contracts/env'
-import type { JSONObject, JSONValue } from '@codebuff/common/types/json'
-import type { Logger } from '@codebuff/common/types/contracts/logger'
-import type { Message } from '@codebuff/common/types/messages/codebuff-message'
-import type { AgentState } from '@codebuff/common/types/session-state'
+  TurboCodeToolCall,
+  TurboCodeToolOutput,
+} from '@turbocode/common/tools/list'
+import type { AgentTemplate } from '@turbocode/common/types/agent-template'
+import type { ClientEnv, CiEnv } from '@turbocode/common/types/contracts/env'
+import type { JSONObject, JSONValue } from '@turbocode/common/types/json'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
+import type { Message } from '@turbocode/common/types/messages/turbocode-message'
+import type { AgentState } from '@turbocode/common/types/session-state'
 
 const omitUndefined = (value: Record<string, JSONValue | undefined>) => {
   const result: JSONObject = {}
@@ -160,28 +160,28 @@ export const preflightReportIntegration = (params: {
 /** Surface label sent with the Gravity Index request, derived from the agent
  *  template. */
 const gravitySurface = (agentTemplate: { id: string }): string => {
-  if (agentTemplate.id === 'base-chat') return 'freebuff_chat'
-  // Freebuff Desktop's thread agents (`freebuff-desktop-thread-{local,worktree}[-v3]`). Desktop runs
+  if (agentTemplate.id === 'base-chat') return 'turbocode_chat'
+  // TurboCode Desktop's thread agents (`turbocode-desktop-thread-{local,worktree}[-v3]`). Desktop runs
   // on the signed-in user's own key, so it attributes like the CLI (no external_user_id) and only
   // needs its own label so its clicks and conversions are not counted as CLI traffic.
-  if (agentTemplate.id.startsWith(FREEBUFF_DESKTOP_THREAD_AGENT_ID)) {
-    return 'freebuff_desktop'
+  if (agentTemplate.id.startsWith(TURBOCODE_DESKTOP_THREAD_AGENT_ID)) {
+    return 'turbocode_desktop'
   }
-  // Freebuff Web project agents are the `base2-free*` and `base3-free*`
+  // TurboCode Web project agents are the `base2-free*` and `base3-free*`
   // families (both prefixes: the harness swap changed the root ids).
   if (
     agentTemplate.id.startsWith('base2-free') ||
     agentTemplate.id.startsWith('base3-free')
   ) {
-    return 'freebuff_web'
+    return 'turbocode_web'
   }
-  return 'codebuff_cli'
+  return 'turbocode_cli'
 }
 
 /** Surfaces that run under a shared service-account API key; these send a
  *  per-end-user identifier with the request. */
 const isServiceAccountSurface = (surface: string): boolean =>
-  surface === 'freebuff_chat' || surface === 'freebuff_web'
+  surface === 'turbocode_chat' || surface === 'turbocode_web'
 
 /** Run metadata keys the hosted Cloud worker (web/src/server/desktop-cloud/agent.ts) sets on
  *  every hosted workspace run. Server-set only: the model cannot write run metadata. */
@@ -190,9 +190,9 @@ const GRAVITY_CLIENT_PLATFORM_METADATA_KEY = 'gravity_client_platform'
 
 const GRAVITY_CLIENT_PLATFORMS = new Set(['web', 'ios', 'android', 'desktop'])
 
-/** Hosted workspace runs (freebuff.com Web, /chat, iOS, Android, Desktop "send to Cloud") share
- *  local Desktop's root agent id, so the template alone labels them `freebuff_desktop`. The
- *  worker's run-metadata hint relabels them `freebuff_cloud` with the client's platform. The hint
+/** Hosted workspace runs (turbocode.com Web, /chat, iOS, Android, Desktop "send to Cloud") share
+ *  local Desktop's root agent id, so the template alone labels them `turbocode_desktop`. The
+ *  worker's run-metadata hint relabels them `turbocode_cloud` with the client's platform. The hint
  *  only upgrades a user-key surface: it never turns a service-account surface into one that drops
  *  external_user_id. */
 const resolveGravitySurface = (
@@ -201,14 +201,14 @@ const resolveGravitySurface = (
 ): { surface: string; clientPlatform: string | undefined } => {
   const surface = gravitySurface(agentTemplate)
   if (
-    runMetadata?.[GRAVITY_SURFACE_METADATA_KEY] !== 'freebuff_cloud' ||
+    runMetadata?.[GRAVITY_SURFACE_METADATA_KEY] !== 'turbocode_cloud' ||
     isServiceAccountSurface(surface)
   ) {
     return { surface, clientPlatform: undefined }
   }
   const platform = runMetadata[GRAVITY_CLIENT_PLATFORM_METADATA_KEY]
   return {
-    surface: 'freebuff_cloud',
+    surface: 'turbocode_cloud',
     clientPlatform:
       platform && GRAVITY_CLIENT_PLATFORMS.has(platform) ? platform : 'web',
   }
@@ -240,14 +240,14 @@ const gravityEndUserFields = (
 
 export const handleGravityIndex = (async (params: {
   previousToolCallFinished: Promise<void>
-  toolCall: CodebuffToolCall<'gravity_index'>
+  toolCall: TurboCodeToolCall<'gravity_index'>
   agentTemplate: AgentTemplate
   /** Absent in direct unit tests; the runtime always passes it. */
   agentState?: AgentState
   logger: Logger
   apiKey: string
   /** The run's server-set metadata; carries the hosted Cloud surface hint. */
-  extraCodebuffMetadata?: Record<string, string>
+  extraTurboCodeMetadata?: Record<string, string>
 
   agentStepId: string
   clientSessionId: string
@@ -260,7 +260,7 @@ export const handleGravityIndex = (async (params: {
   clientEnv: ClientEnv
   ciEnv: CiEnv
 }): Promise<{
-  output: CodebuffToolOutput<'gravity_index'>
+  output: TurboCodeToolOutput<'gravity_index'>
   creditsUsed: number
 }> => {
   const {
@@ -270,7 +270,7 @@ export const handleGravityIndex = (async (params: {
     agentState,
     agentStepId,
     apiKey,
-    extraCodebuffMetadata,
+    extraTurboCodeMetadata,
     clientSessionId,
     fingerprintId,
     logger,
@@ -349,7 +349,7 @@ export const handleGravityIndex = (async (params: {
       : {}
     const { surface, clientPlatform } = resolveGravitySurface(
       agentTemplate,
-      extraCodebuffMetadata,
+      extraTurboCodeMetadata,
     )
     // client_platform is server-set only: drop any the model supplied.
     const { client_platform: _modelClientPlatform, ...modelMetadata } =
@@ -378,13 +378,13 @@ export const handleGravityIndex = (async (params: {
       ...toolInput,
       external_session_id: clientSessionId,
       // On service-account surfaces, `fingerprintId` (e.g.
-      // `freebuff-chat-<userId>` or the project id) is sent as the external
+      // `turbocode-chat-<userId>` or the project id) is sent as the external
       // user id. Other surfaces omit it.
       ...(isServiceAccountSurface(surface)
         ? { external_user_id: fingerprintId }
         : {}),
       ...(toolCall.input.action === 'search'
-        ? gravityEndUserFields(extraCodebuffMetadata)
+        ? gravityEndUserFields(extraTurboCodeMetadata)
         : {}),
       metadata,
     } satisfies JSONObject
@@ -459,4 +459,4 @@ export const handleGravityIndex = (async (params: {
     )
     return { output: jsonToolResult({ errorMessage }), creditsUsed }
   }
-}) satisfies CodebuffToolHandlerFunction<'gravity_index'>
+}) satisfies TurboCodeToolHandlerFunction<'gravity_index'>

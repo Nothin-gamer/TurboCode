@@ -2,7 +2,7 @@ import {
   callMCPTool,
   getMCPClient,
   listMCPTools,
-} from '@codebuff/common/mcp/client'
+} from '@turbocode/common/mcp/client'
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { asSchema } from 'ai'
 
@@ -10,15 +10,15 @@ import { getMCPToolData } from '../mcp'
 import { getToolSet } from '../tools/prompts'
 import { parseRawCustomToolCall } from '../tools/tool-executor'
 
-import type { MCPConfig } from '@codebuff/common/types/mcp'
-import type { CustomToolDefinitions } from '@codebuff/common/util/file'
+import type { MCPConfig } from '@turbocode/common/types/mcp'
+import type { CustomToolDefinitions } from '@turbocode/common/util/file'
 
 /**
  * One parameterized MCP tool call, end to end over a real stdio server:
  * tools/list -> stored definition -> schema served to the model -> argument
  * parsing -> tools/call. The fixture mirrors the Roblox Studio MCP server.
  *
- * The user-visible failure (Discord #help, 2026-10-01, Freebuff CLI 0.1.2;
+ * The user-visible failure (Discord #help, 2026-10-01, TurboCode CLI 0.1.2;
  * public #912 / #1306 for other servers): the zero-argument
  * `list_roblox_studios` worked, every other tool failed with
  * "studio_id: expected string, received undefined", because the model was
@@ -33,7 +33,7 @@ const config: MCPConfig = {
   command: process.execPath,
   args: [
     Bun.resolveSync(
-      '@codebuff/common/mcp/__tests__/parameterized-tools-server',
+      '@turbocode/common/mcp/__tests__/parameterized-tools-server',
       import.meta.dir,
     ),
   ],

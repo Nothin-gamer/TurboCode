@@ -4,8 +4,8 @@
  * Android apps (COD-1726, COD-1725).
  *
  * The apps batch these in memory and send them on the same host and bearer they
- * use for `GET /api/v1/ads/policy`, with `X-Freebuff-Platform: ios|android` and
- * `X-Freebuff-App-Version`. The server stamps platform, app version and the
+ * use for `GET /api/v1/ads/policy`, with `X-TurboCode-Platform: ios|android` and
+ * `X-TurboCode-App-Version`. The server stamps platform, app version and the
  * authenticated account id itself and forwards each event to PostHog; nothing
  * in a body is trusted as an identity.
  *
@@ -21,7 +21,7 @@
  */
 import { z } from 'zod'
 
-import { FREEBUFF_APP_VERSION_HEADER } from '../util/client-platform'
+import { TURBOCODE_APP_VERSION_HEADER } from '../util/client-platform'
 
 export const CLIENT_EVENTS_PATH = '/api/v1/client-events'
 
@@ -32,9 +32,9 @@ export const CLIENT_EVENT_MAX_STRING_LENGTH = 200
 export const CLIENT_EVENT_PLATFORMS = ['ios', 'android'] as const
 export type ClientEventPlatform = (typeof CLIENT_EVENT_PLATFORMS)[number]
 
-export const CLIENT_EVENT_PLATFORM_HEADER = 'x-freebuff-platform'
+export const CLIENT_EVENT_PLATFORM_HEADER = 'x-turbocode-platform'
 /** `1.1.6`, or `1.1.6 (23)` with the build (client-platform.ts `mobileAppVersion`). */
-export const CLIENT_EVENT_APP_VERSION_HEADER = FREEBUFF_APP_VERSION_HEADER
+export const CLIENT_EVENT_APP_VERSION_HEADER = TURBOCODE_APP_VERSION_HEADER
 
 /** Names a function or a class: no spaces, paths or messages. */
 const symbolName = (max: number) =>

@@ -1,14 +1,14 @@
-import { trackEvent as trackCommonEvent } from '@codebuff/common/analytics'
-import { BYOK_LOCAL_USER_ID, BYOK_RUN_ID_PREFIX } from '@codebuff/common/constants/byok'
-import { env as clientEnvDefault } from '@codebuff/common/env'
-import { getCiEnv } from '@codebuff/common/env-ci'
-import { shouldTrackAnalyticsEvent } from '@codebuff/common/util/analytics-sampling'
-import { success } from '@codebuff/common/util/error'
-import { HostedServiceUnavailableError } from '@codebuff/agent-runtime/llm-api/codebuff-web-api'
+import { trackEvent as trackCommonEvent } from '@turbocode/common/analytics'
+import { BYOK_LOCAL_USER_ID, BYOK_RUN_ID_PREFIX } from '@turbocode/common/constants/byok'
+import { env as clientEnvDefault } from '@turbocode/common/env'
+import { getCiEnv } from '@turbocode/common/env-ci'
+import { shouldTrackAnalyticsEvent } from '@turbocode/common/util/analytics-sampling'
+import { success } from '@turbocode/common/util/error'
+import { HostedServiceUnavailableError } from '@turbocode/agent-runtime/llm-api/turbocode-web-api'
 
 import { getWebsiteUrl } from '../constants'
 import type { ResolvedByokConnection } from '../byok'
-import type { CodebuffRequestHeadersProvider } from './model-provider'
+import type { TurboCodeRequestHeadersProvider } from './model-provider'
 
 import {
   addAgentStep,
@@ -22,18 +22,18 @@ import { promptAiSdk, promptAiSdkStream, promptAiSdkStructured } from './llm'
 import type {
   AgentRuntimeDeps,
   AgentRuntimeScopedDeps,
-} from '@codebuff/common/types/contracts/agent-runtime'
-import type { AgentTemplate } from '@codebuff/common/types/agent-template'
-import type { DatabaseAgentCache } from '@codebuff/common/types/contracts/database'
-import type { ClientEnv } from '@codebuff/common/types/contracts/env'
-import type { Logger } from '@codebuff/common/types/contracts/logger'
-import type { TraceWriter } from '@codebuff/common/types/contracts/trace'
-import type { TrackEventFn } from '@codebuff/common/types/contracts/analytics'
+} from '@turbocode/common/types/contracts/agent-runtime'
+import type { AgentTemplate } from '@turbocode/common/types/agent-template'
+import type { DatabaseAgentCache } from '@turbocode/common/types/contracts/database'
+import type { ClientEnv } from '@turbocode/common/types/contracts/env'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
+import type { TraceWriter } from '@turbocode/common/types/contracts/trace'
+import type { TrackEventFn } from '@turbocode/common/types/contracts/analytics'
 
 const DATABASE_AGENT_CACHE_MAX_ENTRIES = 200
 
 /** Insertion-order (FIFO) eviction so the cache can't grow without bound in
- *  long-lived processes (e.g. the freebuff chat server, which runs the agent
+ *  long-lived processes (e.g. the turbocode chat server, which runs the agent
  *  runtime in-process). Templates are large — prompts plus handleSteps source. */
 class BoundedAgentCache extends Map<string, AgentTemplate | null> {
   override set(key: string, value: AgentTemplate | null): this {
@@ -60,11 +60,11 @@ export function getAgentRuntimeImpl(
     byok?: ResolvedByokConnection
     /** Registry publishers whose executable agents may load; see ../agent-publisher-trust.ts. */
     trustedAgentPublishers?: readonly string[]
-    /** Never fetch from the agent registry; see `CodebuffClientOptions.disableAgentRegistry`. */
+    /** Never fetch from the agent registry; see `TurboCodeClientOptions.disableAgentRegistry`. */
     disableAgentRegistry?: boolean
-    /** Extra headers per backend completions request; see `CodebuffClientOptions.requestHeaders`. */
-    requestHeaders?: CodebuffRequestHeadersProvider
-    /** Gzip backend completions request bodies; see `CodebuffClientOptions.compressRequestBodies`. */
+    /** Extra headers per backend completions request; see `TurboCodeClientOptions.requestHeaders`. */
+    requestHeaders?: TurboCodeRequestHeadersProvider
+    /** Gzip backend completions request bodies; see `TurboCodeClientOptions.compressRequestBodies`. */
     compressRequestBodies?: boolean
   } & Pick<
     AgentRuntimeScopedDeps,
@@ -100,10 +100,10 @@ export function getAgentRuntimeImpl(
 
   const clientEnv: ClientEnv = {
     ...(clientEnvInput ?? clientEnvDefault),
-    NEXT_PUBLIC_CODEBUFF_APP_URL: getWebsiteUrl(),
+    NEXT_PUBLIC_TURBOCODE_APP_URL: getWebsiteUrl(),
   }
 
-  // How this host's requests to the Codebuff backend differ from the default.
+  // How this host's requests to the TurboCode backend differ from the default.
   const backendRequest =
     requestHeaders || compressRequestBodies
       ? { requestHeaders, compressRequestBodies }
@@ -134,7 +134,7 @@ export function getAgentRuntimeImpl(
       ? async () => ({ id: BYOK_LOCAL_USER_ID }) as any
       : getUserInfoFromApiKey,
     // A BYOK run only uses its local agent registry. A missing local agent is
-    // an error, never a reason to send its prompt or identity to Freebuff.
+    // an error, never a reason to send its prompt or identity to TurboCode.
     // Otherwise a registry template is fetched through the publisher-trust
     // gate: its handleSteps is code this process would eval.
     fetchAgentFromDatabase: byok || disableAgentRegistry
@@ -179,7 +179,7 @@ export function getAgentRuntimeImpl(
     logger: logger ?? noopLogger,
     traceWriter,
     // Server-side research/Gravity helpers use this runtime fetch. BYOK has
-    // no Codebuff service allowance, so fail closed; model requests use the
+    // no TurboCode service allowance, so fail closed; model requests use the
     // direct provider fetch constructed in model-provider.ts instead.
     fetch: byok
       ? (async () => {

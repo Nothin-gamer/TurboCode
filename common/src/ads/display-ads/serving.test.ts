@@ -7,7 +7,7 @@ import {
   isTargetablePlacement,
   placementFormat,
   placementSurface,
-} from '../../constants/freebuff-placements'
+} from '../../constants/turbocode-placements'
 import { campaignTargetsPlacement } from '../web-desktop-placements'
 import {
   displayAdSlotForPlacement,
@@ -55,7 +55,7 @@ describe('the display-ad serving gate', () => {
     for (const id of ALL) {
       expect([id, placementFormat(id)]).toEqual([id, 'branded'])
       expect(placementSurface(id)).toBe(
-        id.endsWith(':web') ? 'freebuff_web_chat' : 'cli_chat',
+        id.endsWith(':web') ? 'turbocode_web_chat' : 'cli_chat',
       )
     }
     expect(isFirstPartyOnlyFormat('branded')).toBe(true)
@@ -122,9 +122,9 @@ const FILL = {
   title: 'See the stack trace first',
   cta: 'Start free',
   url: 'https://www.sentry.io/welcome',
-  favicon: 'https://codebuff.test/api/ads/first-party/creative-image/logo',
-  clickUrl: 'https://codebuff.test/api/v1/ads/first-party/click/cap',
-  impUrl: 'https://codebuff.test/api/v1/ads/first-party/impression/tok',
+  favicon: 'https://turbocode.test/api/ads/first-party/creative-image/logo',
+  clickUrl: 'https://turbocode.test/api/v1/ads/first-party/click/cap',
+  impUrl: 'https://turbocode.test/api/v1/ads/first-party/impression/tok',
   placementId: 'Desktop-Top-Banner',
   brandColor: '#6C5FC7',
   brandInk: '#FFFFFF',

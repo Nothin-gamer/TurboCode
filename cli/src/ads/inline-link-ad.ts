@@ -20,7 +20,7 @@
  */
 export const CLI_INLINE_LINK_AD_LIVE = false
 
-/** The CLI link ad's placement (`common/src/constants/freebuff-placements.ts`). */
+/** The CLI link ad's placement (`common/src/constants/turbocode-placements.ts`). */
 export const CLI_INLINE_LINK_PLACEMENT_ID = 'Inline-Link-After-Agent-CLI'
 
 export type CliInlineAdStyle = 'card' | 'link'

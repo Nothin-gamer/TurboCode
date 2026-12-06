@@ -14,7 +14,7 @@
  * still live in the transcript of the session they ran in, which stays on this computer.
  */
 export type ClaudeTurnMark = {
-  /** The Freebuff run (`freebuff_cloud_run.id`) this turn answered. */
+  /** The TurboCode run (`turbocode_cloud_run.id`) this turn answered. */
   run: string
   /** The CLI session the turn ran in. */
   session: string

@@ -1,10 +1,10 @@
 {
-  "name": "codebuff",
+  "name": "turbocode",
   "version": "1.0.689",
-  "description": "Codebuff has shut down and has been replaced by Freebuff: npm install -g freebuff",
+  "description": "TurboCode has shut down and has been replaced by TurboCode: npm install -g turbocode",
   "license": "MIT",
   "bin": {
-    "codebuff": "index.js",
+    "turbocode": "index.js",
     "cb": "index.js"
   },
   "scripts": {
@@ -34,9 +34,9 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/CodebuffAI/codebuff.git"
+    "url": "https://github.com/TurboCode/turbocode.git"
   },
-  "homepage": "https://freebuff.com",
+  "homepage": "https://turbocode.com",
   "publishConfig": {
     "access": "public"
   }

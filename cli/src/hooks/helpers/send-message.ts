@@ -1,30 +1,30 @@
-import { FREEBUFF_PROVIDER_USAGE_MESSAGE } from '@codebuff/common/constants/freebuff-errors'
-import { getErrorObject } from '@codebuff/common/util/error'
+import { TURBOCODE_PROVIDER_USAGE_MESSAGE } from '@turbocode/common/constants/turbocode-errors'
+import { getErrorObject } from '@turbocode/common/util/error'
 
 import {
-  markFreebuffSessionCountryBlocked,
-  markFreebuffSessionEnded,
-  markFreebuffSessionSuperseded,
-  refreshFreebuffSession,
-} from '../use-freebuff-session'
+  markTurboCodeSessionCountryBlocked,
+  markTurboCodeSessionEnded,
+  markTurboCodeSessionSuperseded,
+  refreshTurboCodeSession,
+} from '../use-turbocode-session'
 import { noteAdTurnFailure } from '../../ads/ad-signals'
 import { getProjectRoot } from '../../project-files'
 import { useChatStore } from '../../state/chat-store'
-import { IS_FREEBUFF } from '../../utils/constants'
+import { IS_TURBOCODE } from '../../utils/constants'
 import { processBashContext } from '../../utils/bash-context-processor'
 import { markRunningAgentsAsCancelled } from '../../utils/block-operations'
 import {
   getCountryBlockFromFreeModeError,
   getFreeModeUnavailableErrorMessage,
-  getFreebuffGateErrorKind,
-  getFreebuffRateLimitErrorMessage,
-  getFreebuffSupersededReason,
+  getTurboCodeGateErrorKind,
+  getTurboCodeRateLimitErrorMessage,
+  getTurboCodeSupersededReason,
   getWakeFailureMessage,
   isOutOfCreditsError,
-  isFreebuffProviderUsageError,
+  isTurboCodeProviderUsageError,
   isFreeModeUnavailableError,
-  FREEBUFF_MODEL_UNAVAILABLE_MESSAGE,
-  FREEBUFF_REFUNDED_START_HINT,
+  TURBOCODE_MODEL_UNAVAILABLE_MESSAGE,
+  TURBOCODE_REFUNDED_START_HINT,
   OUT_OF_CREDITS_MESSAGE,
   WAKE_SESSION_ENDED_MESSAGE,
   WAKE_TURN_FAILED_MESSAGE,
@@ -51,11 +51,11 @@ import type {
 } from '../../types/store'
 import type { ChatMessage } from '../../types/chat'
 import type { AgentMode } from '../../utils/constants'
-import type { FreebuffGateErrorKind } from '../../utils/error-handling'
+import type { TurboCodeGateErrorKind } from '../../utils/error-handling'
 import type { SendMessageTimerController } from '../../utils/send-message-timer'
 import type { StreamController } from '../stream-state'
 import type { StreamStatus } from '../use-message-queue'
-import type { MessageContent, RunState } from '@codebuff/sdk'
+import type { MessageContent, RunState } from '@turbocode/sdk'
 import type { MutableRefObject, SetStateAction } from 'react'
 
 /** Resets queue state on early return (before streaming starts). */
@@ -351,7 +351,7 @@ export const handleRunCompletion = (params: {
   wasAbortedByUser: boolean
   /** Immutable inference source captured when this run started. */
   isByokRun?: boolean
-  /** Whether the run streamed any content before finishing. A freebuff gate
+  /** Whether the run streamed any content before finishing. A turbocode gate
    *  rejection with no content means the prompt was consumed unprocessed —
    *  surfaced as an inline error instead of silently looking sent. */
   hasReceivedContent?: boolean
@@ -413,8 +413,8 @@ export const handleRunCompletion = (params: {
   if (output.type === 'error') {
     // COD-757: the failure's class and time only, never its text.
     noteAdTurnFailure(output.message)
-    if (IS_FREEBUFF && !isByokRun && isFreebuffProviderUsageError(output)) {
-      updater.setError(FREEBUFF_PROVIDER_USAGE_MESSAGE)
+    if (IS_TURBOCODE && !isByokRun && isTurboCodeProviderUsageError(output)) {
+      updater.setError(TURBOCODE_PROVIDER_USAGE_MESSAGE)
       finalizeAfterError()
       return
     }
@@ -429,8 +429,8 @@ export const handleRunCompletion = (params: {
 
     if (!isByokRun && isFreeModeUnavailableError(output)) {
       updater.setError(getFreeModeUnavailableErrorMessage(output))
-      if (IS_FREEBUFF) {
-        markFreebuffSessionCountryBlocked(
+      if (IS_TURBOCODE) {
+        markTurboCodeSessionCountryBlocked(
           getCountryBlockFromFreeModeError(output) ?? {
             countryCode: 'UNKNOWN',
           },
@@ -440,9 +440,9 @@ export const handleRunCompletion = (params: {
       return
     }
 
-    const gateKind = getFreebuffGateErrorKind(output)
+    const gateKind = getTurboCodeGateErrorKind(output)
     if (!isByokRun && gateKind) {
-      handleFreebuffGateError(gateKind, updater, {
+      handleTurboCodeGateError(gateKind, updater, {
         messageWasDropped: params.hasReceivedContent === false,
         isWake: params.isWake,
         serverMessage: output.message,
@@ -451,11 +451,11 @@ export const handleRunCompletion = (params: {
       return
     }
 
-    const freebuffRateLimitMessage = IS_FREEBUFF && !isByokRun
-      ? getFreebuffRateLimitErrorMessage(output)
+    const turbocodeRateLimitMessage = IS_TURBOCODE && !isByokRun
+      ? getTurboCodeRateLimitErrorMessage(output)
       : null
-    if (freebuffRateLimitMessage && !params.isWake) {
-      updater.setError(freebuffRateLimitMessage)
+    if (turbocodeRateLimitMessage && !params.isWake) {
+      updater.setError(turbocodeRateLimitMessage)
       finalizeAfterError()
       return
     }
@@ -551,8 +551,8 @@ export const handleRunError = (params: {
   })
   timerController.stop('error')
 
-  if (IS_FREEBUFF && !isByokRun && isFreebuffProviderUsageError(error)) {
-    updater.setError(FREEBUFF_PROVIDER_USAGE_MESSAGE)
+  if (IS_TURBOCODE && !isByokRun && isTurboCodeProviderUsageError(error)) {
+    updater.setError(TURBOCODE_PROVIDER_USAGE_MESSAGE)
     return
   }
 
@@ -565,8 +565,8 @@ export const handleRunError = (params: {
 
   if (!isByokRun && isFreeModeUnavailableError(error)) {
     updater.setError(getFreeModeUnavailableErrorMessage(error))
-    if (IS_FREEBUFF) {
-      markFreebuffSessionCountryBlocked(
+    if (IS_TURBOCODE) {
+      markTurboCodeSessionCountryBlocked(
         getCountryBlockFromFreeModeError(error) ?? {
           countryCode: 'UNKNOWN',
         },
@@ -575,9 +575,9 @@ export const handleRunError = (params: {
     return
   }
 
-  const gateKind = getFreebuffGateErrorKind(error)
+  const gateKind = getTurboCodeGateErrorKind(error)
   if (!isByokRun && gateKind) {
-    handleFreebuffGateError(gateKind, updater, {
+    handleTurboCodeGateError(gateKind, updater, {
       messageWasDropped: hasReceivedContent === false,
       isWake: params.isWake,
       serverMessage: errorInfo.message,
@@ -590,11 +590,11 @@ export const handleRunError = (params: {
     return
   }
 
-  const freebuffRateLimitMessage = IS_FREEBUFF && !isByokRun
-    ? getFreebuffRateLimitErrorMessage(error)
+  const turbocodeRateLimitMessage = IS_TURBOCODE && !isByokRun
+    ? getTurboCodeRateLimitErrorMessage(error)
     : null
-  if (freebuffRateLimitMessage) {
-    updater.setError(freebuffRateLimitMessage)
+  if (turbocodeRateLimitMessage) {
+    updater.setError(turbocodeRateLimitMessage)
     return
   }
 
@@ -608,8 +608,8 @@ export const handleRunError = (params: {
  * the request because our session is no longer valid; update local state so
  * the UI reflects reality and we stop sending requests until we re-admit.
  */
-function handleFreebuffGateError(
-  kind: FreebuffGateErrorKind,
+function handleTurboCodeGateError(
+  kind: TurboCodeGateErrorKind,
   updater: BatchedMessageUpdater,
   opts: {
     messageWasDropped?: boolean
@@ -627,7 +627,7 @@ function handleFreebuffGateError(
       // agent is still working. Also disposes the batched-updater flush
       // interval.
       updater.markComplete()
-      // Always say why the turn stopped. Chat-first Freebuff has no
+      // Always say why the turn stopped. Chat-first TurboCode has no
       // session-ended banner, so a run that got partway (say, right after the
       // user answered an ask_user question) otherwise just stops, and the
       // next send's admission prompt reads as the CLI refusing it. A prompt
@@ -641,8 +641,8 @@ function handleFreebuffGateError(
       )
       // Flip to `ended` instead of auto re-queuing: in-flight agent work can
       // finish under the server-side grace period, and the next send admits a
-      // new session (use-freebuff-chat-admission.ts).
-      markFreebuffSessionEnded()
+      // new session (use-turbocode-chat-admission.ts).
+      markTurboCodeSessionEnded()
       return
     case 'waiting_room_queued':
       // Legacy error code: sessions are admitted immediately now, so this is
@@ -654,13 +654,13 @@ function handleFreebuffGateError(
       )
       // Re-sync without resetting chat — this is a "we'll wait", not a
       // "let's start fresh".
-      refreshFreebuffSession().catch(() => {})
+      refreshTurboCodeSession().catch(() => {})
       return
     case 'session_superseded': {
-      const reason = getFreebuffSupersededReason(opts.serverMessage)
+      const reason = getTurboCodeSupersededReason(opts.serverMessage)
       if (reason !== 'taken_over') {
         // A refunded start or an already-closed hour, not another instance:
-        // nothing is fighting us for the seat, and restarting Freebuff would
+        // nothing is fighting us for the seat, and restarting TurboCode would
         // not help. Say what the server said and end the session, so the next
         // send admits a new one (possibly on another model). Both readings
         // come from the message, so it is never empty here.
@@ -670,18 +670,18 @@ function handleFreebuffGateError(
           opts.isWake
             ? WAKE_SESSION_ENDED_MESSAGE
             : reason === 'refunded_start'
-            ? `${serverMessage} ${FREEBUFF_REFUNDED_START_HINT}`
+            ? `${serverMessage} ${TURBOCODE_REFUNDED_START_HINT}`
             : serverMessage,
         )
-        markFreebuffSessionEnded()
+        markTurboCodeSessionEnded()
         return
       }
       updater.setError(
-        'This Freebuff session was released or taken over by another instance. Restart Freebuff to start another session.',
+        'This TurboCode session was released or taken over by another instance. Restart TurboCode to start another session.',
       )
       // Terminal state: stop polling and flip UI to a "please restart" screen
       // so we don't silently fight the other instance for the seat.
-      markFreebuffSessionSuperseded()
+      markTurboCodeSessionSuperseded()
       return
     }
     case 'model_unavailable':
@@ -692,7 +692,7 @@ function handleFreebuffGateError(
       updater.setError(
         opts.isWake
           ? WAKE_TURN_FAILED_MESSAGE
-          : opts.serverMessage?.trim() || FREEBUFF_MODEL_UNAVAILABLE_MESSAGE,
+          : opts.serverMessage?.trim() || TURBOCODE_MODEL_UNAVAILABLE_MESSAGE,
       )
       return
     default: {
@@ -702,9 +702,9 @@ function handleFreebuffGateError(
         opts.isWake
           ? WAKE_TURN_FAILED_MESSAGE
           : opts.serverMessage?.trim() ||
-          'Freebuff could not run this turn on your free session.',
+          'TurboCode could not run this turn on your free session.',
       )
-      logger.warn({ kind: unhandled }, 'Unhandled freebuff gate error kind')
+      logger.warn({ kind: unhandled }, 'Unhandled turbocode gate error kind')
       return
     }
   }

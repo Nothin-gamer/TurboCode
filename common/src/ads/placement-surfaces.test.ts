@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { PLACEMENT_SLOTS } from '../constants/freebuff-placements'
+import { PLACEMENT_SLOTS } from '../constants/turbocode-placements'
 import {
   adTargetingSurface,
   browserAdMobileDevice,
@@ -26,10 +26,10 @@ test('campaign targeting separates the requesting app from the placement name', 
     ['Above-Input-Web', 'browser', android, false, 'web_mobile'],
     ['Above-Input-Web', 'browser', mac, true, 'web_mobile'],
     ['Above-Input-Web', 'browser', undefined, false, 'web'],
-    ['Above-Input-Desktop', 'native', 'Freebuff-Desktop/1.0', false, 'desktop'],
-    ['Above-Input-Desktop', 'native', 'Freebuff-CLI/1.0', false, null],
+    ['Above-Input-Desktop', 'native', 'TurboCode-Desktop/1.0', false, 'desktop'],
+    ['Above-Input-Desktop', 'native', 'TurboCode-CLI/1.0', false, null],
     ['Above-Input-Desktop', 'browser', mac, false, null],
-    ['Single-Ad-Unit-1', 'native', 'Freebuff-CLI/1.0', false, 'cli'],
+    ['Single-Ad-Unit-1', 'native', 'TurboCode-CLI/1.0', false, 'cli'],
     ['Inline-After-Agent-Android', 'native', android, false, 'mobile'],
     ['Above-Input-Mobile', 'browser', undefined, false, 'web_mobile'],
   ] as const

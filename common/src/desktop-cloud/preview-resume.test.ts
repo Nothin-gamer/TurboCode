@@ -6,7 +6,7 @@ import {
   previewResumeTab,
 } from './preview-resume'
 
-const HOST = 'pv-0123456789ab-agent37-caa31d54-4e39-49fc-9589-0123456789ab.freebuff.site'
+const HOST = 'pv-0123456789ab-agent37-caa31d54-4e39-49fc-9589-0123456789ab.turbocode.site'
 
 test('a resume is asked only by a tab on the chat’s own preview host, and loads without the fragment', () => {
   expect(

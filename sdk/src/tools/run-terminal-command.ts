@@ -17,7 +17,7 @@ import { stripColors } from '../../../common/src/util/string'
 import { getSystemProcessEnv } from '../env'
 import { createWindowsBashNotFoundError, findWindowsBash } from './windows-bash'
 
-import type { CodebuffToolOutput } from '../../../common/src/tools/list'
+import type { TurboCodeToolOutput } from '../../../common/src/tools/list'
 import type { Logger } from '../../../common/src/types/contracts/logger'
 
 const COMMAND_OUTPUT_LIMIT = 50_000
@@ -473,7 +473,7 @@ export function runTerminalCommand({
   /** For a host that messages the agent about a BACKGROUND command's end by other means: what its
    *  result says of it, instead of how to poll for it. */
   backgroundWakeNote?: string
-}): Promise<CodebuffToolOutput<'run_terminal_command'>> {
+}): Promise<TurboCodeToolOutput<'run_terminal_command'>> {
   return new Promise((resolve, reject) => {
     const enteredAt = performance.now()
     let startCalledAt: number | undefined
@@ -913,8 +913,8 @@ async function startBackgroundCommand(
   broker?: TerminalCommandBroker,
   onExit?: (exit: BackgroundCommandExit) => void,
   wakeNote: string | undefined = onExit && EXIT_MESSAGE_NOTE,
-): Promise<CodebuffToolOutput<'run_terminal_command'>> {
-  const logDirectory = mkdtempSync(path.join(os.tmpdir(), 'codebuff-process-'))
+): Promise<TurboCodeToolOutput<'run_terminal_command'>> {
+  const logDirectory = mkdtempSync(path.join(os.tmpdir(), 'turbocode-process-'))
   const stdoutPath = path.join(logDirectory, 'stdout.log')
   const stderrPath = path.join(logDirectory, 'stderr.log')
   let child: TerminalCommandProcess

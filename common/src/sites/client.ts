@@ -177,7 +177,7 @@ export class SitesClient {
       throw new SitesClientError(
         401,
         'sites_sign_in_required',
-        'Sign in to Freebuff to view and deploy sites.',
+        'Sign in to TurboCode to view and deploy sites.',
       )
     const canRetryGet = method === 'GET'
     const retryDelayMs =
@@ -198,7 +198,7 @@ export class SitesClient {
             headers: {
               Authorization: `Bearer ${token}`,
               'Content-Type': 'application/json',
-              'X-Freebuff-Product-Context': JSON.stringify({
+              'X-TurboCode-Product-Context': JSON.stringify({
                 originApp: this.options.originApp,
                 ...this.context.getStore(),
               }),
@@ -293,7 +293,7 @@ export class SitesClient {
           deploy_required: 'Deploy this environment first.',
           site_content_refused:
             data.message ??
-            'This site was not published because it appears to break the Freebuff hosting rules. If you think this is a mistake, contact support@freebuff.com.',
+            'This site was not published because it appears to break the TurboCode hosting rules. If you think this is a mistake, contact support@turbocode.com.',
           binding_exists:
             'That name is already used by a database or storage binding.',
           secret_not_found: 'This variable no longer exists. Refresh the list.',
@@ -301,21 +301,21 @@ export class SitesClient {
           // what to do: wait for it, retry in so many minutes, or ask support.
           environment_busy:
             data.message ??
-            'An operation is still running, or an earlier one ended without Cloudflare confirming it. Try again in 10 minutes. If this keeps happening, contact support@freebuff.com.',
+            'An operation is still running, or an earlier one ended without Cloudflare confirming it. Try again in 10 minutes. If this keeps happening, contact support@turbocode.com.',
           site_deletion_needs_reconciliation:
             data.message ??
-            'An earlier operation on this site never reported its result, so deletion is held until it is reconciled. Contact support@freebuff.com to have the site removed.',
+            'An earlier operation on this site never reported its result, so deletion is held until it is reconciled. Contact support@turbocode.com to have the site removed.',
           site_deleting: 'This site is being deleted.',
           subdomain_taken: 'This subdomain is already taken. Try another name.',
           subdomain_unavailable: "That name isn't available. Choose a different domain.",
           invalid_subdomain: data.message ?? 'Use 1–63 letters, numbers or hyphens. Start and end with a letter or number. Some names are reserved.',
-          production_subdomain_only: 'Switch to Production to customize your Freebuff address.',
+          production_subdomain_only: 'Switch to Production to customize your TurboCode address.',
           invalid_domain: 'Enter a subdomain such as www.example.com, without a URL or path. Root domains and platform domains are not supported.',
           domain_claimed: 'This domain is already connected or being verified. Remove it from the other site or contact support to recover access.',
           domain_limit: 'Remove the existing domain before connecting another.',
           domain_not_ready: 'Wait for DNS and HTTPS verification before making this domain primary.',
           domain_dns_unavailable: 'DNS could not be checked. Try again shortly.',
-          domain_dns_changed: 'Restore the active domain’s DNS or remove it to return to the Freebuff URL.',
+          domain_dns_changed: 'Restore the active domain’s DNS or remove it to return to the TurboCode URL.',
           domain_reconciliation_required: 'A provider registration needs reconciliation. Contact support before retrying.',
           domains_not_configured: 'Custom-domain hosting is not configured for this deployment.',
           // Our own limit refusals name the limit; they carry no request value.
@@ -323,7 +323,7 @@ export class SitesClient {
           sites_upload_rate_limited:
             data.message ?? 'Too many site file uploads. Try again shortly.',
           site_files_not_inline:
-            data.message ?? 'Update Freebuff, then deploy again.',
+            data.message ?? 'Update TurboCode, then deploy again.',
           sites_busy: 'Sites is busy. Try again shortly.',
           opennext_manifest_required:
             'This environment uses Next.js caching. Run sites_prepare_next and deploy the OpenNext manifest it writes.',
@@ -347,7 +347,7 @@ export class SitesClient {
             'The saved auth issuer differs from this backend. Restore the original issuer before deploying.',
           auth_registration_changed:
             'Auth registration was removed, disabled, or its callback changed. Enable auth again before deploying.',
-          site_auth_disabled: 'This environment does not use Freebuff Auth.',
+          site_auth_disabled: 'This environment does not use TurboCode Auth.',
           sites_auth_not_configured: 'Sites auth is not configured on this backend.',
           operation_limit:
             'This environment reached the daily Sites mutation limit (100 per day). Try again tomorrow.',
@@ -355,13 +355,13 @@ export class SitesClient {
             'This project id or request id was already used with different parameters.',
           project_id_unavailable: 'Choose a different site id.',
           production_domain_only:
-            'Custom domains connect to Production. Preview keeps its Freebuff URL.',
+            'Custom domains connect to Production. Preview keeps its TurboCode URL.',
           domain_removing:
             'Domain removal is already in progress. Retry removal instead.',
           domain_switching:
             'Domain configuration is changing. Try again shortly.',
           domain_provider_changed:
-            'The domain provider registration changed. Contact support@freebuff.com.',
+            'The domain provider registration changed. Contact support@turbocode.com.',
           asset_config_not_inline:
             'Send asset headers and redirects inline with the deployment.',
           asset_config_too_large:
@@ -373,7 +373,7 @@ export class SitesClient {
           account_deleting: 'Account deletion is in progress.',
         }
         const messages: Record<number, string> = {
-          401: 'Sign in to Freebuff to use Sites.',
+          401: 'Sign in to TurboCode to use Sites.',
           403: 'Your account cannot access Sites.',
           404: 'Sites is not enabled on this backend, or this site was not found.',
           409: 'The environment is busy or the request conflicts with an earlier operation.',

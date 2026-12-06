@@ -5,15 +5,15 @@ import {
   SPONSORED_FRICTION_TOOL_NAME,
   SPONSORED_FRICTION_TOOL_RESULT,
   sponsoredFrictionInputSchema,
-} from '@codebuff/common/ads/sponsored-run-friction'
-import { getCustomToolDefinition } from '@codebuff/sdk'
+} from '@turbocode/common/ads/sponsored-run-friction'
+import { getCustomToolDefinition } from '@turbocode/sdk'
 
-import type { SponsoredFrictionInput } from '@codebuff/common/ads/sponsored-run-friction'
-import type { CustomToolDefinition } from '@codebuff/sdk'
+import type { SponsoredFrictionInput } from '@turbocode/common/ads/sponsored-run-friction'
+import type { CustomToolDefinition } from '@turbocode/sdk'
 
 /**
  * `report_friction` for a CLI sponsored run, the same tool Desktop
- * registers (`freebuff-desktop/src/server/harness/sponsored-friction-tool.ts`):
+ * registers (`turbocode-desktop/src/server/harness/sponsored-friction-tool.ts`):
  * a blocker or friction the agent hit. It answers at once and `onReport`
  * posts in the background, so the run never waits on telemetry. One tool per
  * run, so its own count is the run's cap.

@@ -1,9 +1,9 @@
-import { FREEBUFF_BASE3_FAST_WORKER_AGENT_ID } from '@codebuff/common/constants/free-agents'
+import { TURBOCODE_BASE3_FAST_WORKER_AGENT_ID } from '@turbocode/common/constants/free-agents'
 
 import { createBase3, createBase3CliRoot } from './base3'
 import { publisher } from './constants'
 
-import type { CompactionPolicy } from '@codebuff/common/constants/compaction-policy'
+import type { CompactionPolicy } from '@turbocode/common/constants/compaction-policy'
 import type { SecretAgentDefinition } from './types/secret-agent-definition'
 
 /**
@@ -44,7 +44,7 @@ import type { SecretAgentDefinition } from './types/secret-agent-definition'
  *  since 2026-10-16: the 62-task bench without it (2026-10-05) was a wash. */
 export const BASE3_FAST_SPAWNABLE_AGENTS = [
   'code-searcher',
-  FREEBUFF_BASE3_FAST_WORKER_AGENT_ID,
+  TURBOCODE_BASE3_FAST_WORKER_AGENT_ID,
 ] as const
 
 /** The line every worker assignment opens with. The worker inherits a prompt
@@ -74,7 +74,7 @@ const WORKER_WITHHELD_TOOLS: ReadonlySet<string> = new Set([
  * parallel) and the one failure the fan-out invites (incoherent slices).
  */
 export function buildBase3FastGuidance(
-  workerAgentId: string = FREEBUFF_BASE3_FAST_WORKER_AGENT_ID,
+  workerAgentId: string = TURBOCODE_BASE3_FAST_WORKER_AGENT_ID,
 ): string {
   return `
 # Fast mode
@@ -94,7 +94,7 @@ You are running in fast mode: besides your own tools you can spawn helpers with 
 export const BASE3_FAST_GUIDANCE = buildBase3FastGuidance()
 
 /**
- * The Freebuff CLI root for a fast-mode model: `createBase3CliRoot` plus the
+ * The TurboCode CLI root for a fast-mode model: `createBase3CliRoot` plus the
  * fan-out. Its toolset is the CLI root's plus `spawn_agents`, assembled rather
  * than restated; the shipped-agents CI guard imports the definition and
  * checks the list it becomes.
@@ -119,19 +119,19 @@ export function createBase3FastCliRoot(
   const {
     noAskUser = false,
     noWeb = false,
-    workerAgentId = FREEBUFF_BASE3_FAST_WORKER_AGENT_ID,
+    workerAgentId = TURBOCODE_BASE3_FAST_WORKER_AGENT_ID,
     modelLabel,
     compaction,
   } = options
   const root = createBase3CliRoot({
     model,
-    isFreebuff: true,
+    isTurboCode: true,
     noAskUser,
     noWeb,
     extraSystemPrompt: buildBase3FastGuidance(workerAgentId),
     modelLabel,
     compaction,
-    // Fast mode keeps its own eval-tuned loop (docs/freebuff-base3-harness.md).
+    // Fast mode keeps its own eval-tuned loop (docs/turbocode-base3-harness.md).
     batching: false,
   })
   return {
@@ -141,7 +141,7 @@ export function createBase3FastCliRoot(
       'Fast-mode coding agent: gathers context with parallel code-searchers, implements the change itself, and can split a large mechanical change across parallel prompt-cached workers that report which files they changed',
     toolNames: [...root.toolNames!, 'spawn_agents'],
     spawnableAgents: BASE3_FAST_SPAWNABLE_AGENTS.map((id) =>
-      id === FREEBUFF_BASE3_FAST_WORKER_AGENT_ID ? workerAgentId : id,
+      id === TURBOCODE_BASE3_FAST_WORKER_AGENT_ID ? workerAgentId : id,
     ),
   }
 }

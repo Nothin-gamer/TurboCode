@@ -4,13 +4,13 @@
     "noEmit": true,
     "baseUrl": ".",
     "paths": {
-      "@codebuff/common/*": ["./common/src/*"],
-      "@codebuff/evals/*": ["./evals/*"],
-      "@codebuff/sdk": ["./sdk/src/index.ts"],
-      "@codebuff/sdk/*": ["./sdk/*"],
-      "@codebuff/agent-runtime/*": ["./packages/agent-runtime/src/*"],
-      "@codebuff/llm-providers/*": ["./packages/llm-providers/src/*"],
-      "@codebuff/code-map/*": ["./packages/code-map/*"]
+      "@turbocode/common/*": ["./common/src/*"],
+      "@turbocode/evals/*": ["./evals/*"],
+      "@turbocode/sdk": ["./sdk/src/index.ts"],
+      "@turbocode/sdk/*": ["./sdk/*"],
+      "@turbocode/agent-runtime/*": ["./packages/agent-runtime/src/*"],
+      "@turbocode/llm-providers/*": ["./packages/llm-providers/src/*"],
+      "@turbocode/code-map/*": ["./packages/code-map/*"]
     }
   },
   "files": [],

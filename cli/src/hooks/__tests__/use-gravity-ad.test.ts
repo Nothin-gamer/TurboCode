@@ -35,9 +35,9 @@ import type { ChatMessage } from '../../types/chat'
 import {
   acknowledgeFirstPartyView,
   resetFirstPartyViewAckRegistryForTests,
-} from '@codebuff/common/ads/first-party-view-ack'
+} from '@turbocode/common/ads/first-party-view-ack'
 
-import type { FirstPartyViewAckRequest } from '@codebuff/common/ads/first-party-view-ack'
+import type { FirstPartyViewAckRequest } from '@turbocode/common/ads/first-party-view-ack'
 
 const msg = (over: Partial<ChatMessage>): ChatMessage => ({
   id: 'user-1',
@@ -119,7 +119,7 @@ describe('claimAdImpression', () => {
 describe('dispatchFirstPartyViewAcknowledgement', () => {
   const request: Omit<FirstPartyViewAckRequest, 'onAttempt'> = {
     token: 'opaque-imp-url',
-    url: 'https://app.codebuff.com/api/v1/ads/impression',
+    url: 'https://app.turbocode.com/api/v1/ads/impression',
     init: {
       method: 'POST',
       headers: {
@@ -151,7 +151,7 @@ describe('dispatchFirstPartyViewAcknowledgement', () => {
           client_family: 'cli',
         })
         return Promise.resolve()
-      }) as typeof import('@codebuff/common/ads/first-party-view-ack').acknowledgeFirstPartyView,
+      }) as typeof import('@turbocode/common/ads/first-party-view-ack').acknowledgeFirstPartyView,
     )
     expect(dispatched).toBe(true)
     expect(calls).toHaveLength(1)
@@ -173,7 +173,7 @@ describe('dispatchFirstPartyViewAcknowledgement', () => {
     const acknowledge = (() => {
       calls++
       return Promise.resolve()
-    }) as typeof import('@codebuff/common/ads/first-party-view-ack').acknowledgeFirstPartyView
+    }) as typeof import('@turbocode/common/ads/first-party-view-ack').acknowledgeFirstPartyView
     expect(
       dispatchFirstPartyViewAcknowledgement(
         'gravity',
@@ -208,9 +208,9 @@ describe('visibleResponseAds', () => {
 })
 
 describe('shouldHideGravityAds', () => {
-  test('a disabled hook is hidden at every height, Freebuff included', () => {
+  test('a disabled hook is hidden at every height, TurboCode included', () => {
     // The landing screen relies on this to stop fetching for a slot it does
-    // not draw: Freebuff ignores the compact-height rule, `enabled` does not.
+    // not draw: TurboCode ignores the compact-height rule, `enabled` does not.
     for (const isFreeMode of [true, false]) {
       for (const terminalHeight of [10, 17, 18, 60]) {
         expect(
@@ -220,7 +220,7 @@ describe('shouldHideGravityAds', () => {
     }
   })
 
-  test('Freebuff keeps ads on compact terminals; Codebuff drops them', () => {
+  test('TurboCode keeps ads on compact terminals; TurboCode drops them', () => {
     expect(
       shouldHideGravityAds({
         enabled: true,

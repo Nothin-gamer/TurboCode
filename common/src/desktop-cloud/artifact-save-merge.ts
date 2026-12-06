@@ -38,7 +38,7 @@ export const artifactActiveUnitSchema = z.discriminatedUnion('kind', [
 ])
 
 /**
- * The save's opt-in to the server merge. Its logical save id is the `x-freebuff-artifact-save`
+ * The save's opt-in to the server merge. Its logical save id is the `x-turbocode-artifact-save`
  * header's (never a second key): with it, a retry of a save that already committed is answered
  * with that save's result and writes nothing.
  */
@@ -51,7 +51,7 @@ export const artifactSaveMergeRequestSchema = z
 export type ArtifactSaveMergeRequest = z.infer<typeof artifactSaveMergeRequestSchema>
 
 /**
- * Why a conflicted unit went the way it did (the server's rule, freebuff-artifacts/merge-rule.ts):
+ * Why a conflicted unit went the way it did (the server's rule, turbocode-artifacts/merge-rule.ts):
  * `person_over_buffy` (a person and Buffy changed it; the person's change stands), `edit_kept`
  * (one side deleted it, the other edited it; the edit stands), `later_save` (both replaced it; the
  * save arriving now wins, and the version it replaced stays in History).

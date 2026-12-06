@@ -13,10 +13,10 @@ import {
   getInlineAdLayout,
   truncateToLines,
   truncateToWidth,
-} from '@codebuff/common/ads/inline-ad-layout'
-import type { DockClickOrigin } from '@codebuff/common/ads/ad-event-hygiene'
-import type { CliDockArm } from '@codebuff/common/util/ad-experiment'
-import { visibleWaitingRoomPlacementIds } from '@codebuff/common/ads/waiting-room-placements'
+} from '@turbocode/common/ads/inline-ad-layout'
+import type { DockClickOrigin } from '@turbocode/common/ads/ad-event-hygiene'
+import type { CliDockArm } from '@turbocode/common/util/ad-experiment'
+import { visibleWaitingRoomPlacementIds } from '@turbocode/common/ads/waiting-room-placements'
 import { isRemoteSession, showClipboardMessage } from '../utils/clipboard'
 import { isOpenableWebUrl, safeOpen } from '../utils/open-url'
 import React, { useState, useMemo, useEffect } from 'react'
@@ -63,7 +63,7 @@ export {
   getDockAdLayout,
   getDockPanelLayout,
   getInlineAdLayout,
-} from '@codebuff/common/ads/inline-ad-layout'
+} from '@turbocode/common/ads/inline-ad-layout'
 
 export function getCardAdLayout(
   ad: Pick<AdResponse, 'adText' | 'title' | 'cta' | 'url'>,
@@ -1010,7 +1010,7 @@ export const SingleAdBanner: React.FC<{
 }
 
 /**
- * Up to four ads shown in a row. Still used by the freebuff landing screen,
+ * Up to four ads shown in a row. Still used by the turbocode landing screen,
  * which intentionally fills the space with multiple ads.
  */
 export const ChoiceAdBanner: React.FC<ChoiceAdBannerProps> = ({

@@ -20,7 +20,7 @@ import { parse as parseYaml } from 'yaml'
  *
  * The SDK re-exports this, so `parseSkillFileContent` remains one function with
  * one implementation. That matters more than where it lives: the writer in
- * Freebuff Cloud validates a draft by running the READER over it, and a second
+ * TurboCode Cloud validates a draft by running the READER over it, and a second
  * copy would make that check a lookalike instead of the real thing.
  */
 export function parseSkillFileContent(

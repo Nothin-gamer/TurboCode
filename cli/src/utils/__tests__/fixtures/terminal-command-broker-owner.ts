@@ -3,7 +3,7 @@ import { writeFileSync } from 'fs'
 import {
   getActiveTerminalCommandProcesses,
   runTerminalCommand,
-} from '@codebuff/sdk'
+} from '@turbocode/sdk'
 
 import { createTerminalCommandBroker } from '../../terminal-command-broker'
 

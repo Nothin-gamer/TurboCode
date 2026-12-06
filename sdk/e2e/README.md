@@ -1,6 +1,6 @@
 # SDK Tests & Examples
 
-This folder contains end-to-end tests, integration tests, unit tests, and runnable examples for the Codebuff SDK.
+This folder contains end-to-end tests, integration tests, unit tests, and runnable examples for the TurboCode SDK.
 
 ## Directory Structure
 
@@ -96,24 +96,24 @@ bun run test:e2e && bun run test:integration && bun run test
 
 ## Prerequisites
 
-- By default these tests run against mocks. `getApiKey()` installs a mock key, and `skipIfNoApiKey()` always returns false, so a missing `CODEBUFF_API_KEY` does not skip them.
-- A live API run needs both `RUN_CODEBUFF_E2E=true` and `CODEBUFF_API_KEY`. Live mode throws if the key is missing.
-- CI does not run these live suites. `bun run test` only includes `src` and `e2e/utils` (`test:files` in `sdk/package.json`), and no workflow sets `RUN_CODEBUFF_E2E`.
+- By default these tests run against mocks. `getApiKey()` installs a mock key, and `skipIfNoApiKey()` always returns false, so a missing `TURBOCODE_API_KEY` does not skip them.
+- A live API run needs both `RUN_TURBOCODE_E2E=true` and `TURBOCODE_API_KEY`. Live mode throws if the key is missing.
+- CI does not run these live suites. `bun run test` only includes `src` and `e2e/utils` (`test:files` in `sdk/package.json`), and no workflow sets `RUN_TURBOCODE_E2E`.
 
 ## Writing Tests
 
 ### E2E Test Pattern
 ```typescript
 import { describe, test, expect, beforeAll } from 'bun:test'
-import { CodebuffClient } from '../../src/client'
+import { TurboCodeClient } from '../../src/client'
 import { EventCollector, getApiKey, skipIfNoApiKey, isAuthError, DEFAULT_AGENT, DEFAULT_TIMEOUT } from '../utils'
 
 describe('E2E: My Test', () => {
-  let client: CodebuffClient
+  let client: TurboCodeClient
 
   beforeAll(() => {
     if (skipIfNoApiKey()) return
-    client = new CodebuffClient({ apiKey: getApiKey() })
+    client = new TurboCodeClient({ apiKey: getApiKey() })
   })
 
   test('does something', async () => {

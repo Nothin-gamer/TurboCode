@@ -7,7 +7,7 @@ import {
   SKILL_DESCRIPTION_MAX_LENGTH,
   SKILL_FILE_NAME,
   SKILL_NAME_MAX_LENGTH,
-} from '@codebuff/common/constants/skills'
+} from '@turbocode/common/constants/skills'
 
 import {
   loadSkills,
@@ -54,7 +54,7 @@ describe('loadSkills', () => {
   let projectDir: string
 
   beforeEach(() => {
-    tempRoot = mkdtempSync(path.join(os.tmpdir(), 'codebuff-sdk-load-skills-'))
+    tempRoot = mkdtempSync(path.join(os.tmpdir(), 'turbocode-sdk-load-skills-'))
     homeDir = path.join(tempRoot, 'home')
     projectDir = path.join(tempRoot, 'project')
 
@@ -389,7 +389,7 @@ describe('parseSkillFileContent', () => {
       '  hermes:',
       '    tags: [ADHD, Productivity]',
       '    category: productivity',
-      '  freebuff-builtin: review',
+      '  turbocode-builtin: review',
       '---',
       '',
       '# i-have-adhd',
@@ -401,8 +401,8 @@ describe('parseSkillFileContent', () => {
     })
 
     expect(parsed).toMatchObject({ name: 'i-have-adhd' })
-    // flat entries stay readable — that is how a Freebuff-authored skill is tagged
-    expect(parsed?.metadata?.['freebuff-builtin']).toBe('review')
+    // flat entries stay readable — that is how a TurboCode-authored skill is tagged
+    expect(parsed?.metadata?.['turbocode-builtin']).toBe('review')
     expect(parsed?.metadata?.hermes).toMatchObject({ category: 'productivity' })
   })
 
@@ -432,8 +432,8 @@ describe('parseSkillFileContent', () => {
  * Guards the home-directory boundary itself.
  *
  * The bug these exist for is invisible from the outside: skills load fine, they
- * are just the WRONG MACHINE's. Freebuff Cloud embeds this runner in the
- * freebuff/web server process while the repo lives in a Daytona sandbox, so an
+ * are just the WRONG MACHINE's. TurboCode Cloud embeds this runner in the
+ * turbocode/web server process while the repo lives in a Daytona sandbox, so an
  * always-on `os.homedir()` search meant every Cloud turn parsed the web
  * server's `~/.claude/skills` and offered it to the model. Nothing downstream
  * can tell that apart from working correctly, so it has to be caught here.

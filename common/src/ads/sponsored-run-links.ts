@@ -2,7 +2,7 @@
  * The links a sponsored run's account step shows or opens, resolved ONCE
  * (COD-965).
  *
- * Every Freebuff client (Desktop, the CLI, Cloud) used to fill the signed
+ * Every TurboCode client (Desktop, the CLI, Cloud) used to fill the signed
  * click id into the procedure's tracked sign-up link and each declared key
  * page itself, call site by call site. One missed site (the CLI key form)
  * opened a key page with a literal `{bfcid}`, so that sign-up was never

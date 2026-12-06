@@ -1,4 +1,4 @@
-import { isRetryableStatusCode, getErrorStatusCode } from '@codebuff/sdk'
+import { isRetryableStatusCode, getErrorStatusCode } from '@turbocode/sdk'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
@@ -9,22 +9,22 @@ import { LoginModal } from './components/login-modal'
 import { ProjectPickerScreen } from './components/project-picker-screen'
 import { useAuthQuery } from './hooks/use-auth-query'
 import { useAuthState } from './hooks/use-auth-state'
-import { useFreebuffModelCatalog } from './hooks/use-freebuff-model-catalog'
-import { useFreebuffSession } from './hooks/use-freebuff-session'
+import { useTurboCodeModelCatalog } from './hooks/use-turbocode-model-catalog'
+import { useTurboCodeSession } from './hooks/use-turbocode-session'
 import { useTerminalFocus } from './hooks/use-terminal-focus'
 import { getProjectRoot, startNewChat } from './project-files'
 import { useChatHistoryStore } from './state/chat-history-store'
 import { stopActiveRun } from './utils/active-run'
 import { useChatStore } from './state/chat-store'
 import type { TopBannerType } from './types/store'
-import { IS_FREEBUFF } from './utils/constants'
+import { IS_TURBOCODE } from './utils/constants'
 import { useByokSelectionStore } from './utils/byok'
 import { findGitRoot } from './utils/git'
 
 import type { MultilineInputHandle } from './components/multiline-input'
 import type { AgentMode } from './utils/constants'
 import type { AuthStatus } from './utils/status-indicator-state'
-import type { FileTreeNode } from '@codebuff/common/util/file'
+import type { FileTreeNode } from '@turbocode/common/util/file'
 
 interface AppProps {
   initialPrompt: string | null
@@ -97,7 +97,7 @@ export const App = ({
 
   // Get auth query for network status tracking
   const authQuery = useAuthQuery({
-    enabled: !(IS_FREEBUFF && hasSelectedByokConnection),
+    enabled: !(IS_TURBOCODE && hasSelectedByokConnection),
   })
 
   const {
@@ -108,7 +108,7 @@ export const App = ({
     logoutMutation,
   } = useAuthState({
     requireAuth,
-    skipAuth: IS_FREEBUFF && hasSelectedByokConnection,
+    skipAuth: IS_TURBOCODE && hasSelectedByokConnection,
     inputRef,
     setInputFocused,
     resetChatStore,
@@ -221,7 +221,7 @@ export const App = ({
   // Render project picker FIRST when at home directory or outside a project.
   // This deliberately precedes the login/auth and free-session gates so the
   // user always gets to pick a working directory before anything else — auth
-  // failures or a banned freebuff session would otherwise replace the
+  // failures or a banned turbocode session would otherwise replace the
   // picker mid-flash and look like being kicked out of the app.
   if (showProjectPicker) {
     return (
@@ -237,7 +237,7 @@ export const App = ({
   if (
     requireAuth !== null &&
     isAuthenticated === false &&
-    !(IS_FREEBUFF && hasSelectedByokConnection) &&
+    !(IS_TURBOCODE && hasSelectedByokConnection) &&
     authStatus === 'ok'
   ) {
     return (
@@ -298,8 +298,8 @@ interface AuthedSurfaceProps {
 }
 
 /**
- * Rendered only after auth is confirmed. Owns the freebuff session gate
- * so `useFreebuffSession` runs exactly once per authed session (not before
+ * Rendered only after auth is confirmed. Owns the turbocode session gate
+ * so `useTurboCodeSession` runs exactly once per authed session (not before
  * we have a token).
  */
 const AuthedSurface = (props: AuthedSurfaceProps) => {
@@ -307,8 +307,8 @@ const AuthedSurface = (props: AuthedSurfaceProps) => {
     (state) => state.selected !== undefined,
   )
   // Before the session: its first request waits for the first catalog.
-  useFreebuffModelCatalog({ enabled: !hasSelectedByokConnection })
-  const { session, lastRefund, refundPending } = useFreebuffSession({
+  useTurboCodeModelCatalog({ enabled: !hasSelectedByokConnection })
+  const { session, lastRefund, refundPending } = useTurboCodeSession({
     enabled: !hasSelectedByokConnection,
   })
 
@@ -349,8 +349,8 @@ export const AuthedSurfaceRoutes = ({
   lastRefund,
   refundPending,
 }: AuthedSurfaceProps & {
-  session: ReturnType<typeof useFreebuffSession>['session']
-  lastRefund: ReturnType<typeof useFreebuffSession>['lastRefund']
+  session: ReturnType<typeof useTurboCodeSession>['session']
+  lastRefund: ReturnType<typeof useTurboCodeSession>['lastRefund']
   refundPending: boolean
 }) => {
   // Local history is readable independently of model admission. Keep this
@@ -377,9 +377,9 @@ export const AuthedSurfaceRoutes = ({
       initialMode={initialMode}
       gitRoot={gitRoot}
       onSwitchToGitRoot={onSwitchToGitRoot}
-      freebuffSession={session}
-      freebuffLastRefund={lastRefund}
-      freebuffRefundPending={refundPending}
+      turbocodeSession={session}
+      turbocodeLastRefund={lastRefund}
+      turbocodeRefundPending={refundPending}
     />
   )
 }

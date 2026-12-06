@@ -3,9 +3,9 @@ import {
   CLAUDE_SONNET_4_6_MODEL_ID,
 } from './anthropic'
 import {
-  FREEBUFF_DEEPSEEK_V4_FLASH_FAST_MODEL_ID,
-  FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID,
-} from './freebuff-model-ids'
+  TURBOCODE_DEEPSEEK_V4_FLASH_FAST_MODEL_ID,
+  TURBOCODE_DEEPSEEK_V4_FLASH_MODEL_ID,
+} from './turbocode-model-ids'
 
 // Allowed model prefixes for validation
 export const ALLOWED_MODEL_PREFIXES = [
@@ -222,7 +222,7 @@ export function supportsAssistantPrefill(model: Model): boolean {
  * number.
  *
  * The one exception is the 262,144-token Kimi K2.7 Code below, confirmed by a
- * provider rejection quoted in freebuff-models.ts. It gets 250k, the value it
+ * provider rejection quoted in turbocode-models.ts. It gets 250k, the value it
  * has been running on in prod. That margin is thin for exactly the estimator
  * reason above, so it is the number to revisit if this model starts hitting
  * context rejections. (The HY3 and Ling 3.0 Flash entries that used to sit
@@ -250,8 +250,8 @@ const SMALL_CONTEXT_MODELS: ReadonlySet<string> = new Set([
 ])
 
 const DEEPSEEK_FLASH_MODELS: ReadonlySet<string> = new Set([
-  FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID,
-  FREEBUFF_DEEPSEEK_V4_FLASH_FAST_MODEL_ID,
+  TURBOCODE_DEEPSEEK_V4_FLASH_MODEL_ID,
+  TURBOCODE_DEEPSEEK_V4_FLASH_FAST_MODEL_ID,
 ])
 
 export const DEEPSEEK_FLASH_CONTEXT_BUDGET = 375_000

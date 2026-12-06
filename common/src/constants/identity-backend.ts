@@ -1,7 +1,7 @@
 /**
  * Which store answers identity reads — the Convex `users` document behind
  * `users:viewer` and the admin-role gate — for the move off platform Convex
- * (COD-742 roadmap §6 C, second half; docs/freebuff-identity-postgres.md).
+ * (COD-742 roadmap §6 C, second half; docs/turbocode-identity-postgres.md).
  * FULL tier: `convex` → `shadow` (7 days, zero mismatches) → `postgres`, then
  * a 14-day zero-call soak.
  *
@@ -57,7 +57,7 @@ export function identityReadBackend(
 
 /**
  * Who WRITES identity — the Convex `users` writers listed in
- * docs/freebuff-identity-postgres.md ("Writes") — a separate stage from
+ * docs/turbocode-identity-postgres.md ("Writes") — a separate stage from
  * reads because writes flip late: about 110 `v.id('users')` fields and 514
  * `getAuthUser` call sites inside Convex still read Convex `users`, so Convex
  * keeps the document every reader sees, and stays the id minter, in every
@@ -132,20 +132,20 @@ export function identityWriteAuthorityIsPostgres(
 
 /**
  * WHO MINTS A NEW ACCOUNT'S users ID at sign-in, while
- * `IDENTITY_WRITE_BACKEND` is `postgres` (docs/freebuff-identity-postgres.md,
+ * `IDENTITY_WRITE_BACKEND` is `postgres` (docs/turbocode-identity-postgres.md,
  * "Ids"). A checked-in constant, flipped by a reviewed PR.
  *
  * - `convex` (shipped): the Convex sign-in mutation, carried inside the twin's
  *   transaction, mints it (two Convex calls per new account: the mutation and
  *   `users:viewer` for its creation time).
- * - `freebuff_web`: the twin mints it in Convex's id format with no Convex
+ * - `turbocode_web`: the twin mints it in Convex's id format with no Convex
  *   call (`packages/internal/src/identity/local-ids.ts`), and no later
  *   identity write of that account is carried to Convex. Such an account has
  *   NO Convex `users` document, so every Convex function it still reaches
  *   through `getAuthUser` refuses it ("Flipping the minter" in the doc lists
  *   them). Flip only once those are gone, or Convex is paused.
  */
-export type IdentityUserIdMinter = 'convex' | 'freebuff_web'
+export type IdentityUserIdMinter = 'convex' | 'turbocode_web'
 
 export const IDENTITY_USER_ID_MINTER: IdentityUserIdMinter = 'convex'
 

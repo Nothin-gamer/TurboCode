@@ -1,5 +1,5 @@
 /**
- * Freebuff Data: calculated columns and parameters. A small, safe expression language (no
+ * TurboCode Data: calculated columns and parameters. A small, safe expression language (no
  * `eval`, no property access, no loops) that the schema checks and the app evaluates per row.
  *
  *   [revenue] / [users]                      a column, in square brackets (ids may hold "-")

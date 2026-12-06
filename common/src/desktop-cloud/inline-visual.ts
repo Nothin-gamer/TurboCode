@@ -80,7 +80,7 @@ export type InlineVisualKit<C, L> = {
 }
 
 /**
- * Builds the OpenUI library of Freebuff's blocks. Prop order is the model's argument order
+ * Builds the OpenUI library of TurboCode's blocks. Prop order is the model's argument order
  * (OpenUI Lang arguments are positional), so required props come first and never move.
  */
 export class InlineVisualCatalog<C, L> {

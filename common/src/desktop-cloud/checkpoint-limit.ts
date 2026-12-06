@@ -5,7 +5,7 @@ export type CheckpointFolder = { name: string; bytes: number }
  * A Cloud project's latest checkpoint that failed for being over the 4 GiB
  * limit: when, and its largest folders (none when the size scan could not
  * finish). Kept on the project's sandbox until a checkpoint succeeds
- * (`freebuff_cloud_sandbox.checkpoint_too_large`).
+ * (`turbocode_cloud_sandbox.checkpoint_too_large`).
  */
 export type CheckpointTooLarge = { at: string; largest: CheckpointFolder[] }
 

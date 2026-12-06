@@ -1,16 +1,16 @@
 import {
-  FREEBUFF_PROJECTS_MAX_LIVE_SUBAGENTS,
-  FREEBUFF_PROJECTS_SUBAGENT_ID,
-} from '@codebuff/common/constants/free-agents'
+  TURBOCODE_PROJECTS_MAX_LIVE_SUBAGENTS,
+  TURBOCODE_PROJECTS_SUBAGENT_ID,
+} from '@turbocode/common/constants/free-agents'
 import {
   MAX_LIVE_SUBAGENTS_PER_ROOT,
   MAX_SPAWN_AGENTS_PER_CALL,
-} from '@codebuff/common/tools/params/tool/spawn-agents'
+} from '@turbocode/common/tools/params/tool/spawn-agents'
 import {
   normalizeAgentIdForLookup,
   parseAgentId,
-} from '@codebuff/common/util/agent-id-parsing'
-import { jsonToolResult } from '@codebuff/common/util/messages'
+} from '@turbocode/common/util/agent-id-parsing'
+import { jsonToolResult } from '@turbocode/common/util/messages'
 
 import { outputForParent } from '../../../util/agent-output'
 import {
@@ -22,21 +22,21 @@ import {
   rootOnlySpawnRefusal,
 } from './spawn-agent-utils'
 
-import type { CodebuffToolHandlerFunction } from '../handler-function-type'
+import type { TurboCodeToolHandlerFunction } from '../handler-function-type'
 import type {
-  CodebuffToolCall,
-  CodebuffToolOutput,
-} from '@codebuff/common/tools/list'
-import type { AgentTemplate } from '@codebuff/common/types/agent-template'
-import type { Logger } from '@codebuff/common/types/contracts/logger'
-import type { ParamsExcluding } from '@codebuff/common/types/function-params'
-import type { Message } from '@codebuff/common/types/messages/codebuff-message'
-import type { PrintModeEvent } from '@codebuff/common/types/print-mode'
+  TurboCodeToolCall,
+  TurboCodeToolOutput,
+} from '@turbocode/common/tools/list'
+import type { AgentTemplate } from '@turbocode/common/types/agent-template'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
+import type { ParamsExcluding } from '@turbocode/common/types/function-params'
+import type { Message } from '@turbocode/common/types/messages/turbocode-message'
+import type { PrintModeEvent } from '@turbocode/common/types/print-mode'
 import type {
   AcquireSubagentSlots,
   SubagentSlot,
-} from '@codebuff/common/types/contracts/subagent-slots'
-import type { AgentState } from '@codebuff/common/types/session-state'
+} from '@turbocode/common/types/contracts/subagent-slots'
+import type { AgentState } from '@turbocode/common/types/session-state'
 import type { ToolSet } from 'ai'
 
 export type SendSubagentChunk = (data: {
@@ -73,20 +73,20 @@ type LiveBucket = {
  *  runs below one, and in the root's otherwise, so a Projects subagent's
  *  helpers neither consume nor are starved by the rest of the tree. Helpers
  *  spawn no Projects subagents, so one root run holds at most
- *  MAX_LIVE_SUBAGENTS_PER_ROOT + FREEBUFF_PROJECTS_MAX_LIVE_SUBAGENTS *
+ *  MAX_LIVE_SUBAGENTS_PER_ROOT + TURBOCODE_PROJECTS_MAX_LIVE_SUBAGENTS *
  *  (1 + MAX_LIVE_SUBAGENTS_PER_ROOT) live subagents. */
 function liveBucket(parent: AgentState, agentTypeStr: string): LiveBucket {
   const root = parent.ancestorRunIds[0] ?? parent.runId ?? parent.agentId
-  if (bareAgentType(agentTypeStr) === FREEBUFF_PROJECTS_SUBAGENT_ID) {
+  if (bareAgentType(agentTypeStr) === TURBOCODE_PROJECTS_SUBAGENT_ID) {
     return {
-      key: `${root}\u0000${FREEBUFF_PROJECTS_SUBAGENT_ID}`,
-      cap: FREEBUFF_PROJECTS_MAX_LIVE_SUBAGENTS,
-      label: FREEBUFF_PROJECTS_SUBAGENT_ID,
+      key: `${root}\u0000${TURBOCODE_PROJECTS_SUBAGENT_ID}`,
+      cap: TURBOCODE_PROJECTS_MAX_LIVE_SUBAGENTS,
+      label: TURBOCODE_PROJECTS_SUBAGENT_ID,
     }
   }
   const projectsScope =
     parent.agentType &&
-    bareAgentType(parent.agentType) === FREEBUFF_PROJECTS_SUBAGENT_ID
+    bareAgentType(parent.agentType) === TURBOCODE_PROJECTS_SUBAGENT_ID
       ? parent.agentId
       : projectsScopeOf.get(parent.agentId)
   return {
@@ -120,7 +120,7 @@ export function liveCappedAgentCountForTests(): number {
 export const handleSpawnAgents = (async (
   params: {
     previousToolCallFinished: Promise<void>
-    toolCall: CodebuffToolCall<ToolName>
+    toolCall: TurboCodeToolCall<ToolName>
 
     agentState: AgentState
     agentTemplate: AgentTemplate
@@ -154,7 +154,7 @@ export const handleSpawnAgents = (async (
       | 'parentTools'
       | 'onResponseChunk'
     >,
-): Promise<{ output: CodebuffToolOutput<ToolName> }> => {
+): Promise<{ output: TurboCodeToolOutput<ToolName> }> => {
   const {
     previousToolCallFinished,
     toolCall,
@@ -457,4 +457,4 @@ export const handleSpawnAgents = (async (
   })
 
   return { output: jsonToolResult(reports) }
-}) satisfies CodebuffToolHandlerFunction<ToolName>
+}) satisfies TurboCodeToolHandlerFunction<ToolName>

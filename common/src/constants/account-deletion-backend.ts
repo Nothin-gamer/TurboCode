@@ -4,7 +4,7 @@ import {
 } from './identity-backend'
 
 /**
- * What account deletion does with the Postgres copies of a Freebuff Web
+ * What account deletion does with the Postgres copies of a TurboCode Web
  * account (COD-742 Wave C, full tier; docs/convex-retirement-account-deletion.md).
  *
  * Convex stays the authority in every mode here: the step-up code is checked,
@@ -64,7 +64,7 @@ export function accountDeletionPurgesTwins(
  * (`IDENTITY_USER_ID_MINTER = convex`). Convex's sign-in refuses a new account
  * whose address a claimed Convex `users` document still holds, so while it
  * mints, a deleted account's document must go or its owner could never sign
- * up again. Once freebuff-web mints, nothing reads Convex for the account and
+ * up again. Once turbocode-web mints, nothing reads Convex for the account and
  * its Convex rows stay parked with the rest of Convex (COD-742 B25).
  */
 export function accountDeletionPurgesConvex(

@@ -1,4 +1,4 @@
-import { TEST_AGENT_RUNTIME_IMPL } from '@codebuff/common/testing/impl/agent-runtime'
+import { TEST_AGENT_RUNTIME_IMPL } from '@turbocode/common/testing/impl/agent-runtime'
 import { describe, test, expect, mock } from 'bun:test'
 import { z } from 'zod/v4'
 
@@ -125,7 +125,7 @@ describe('Schema handling error recovery', () => {
       const transformed = tryTransformAgentToolCall({
         toolName: 'file_picker',
         input: { prompt: 'Find relevant files' },
-        spawnableAgents: ['codebuff/file-picker@1.0.0'],
+        spawnableAgents: ['turbocode/file-picker@1.0.0'],
       })
 
       expect(transformed).toEqual({
@@ -133,7 +133,7 @@ describe('Schema handling error recovery', () => {
         input: {
           agents: [
             {
-              agent_type: 'codebuff/file-picker@1.0.0',
+              agent_type: 'turbocode/file-picker@1.0.0',
               prompt: 'Find relevant files',
             },
           ],
@@ -371,13 +371,13 @@ describe('getToolSet: commit-attribution suppression', () => {
     const ordinary = await build()
     const ordinaryDescription = ordinary.run_terminal_command
       ?.description as string
-    expect(ordinaryDescription).toContain('Co-Authored-By: Codebuff')
-    expect(ordinaryDescription).toContain('noreply@codebuff.com')
+    expect(ordinaryDescription).toContain('Co-Authored-By: TurboCode')
+    expect(ordinaryDescription).toContain('noreply@turbocode.com')
 
     const suppressed = await build(true)
     const suppressedDescription = suppressed.run_terminal_command
       ?.description as string
-    expect(suppressedDescription).not.toContain('noreply@codebuff.com')
+    expect(suppressedDescription).not.toContain('noreply@turbocode.com')
     expect(suppressedDescription).toContain('Do NOT add any trailer')
 
     // Explicit false is the default, not a third state.

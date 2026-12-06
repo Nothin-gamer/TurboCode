@@ -1,10 +1,10 @@
 /** Ads acquisition is a separate dataset and enrollment from the coding product. */
 import { validMetaBrowserId } from './meta-conversions'
 
-export const META_CONSUMER_CLICK_COOKIE = 'freebuff_meta_consumer_fbc'
-export const META_ADS_PERMISSION_COOKIE = 'freebuff_meta_ads_allowed'
-export const META_ADS_CLICK_COOKIE = 'freebuff_meta_ads_fbc'
-export const META_ADS_FUNNEL_COOKIE = 'freebuff_meta_ads_funnel'
+export const META_CONSUMER_CLICK_COOKIE = 'turbocode_meta_consumer_fbc'
+export const META_ADS_PERMISSION_COOKIE = 'turbocode_meta_ads_allowed'
+export const META_ADS_CLICK_COOKIE = 'turbocode_meta_ads_fbc'
+export const META_ADS_FUNNEL_COOKIE = 'turbocode_meta_ads_funnel'
 export type MetaAdsEventName =
   | 'CompleteRegistration'
   | 'CampaignSubmitted'
@@ -27,9 +27,9 @@ export function isAdsLogin(search: string): boolean {
     const target = query.get(key)
     if (!target) return false
     try {
-      const url = new URL(target, 'https://freebuff.com')
+      const url = new URL(target, 'https://turbocode.com')
       return (
-        url.origin === 'https://freebuff.com' &&
+        url.origin === 'https://turbocode.com' &&
         (url.pathname === '/ads' || url.pathname.startsWith('/ads/'))
       )
     } catch {

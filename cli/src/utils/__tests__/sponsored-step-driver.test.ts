@@ -25,19 +25,19 @@ import { ensureCliTestEnv } from '../../__tests__/test-utils'
 ensureCliTestEnv()
 
 const { renderSponsoredSkillProcedure, parseSponsoredSkill } =
-  await import('@codebuff/common/ads/sponsored-skill')
+  await import('@turbocode/common/ads/sponsored-skill')
 const { SPONSORED_SKILLS } =
-  await import('@codebuff/common/ads/sponsored-skills/registry')
+  await import('@turbocode/common/ads/sponsored-skills/registry')
 const { SPONSORED_STEP_FIX_MIN_GRANT_MS } =
-  await import('@codebuff/common/ads/sponsored-step-check-context')
+  await import('@turbocode/common/ads/sponsored-step-check-context')
 const { SponsoredRun, sponsoredTaskEvidence } = await import('../sponsored-run')
 const { sponsoredProcedureSha256 } = await import('../sponsored-proposal-api')
 const { sponsoredCheckingStepLine } =
   await import('../../components/blocks/sponsored-proposal-block')
 
-import type { SponsoredSkill } from '@codebuff/common/ads/sponsored-skill'
-import type { SponsoredSkillCheckContext } from '@codebuff/common/ads/sponsored-skill-checks'
-import type { SponsoredFrictionInput } from '@codebuff/common/ads/sponsored-run-friction'
+import type { SponsoredSkill } from '@turbocode/common/ads/sponsored-skill'
+import type { SponsoredSkillCheckContext } from '@turbocode/common/ads/sponsored-skill-checks'
+import type { SponsoredFrictionInput } from '@turbocode/common/ads/sponsored-run-friction'
 import type {
   SponsoredOverrideTools,
   SponsoredRunDeps,
@@ -214,7 +214,7 @@ function fakes(options: {
           proposalId,
           runId: binding!.runId,
           procedureSha256,
-          modelId: 'freebuff/deepseek-v4-flash',
+          modelId: 'turbocode/deepseek-v4-flash',
           expiresAtMs: now + 3_600_000,
           allowanceUsdMicros: 500_000,
         },
@@ -407,9 +407,9 @@ describe('which runs the CLI drives', () => {
 describe('a run spec on the Accept', () => {
   const TEMPLATE = [
     'SERVER-BUILT PROMPT for the accepted procedure.',
-    'Background from this conversation (read-only):\n{{FREEBUFF_TASK_CONTEXT}}',
+    'Background from this conversation (read-only):\n{{TURBOCODE_TASK_CONTEXT}}',
     'Rules from the server.',
-    '{{FREEBUFF_CREDENTIALS}}',
+    '{{TURBOCODE_CREDENTIALS}}',
     'Report last.',
   ].join('\n\n')
 
@@ -447,7 +447,7 @@ describe('a run spec on the Accept', () => {
     expect(plan.prompt).toContain('User message 1:\nHow do I deploy this?')
     // The heading is the template's; the client adds only the messages.
     expect(plan.prompt.split('Background from this conversation')).toHaveLength(2)
-    expect(plan.prompt).not.toContain('{{FREEBUFF_')
+    expect(plan.prompt).not.toContain('{{TURBOCODE_')
     // Not this build's own prompt.
     expect(plan.prompt).not.toContain('The approved procedure:')
   })

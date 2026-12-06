@@ -1,6 +1,6 @@
 /**
  * Connected datasets: a dataset whose rows come from one of the OWNER's connected apps
- * (Gmail, Linear, PostHog… through Freebuff integrations), pulled again on Refresh by the server.
+ * (Gmail, Linear, PostHog… through TurboCode integrations), pulled again on Refresh by the server.
  *
  * This file holds the stored shapes and the trust rules for them, with nothing but zod imported
  * (data.ts builds its schema from it). Mapping a result into rows and filling blanks live in

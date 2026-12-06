@@ -50,7 +50,7 @@ function connection(
 
 const options: LanguageModelV2CallOptions = {
   prompt: [
-    { role: 'system', content: 'You are Freebuff.' },
+    { role: 'system', content: 'You are TurboCode.' },
     { role: 'user', content: [{ type: 'text', text: 'List the files.' }] },
   ],
   maxOutputTokens: 4096,
@@ -155,10 +155,10 @@ describe('ChatGPT plan model', () => {
     expect(request!.url).toBe('https://chatgpt.com/backend-api/codex/responses')
     expect(request!.headers.get('authorization')).toBe(`Bearer ${token}`)
     expect(request!.headers.get('chatgpt-account-id')).toBe('acct_fixture')
-    expect(request!.headers.get('originator')).toBe('freebuff')
+    expect(request!.headers.get('originator')).toBe('turbocode')
     expect(request!.body).toMatchObject({
       model: 'gpt-6-sol',
-      instructions: 'You are Freebuff.',
+      instructions: 'You are TurboCode.',
       stream: true,
       store: false,
       reasoning: { effort: 'high', summary: 'auto' },

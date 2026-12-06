@@ -13,7 +13,7 @@ import {
  * Which renamed placements Gravity knows by their NEW slug (COD-1043).
  *
  * A slug Gravity has not registered fills 0%
- * (`freebuff-desktop/src/server/services/ads.ts`), so each entry flips to
+ * (`turbocode-desktop/src/server/services/ads.ts`), so each entry flips to
  * `true` in its own PR only after the new slug is registered in the Gravity
  * dashboard, lowest volume first. Rollback is flipping it back: the old slug
  * stays registered until shipped clients stop sending it.

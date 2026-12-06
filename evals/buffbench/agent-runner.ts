@@ -3,18 +3,18 @@ import { promisify } from 'util'
 
 const execAsync = promisify(exec)
 
-import { withTimeout } from '@codebuff/common/util/promise'
+import { withTimeout } from '@turbocode/common/util/promise'
 
 import { withTestRepo } from '../subagents/test-repo-utils'
 import { benchToolOverrides } from './tool-overrides'
 import { ClaudeRunner } from './runners/claude'
-import { CodebuffRunner } from './runners/codebuff'
+import { TurboCodeRunner } from './runners/turbocode'
 import { CodexRunner } from './runners/codex'
 import { OpenCodeRunner } from './runners/opencode'
 
 import type { Runner, AgentStep, ContextLogEntry } from './runners/runner'
 import type { EvalCommitV2, FileDiff, FinalCheckOutput } from './types'
-import type { CodebuffClient } from '@codebuff/sdk'
+import type { TurboCodeClient } from '@turbocode/sdk'
 
 export type { AgentStep }
 
@@ -38,7 +38,7 @@ export async function runAgentOnCommit({
   finalCheckCommands,
   externalAgentType,
 }: {
-  client: CodebuffClient
+  client: TurboCodeClient
   agentId: string
   commit: AgentTask
   repoUrl: string
@@ -94,7 +94,7 @@ export async function runAgentOnCommit({
           } else if (externalAgentType === 'opencode') {
             runner = new OpenCodeRunner(repoDir, env)
           } else {
-            runner = new CodebuffRunner({
+            runner = new TurboCodeRunner({
               cwd: repoDir,
               env,
               client,
@@ -109,7 +109,7 @@ export async function runAgentOnCommit({
           }
 
           console.log(
-            `[${commit.id}] Running agent: ${externalAgentType || 'codebuff'}`,
+            `[${commit.id}] Running agent: ${externalAgentType || 'turbocode'}`,
           )
 
           const agentStart = Date.now()

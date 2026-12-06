@@ -1,12 +1,12 @@
 import {
-  freebuffBackgroundWakes,
-  freebuffChatNeedsAdmission,
-  requestFreebuffChatAdmission,
-} from '../state/freebuff-chat-store'
+  turbocodeBackgroundWakes,
+  turbocodeChatNeedsAdmission,
+  requestTurboCodeChatAdmission,
+} from '../state/turbocode-chat-store'
 import {
   compactOutcome,
   isCloudCompactPrompt,
-} from '@codebuff/common/desktop-cloud/compact'
+} from '@turbocode/common/desktop-cloud/compact'
 import { capturePendingAttachments } from '../utils/pending-attachments'
 import { getSystemMessage } from '../utils/message-history'
 import { randomUUID } from 'node:crypto'
@@ -16,19 +16,19 @@ import { useCallback, useEffect, useRef } from 'react'
 import { setCurrentChatId } from '../project-files'
 import { createStreamController } from './stream-state'
 import { useChatStore } from '../state/chat-store'
-import { getFreebuffInstanceId } from './use-freebuff-session'
+import { getTurboCodeInstanceId } from './use-turbocode-session'
 import {
-  getSelectedFreebuffReasoningEffort,
-  getSelectedFreebuffModel,
-} from '../state/freebuff-model-store'
-import { getCodebuffClient } from '../utils/codebuff-client'
+  getSelectedTurboCodeReasoningEffort,
+  getSelectedTurboCodeModel,
+} from '../state/turbocode-model-store'
+import { getTurboCodeClient } from '../utils/turbocode-client'
 import {
   byokLoadFailureMessage,
   isByokSetupOpen,
   resolveByokConnection,
   selectedByokConnection,
 } from '../utils/byok'
-import { AGENT_MODE_TO_COST_MODE, IS_FREEBUFF } from '../utils/constants'
+import { AGENT_MODE_TO_COST_MODE, IS_TURBOCODE } from '../utils/constants'
 import {
   isPromptPolicyRefusal,
   WAKE_TURN_FAILED_MESSAGE,
@@ -37,13 +37,13 @@ import { createEventHandlerState } from '../utils/create-event-handler-state'
 import { captureCliFunnel, cliFunnelKey } from '../utils/cli-product-funnel'
 import { createCliRunFunnel } from '../utils/cli-run-funnel'
 import { createRunConfig } from '../utils/create-run-config'
-import { getAgentIdForMode } from '../utils/freebuff-agent-selection'
+import { getAgentIdForMode } from '../utils/turbocode-agent-selection'
 import {
   clientDescriptorMetadata,
-  freebuffSessionMetadata,
-} from '../utils/freebuff-session-identity'
+  turbocodeSessionMetadata,
+} from '../utils/turbocode-session-identity'
 import { loadAgentDefinitions } from '../utils/local-agent-registry'
-import { runWithFreebuffCatalogStaleRetry } from '../utils/freebuff-model-catalog'
+import { runWithTurboCodeCatalogStaleRetry } from '../utils/turbocode-model-catalog'
 import { logger } from '../utils/logger'
 import {
   clearActiveRun,
@@ -100,9 +100,9 @@ import {
   STATE_SNAPSHOT_INTERRUPTION_MESSAGE,
   toUserInterruptedRunState,
   withCompactionSummary,
-} from '@codebuff/sdk'
+} from '@turbocode/sdk'
 
-import type { AgentDefinition, MessageContent, RunState } from '@codebuff/sdk'
+import type { AgentDefinition, MessageContent, RunState } from '@turbocode/sdk'
 import { isCoveredBySubscription } from '../utils/subscription'
 
 import type { SubscriptionResponse } from './use-subscription-query'
@@ -124,7 +124,7 @@ interface UseSendMessageOptions {
   isQueuePausedRef?: React.MutableRefObject<boolean>
   isProcessingQueueRef?: React.MutableRefObject<boolean>
   resumeQueue?: () => void
-  /** Put a message back at the head of the queue. Used by the freebuff
+  /** Put a message back at the head of the queue. Used by the turbocode
    *  run-start guard so a message that can't be sent (session fully over)
    *  is held for the next session instead of consumed. */
   requeueMessageAtFront?: (message: {
@@ -138,7 +138,7 @@ interface UseSendMessageOptions {
   /** Drop queued copies of a message the server refused under the usage
    *  policy, which would each be refused again and count again. */
   dropQueuedCopies?: (content: string) => void
-  /** A BACKGROUND command of this chat ended; Freebuff only. */
+  /** A BACKGROUND command of this chat ended; TurboCode only. */
   onBackgroundWake?: (wake: BackgroundWake) => void
   /** A turn the user sent ended without being interrupted. Never called for a
    *  sponsored or event turn. */
@@ -147,7 +147,7 @@ interface UseSendMessageOptions {
   continueChatId?: string
   subscriptionData?: SubscriptionResponse | null
   /** Dependency injection seam for component-level run lifecycle tests. */
-  getClient?: typeof getCodebuffClient
+  getClient?: typeof getTurboCodeClient
 }
 
 // Choose the agent definition by explicit selection or mode-based fallback.
@@ -237,7 +237,7 @@ export const useSendMessage = ({
   continueChat,
   continueChatId,
   subscriptionData,
-  getClient = getCodebuffClient,
+  getClient = getTurboCodeClient,
 }: UseSendMessageOptions): {
   sendMessage: SendMessageFn
   clearMessages: () => void
@@ -377,7 +377,7 @@ export const useSendMessage = ({
       setCanProcessQueue(false)
 
       // A sponsored turn is paid by the sponsor's grant and never by the
-      // user's own source: no BYOK connection, and no Freebuff session.
+      // user's own source: no BYOK connection, and no TurboCode session.
       let sponsoredErrorText: string | null = null
       let sponsoredSettled = false
       const settleSponsored = (aborted: boolean) => {
@@ -387,24 +387,24 @@ export const useSendMessage = ({
       }
 
       // Snapshot the source before any await. A selected connection always
-      // runs directly and must never attempt Freebuff session admission.
+      // runs directly and must never attempt TurboCode session admission.
       const selectedByok =
-        IS_FREEBUFF && !sponsored ? selectedByokConnection() : undefined
+        IS_TURBOCODE && !sponsored ? selectedByokConnection() : undefined
       const shouldUseByok = selectedByok !== undefined
 
       // Preserve the submitted text and attachments until send-time admission
       // (and any wallet/model-switch consent) finishes. The persistent runtime
       // holds the queue until this model has a live session.
       if (
-        IS_FREEBUFF &&
+        IS_TURBOCODE &&
         !shouldUseByok &&
         !sponsored &&
-        freebuffChatNeedsAdmission()
+        turbocodeChatNeedsAdmission()
       ) {
         // An event turn never starts a session and is never kept for one.
         if (!wake) {
-          // BYOK setup must never purchase a Freebuff session.
-          if (!isByokSetupOpen()) requestFreebuffChatAdmission()
+          // BYOK setup must never purchase a TurboCode session.
+          if (!isByokSetupOpen()) requestTurboCodeChatAdmission()
           requeueMessageAtFront?.({
             content,
             attachments: attachments ?? capturePendingAttachments(),
@@ -438,8 +438,8 @@ export const useSendMessage = ({
       const funnelDetails = {
         run_id: runOwnerId,
         thread_id: cliFunnelKey(useChatStore.getState().chatSessionId),
-        model: shouldUseByok ? 'byok' : getSelectedFreebuffModel(),
-        harness: 'codebuff' as const,
+        model: shouldUseByok ? 'byok' : getSelectedTurboCodeModel(),
+        harness: 'turbocode' as const,
         has_attachments:
           (attachments?.length ??
             useChatStore.getState().pendingAttachments.length) > 0,
@@ -749,7 +749,7 @@ export const useSendMessage = ({
       }
 
       // Get SDK client
-      let client: Awaited<ReturnType<typeof getCodebuffClient>>
+      let client: Awaited<ReturnType<typeof getTurboCodeClient>>
       let byok: Awaited<ReturnType<typeof resolveByokConnection>> | undefined
       try {
         byok = selectedByok
@@ -760,7 +760,7 @@ export const useSendMessage = ({
         if (releaseIfStopped()) return
         logger.error(
           { error },
-          '[send-message] Failed to create Codebuff client',
+          '[send-message] Failed to create TurboCode client',
         )
         setMessages((prev) => [
           ...prev,
@@ -779,10 +779,10 @@ export const useSendMessage = ({
       if (!client) {
         logger.error(
           {},
-          '[send-message] No Codebuff client available. Please ensure you are authenticated.',
+          '[send-message] No TurboCode client available. Please ensure you are authenticated.',
         )
         // Show error to user instead of silently failing
-        const brandName = IS_FREEBUFF ? 'Freebuff' : 'Codebuff'
+        const brandName = IS_TURBOCODE ? 'TurboCode' : 'TurboCode'
         setMessages((prev) => [
           ...prev,
           createErrorChatMessage(
@@ -798,7 +798,7 @@ export const useSendMessage = ({
 
       // The session can end during the awaits above. An event turn must not
       // be the request that finds out: nobody asked for it.
-      if (wake && !shouldUseByok && freebuffChatNeedsAdmission()) {
+      if (wake && !shouldUseByok && turbocodeChatNeedsAdmission()) {
         setMessages((prev) => prev.filter((msg) => msg.id !== wake.anchor.id))
         finishPreflight()
         return
@@ -893,16 +893,16 @@ export const useSendMessage = ({
           },
         })
 
-        const freebuffInstanceId = getFreebuffInstanceId()
+        const turbocodeInstanceId = getTurboCodeInstanceId()
         // The user's reasoning picker choice, when they made one. Read HERE rather
         // than captured earlier so a mid-session change lands on the very next
         // message without restarting the session. Null means "send nothing",
         // which is what makes the server fall back to the catalog default —
         // sending the default explicitly instead would make every turn look
         // like a deliberate user choice and would override an agent's own
-        // declared reasoning (see applyFreebuffReasoningDefaults).
-        const freebuffReasoningEffort = IS_FREEBUFF
-          ? getSelectedFreebuffReasoningEffort()
+        // declared reasoning (see applyTurboCodeReasoningDefaults).
+        const turbocodeReasoningEffort = IS_TURBOCODE
+          ? getSelectedTurboCodeReasoningEffort()
           : null
         const priorByok = pinnedByokConnection(previousRunStateRef.current)
         if (
@@ -951,7 +951,7 @@ export const useSendMessage = ({
               agentDefinitions,
               eventHandlerState,
               signal: abortController.signal,
-              extraCodebuffMetadata: plan.extraCodebuffMetadata,
+              extraTurboCodeMetadata: plan.extraTurboCodeMetadata,
             }),
             plan.onModelEvent,
           ),
@@ -971,7 +971,7 @@ export const useSendMessage = ({
               prompt: effectivePrompt,
               content: messageContent,
               // A persisted run has a non-secret source pin. Never resume its
-              // transcript after switching to Freebuff or another BYOK revision.
+              // transcript after switching to TurboCode or another BYOK revision.
               previousRunState: previousRunStateForTurn,
               agentDefinitions,
               eventHandlerState,
@@ -982,15 +982,15 @@ export const useSendMessage = ({
               },
               observeChunk: (chunk) => runFunnel.chunk(chunk),
               signal: abortController.signal,
-              // BYOK never enters the Freebuff free-mode admission or budget path.
+              // BYOK never enters the TurboCode free-mode admission or budget path.
               costMode: byok ? 'normal' : AGENT_MODE_TO_COST_MODE[agentMode],
               ...(byok ? { byok } : {}),
-              extraCodebuffMetadata:
-                IS_FREEBUFF && !byok && freebuffInstanceId
+              extraTurboCodeMetadata:
+                IS_TURBOCODE && !byok && turbocodeInstanceId
                   ? {
-                      ...freebuffSessionMetadata(freebuffInstanceId),
-                      ...(freebuffReasoningEffort
-                        ? { freebuff_reasoning_effort: freebuffReasoningEffort }
+                      ...turbocodeSessionMetadata(turbocodeInstanceId),
+                      ...(turbocodeReasoningEffort
+                        ? { turbocode_reasoning_effort: turbocodeReasoningEffort }
                         : {}),
                       ...clientDescriptorMetadata(content),
                     }
@@ -1050,10 +1050,10 @@ export const useSendMessage = ({
               },
               promptIsContinuation: wake ? true : undefined,
               onBackgroundCommandExit:
-                IS_FREEBUFF &&
+                IS_TURBOCODE &&
                 !shouldUseByok &&
                 onBackgroundWake &&
-                freebuffBackgroundWakes()
+                turbocodeBackgroundWakes()
                   ? (exit) => {
                       seenExits.exited(exit)
                       onBackgroundWake({
@@ -1080,7 +1080,7 @@ export const useSendMessage = ({
 
         funnelDetails.model = shouldUseByok
           ? 'byok'
-          : getSelectedFreebuffModel()
+          : getSelectedTurboCodeModel()
         let runConfig = buildRunConfig()
 
         // Log a summary only: the full run config contains the entire
@@ -1113,7 +1113,7 @@ export const useSendMessage = ({
         // sponsor's run, so with no mailbox open it waits in the queue.
         if (!sponsored) activateSteering(runOwnerId)
         let runState = pinByokConnection(
-          await runWithFreebuffCatalogStaleRetry({
+          await runWithTurboCodeCatalogStaleRetry({
             run: (attempt) => {
               if (attempt > 0) {
                 // The catalog was refetched: rebuild the root so the same
@@ -1126,14 +1126,14 @@ export const useSendMessage = ({
                 )
                 funnelDetails.model = shouldUseByok
                   ? 'byok'
-                  : getSelectedFreebuffModel()
+                  : getSelectedTurboCodeModel()
                 runConfig = buildRunConfig()
               }
               runFunnel.accept()
               return client.run(runConfig as Parameters<typeof client.run>[0])
             },
             canRetry: () =>
-              IS_FREEBUFF &&
+              IS_TURBOCODE &&
               !sponsored &&
               !byok &&
               !abortController.signal.aborted &&
@@ -1272,7 +1272,7 @@ export const useSendMessage = ({
           updater,
           aiMessageId,
           wasAbortedByUser: abortController.signal.aborted,
-          // A sponsored turn is not billed to the user's Freebuff session, so
+          // A sponsored turn is not billed to the user's TurboCode session, so
           // none of the session-gate errors that assume it was apply; they are
           // read exactly as a BYOK turn's are.
           isByokRun: shouldUseByok || Boolean(sponsored),

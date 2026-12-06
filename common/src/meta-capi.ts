@@ -51,7 +51,7 @@ export type SendMetaConversionParams = {
   attribution: MetaConversionAttribution
   surface: CodingActivationSurface
   testEventCode?: string
-  eventSourceUrl?: 'https://freebuff.com/advertisers'
+  eventSourceUrl?: 'https://turbocode.com/advertisers'
   conversionValue?: MetaConversionValue
   /** Required on `Purchase`: which value milestone this is. */
   contentName?: string
@@ -89,7 +89,7 @@ export function buildMetaConversionBody(params: SendMetaConversionParams) {
         ...(params.surface === 'web'
           ? {
               event_source_url:
-                params.eventSourceUrl ?? 'https://freebuff.com/',
+                params.eventSourceUrl ?? 'https://turbocode.com/',
             }
           : {}),
         // Every key below identifies the PERSON, not the event's own network

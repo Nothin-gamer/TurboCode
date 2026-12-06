@@ -1,4 +1,4 @@
-import { LEAN_COMPACTION_POLICY } from '@codebuff/common/constants/compaction-policy'
+import { LEAN_COMPACTION_POLICY } from '@turbocode/common/constants/compaction-policy'
 
 import { createBase3CliRoot } from './base3'
 
@@ -10,7 +10,7 @@ import { createBase3CliRoot } from './base3'
 const definition = {
   ...createBase3CliRoot({
     model: 'anthropic/claude-haiku-5.5',
-    isFreebuff: true,
+    isTurboCode: true,
     noAskUser: true,
     noWeb: true,
     modelLabel: 'Claude Haiku 5.5',

@@ -11,9 +11,9 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 
-import { AnalyticsEvent } from '@codebuff/common/constants/analytics-events'
-import { getProjectFileTree } from '@codebuff/common/project-file-tree'
-import { getDefaultAgentDirs, getWebsiteUrl } from '@codebuff/sdk'
+import { AnalyticsEvent } from '@turbocode/common/constants/analytics-events'
+import { getProjectFileTree } from '@turbocode/common/project-file-tree'
+import { getDefaultAgentDirs, getWebsiteUrl } from '@turbocode/sdk'
 import {
   createCliRenderer,
   resolveRenderLib,
@@ -48,9 +48,9 @@ import {
   getAuthTokenDetails,
   loadStoredAuthToken,
 } from './utils/auth'
-import { resetCodebuffClient } from './utils/codebuff-client'
-import { setApiClientAuthToken } from './utils/codebuff-api'
-import { IS_FREEBUFF } from './utils/constants'
+import { resetTurboCodeClient } from './utils/turbocode-client'
+import { setApiClientAuthToken } from './utils/turbocode-api'
+import { IS_TURBOCODE } from './utils/constants'
 import {
   describeForeignPreload,
   foreignPreloadFrom,
@@ -98,7 +98,7 @@ import {
 import { applyOscDetectedTheme } from './utils/theme-system'
 
 import type { CliEnv } from './types/env'
-import type { FileTreeNode } from '@codebuff/common/util/file'
+import type { FileTreeNode } from '@turbocode/common/util/file'
 
 // Configure TanStack Query's focusManager for terminal environments
 // This is required because there's no browser visibility API in terminal apps
@@ -176,11 +176,11 @@ async function main(): Promise<void> {
   // still ran first and rejected the unknown flag).
   if (process.argv.includes('--smoke-tree-sitter')) {
     const wasmBinary = (
-      globalThis as { __CODEBUFF_TREE_SITTER_WASM_BINARY__?: Uint8Array }
-    ).__CODEBUFF_TREE_SITTER_WASM_BINARY__
+      globalThis as { __TURBOCODE_TREE_SITTER_WASM_BINARY__?: Uint8Array }
+    ).__TURBOCODE_TREE_SITTER_WASM_BINARY__
     const wasmPath = (
-      globalThis as { __CODEBUFF_TREE_SITTER_WASM_PATH__?: string }
-    ).__CODEBUFF_TREE_SITTER_WASM_PATH__
+      globalThis as { __TURBOCODE_TREE_SITTER_WASM_PATH__?: string }
+    ).__TURBOCODE_TREE_SITTER_WASM_PATH__
 
     // Diagnostic dump so CI logs (and bug reports) show exactly what
     // the runtime saw when smoke fails. process.execPath, the
@@ -287,17 +287,17 @@ async function main(): Promise<void> {
     process.exit(exitCode)
   }
 
-  // `freebuff doctor`: before OSC detection, sign-in or analytics, so it still runs when those
+  // `turbocode doctor`: before OSC detection, sign-in or analytics, so it still runs when those
   // are what is broken (doctor/index.ts).
   if (isDoctorInvocation(process.argv)) {
     process.exit(
       await runDoctorCommand({
         argv: process.argv,
-        packageName: IS_FREEBUFF ? 'freebuff' : 'codebuff',
+        packageName: IS_TURBOCODE ? 'turbocode' : 'turbocode',
         version: loadPackageVersion(),
         configDir: getConfigDir(),
         apiUrl: getWebsiteUrl(),
-        launcherVersion: getCliEnv().CODEBUFF_LAUNCHER_VERSION?.slice(0, 32) ?? null,
+        launcherVersion: getCliEnv().TURBOCODE_LAUNCHER_VERSION?.slice(0, 32) ?? null,
       }),
     )
   }
@@ -359,7 +359,7 @@ async function main(): Promise<void> {
   // keep it owner-only even if it was first created without a mode.
   tightenConfigDirMode()
 
-  // The Freebuff auth token lives in the OS keychain (auth-token-store.ts):
+  // The TurboCode auth token lives in the OS keychain (auth-token-store.ts):
   // load it before anything reads the credentials. Bounded and never throws.
   //
   // Not awaited inline. The keychain round-trip is IPC and used to sit ahead
@@ -446,12 +446,12 @@ async function main(): Promise<void> {
     hasAgentOverride: hasAgentOverride,
     continueChat,
     initialMode: initialMode ?? 'DEFAULT',
-    isFreeBuff: IS_FREEBUFF,
+    isTurboCode: IS_TURBOCODE,
     // The npm wrapper's version, null when not started by one. Wrappers never
     // update themselves, and only newer ones adopt an update the terminal
     // closed on, so this splits "pinned build" by install path.
     launcherVersion:
-      getCliEnv().CODEBUFF_LAUNCHER_VERSION?.slice(0, 32) ?? null,
+      getCliEnv().TURBOCODE_LAUNCHER_VERSION?.slice(0, 32) ?? null,
   })
   // The previous launch died on a fatal error and could only leave a local
   // report on its way out; ship it now (fatal-crash-report.ts).
@@ -468,7 +468,7 @@ async function main(): Promise<void> {
   // armed. If endpoint security terminates this process during that spawn, the
   // next --continue launch still has a prior row for the health dashboard's
   // rapid-resume and interruption joins.
-  if (IS_FREEBUFF && process.platform === 'win32') {
+  if (IS_TURBOCODE && process.platform === 'win32') {
     void drainClientLogs()
   }
 
@@ -483,7 +483,7 @@ async function main(): Promise<void> {
       homeAgentsDir: path.join(os.homedir(), '.agents'),
       interactive: Boolean(process.stdin.isTTY && process.stdout.isTTY),
       trustAll:
-        trustAgents || isTruthyOptIn(getCliEnv().CODEBUFF_TRUST_AGENT_DIRS),
+        trustAgents || isTruthyOptIn(getCliEnv().TURBOCODE_TRUST_AGENT_DIRS),
       storePath: getTrustStorePath(),
       prompt: promptForAgentDirTrust,
       notify: (message) => {
@@ -599,7 +599,7 @@ async function main(): Promise<void> {
         // Update the project root in the module state
         setProjectRoot(newProjectPath)
         // Reset client to ensure tools use the updated project root
-        resetCodebuffClient()
+        resetTurboCodeClient()
         // Save to recent projects list
         saveRecentProject(newProjectPath)
         // Update local state
@@ -651,7 +651,7 @@ async function main(): Promise<void> {
   // see in Task Manager, which nothing server-side can observe.
   startWindowsMachineProcessCensus()
   // Background, one-time; the descriptor reads `unknown` until it resolves.
-  if (IS_FREEBUFF) void startClientEnvironmentProbe()
+  if (IS_TURBOCODE) void startClientEnvironmentProbe()
 
   // The SDK defaults to process.emitWarning(), which bypasses OpenTUI's
   // console capture and overwrites whichever terminal rows were last drawn.
@@ -735,9 +735,9 @@ async function main(): Promise<void> {
 
   // Start the engaged-time heartbeat only once the interactive TUI is actually
   // live — reaching renderer creation means this is a real session (the
-  // login/publish/smoke-test commands all exit earlier). Freebuff-only, matching
+  // login/publish/smoke-test commands all exit earlier). TurboCode-only, matching
   // the MESSAGE_SENT DAU signal. Stopped in exitCliCleanly().
-  if (IS_FREEBUFF) {
+  if (IS_TURBOCODE) {
     startEngagementTracking()
   }
 

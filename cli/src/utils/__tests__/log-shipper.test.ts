@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { ensureCliTestEnv } from '../../__tests__/test-utils'
 
-import type { LogRecordInput } from '@codebuff/common/schemas/logs'
+import type { LogRecordInput } from '@turbocode/common/schemas/logs'
 
 ensureCliTestEnv()
 
@@ -65,7 +65,7 @@ describe('shipping an error', () => {
         provider: 'gravity',
         err: Object.assign(new Error('Unable to connect.'), {
           code: 'ECONNRESET',
-          path: 'https://freebuff.com/api/ads',
+          path: 'https://turbocode.com/api/ads',
         }),
       },
     })
@@ -76,7 +76,7 @@ describe('shipping an error', () => {
     expect(wire.data.err.message).toBe('Unable to connect.')
     expect(wire.data.err.name).toBe('Error')
     expect(wire.data.err.code).toBe('ECONNRESET')
-    expect(wire.data.err.path).toBe('https://freebuff.com/api/ads')
+    expect(wire.data.err.path).toBe('https://turbocode.com/api/ads')
   })
 
   test('leaves a record without a payload alone', () => {

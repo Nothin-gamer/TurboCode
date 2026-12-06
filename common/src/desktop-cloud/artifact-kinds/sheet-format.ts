@@ -1,5 +1,5 @@
 /**
- * Freebuff Sheets — showing values and reading what someone typed. Pure.
+ * TurboCode Sheets — showing values and reading what someone typed. Pure.
  *
  * Display is en-US unless the workbook names a `locale` (then Intl formats in it):
  * number 1,234.50 · currency $1,234.50 · percent 12.5% · date Nov 20, 2026.

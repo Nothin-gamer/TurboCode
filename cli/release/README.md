@@ -1,13 +1,13 @@
-# Codebuff has been replaced by Freebuff
+# TurboCode has been replaced by TurboCode
 
-Codebuff shut down on December 1, 2026. [Freebuff](https://freebuff.com) is the free replacement.
+TurboCode shut down on December 1, 2026. [TurboCode](https://turbocode.com) is the free replacement.
 
 ```bash
-npm uninstall -g codebuff
-npm install -g freebuff
-freebuff
+npm uninstall -g turbocode
+npm install -g turbocode
+turbocode
 ```
 
-Running `codebuff` now prints this notice and offers to start Freebuff for you.
+Running `turbocode` now prints this notice and offers to start TurboCode for you.
 
-Questions: `founders@freebuff.com`
+Questions: `founders@turbocode.com`

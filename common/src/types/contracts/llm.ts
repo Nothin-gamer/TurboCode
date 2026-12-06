@@ -7,7 +7,7 @@ import type {
 import type { ParamsExcluding } from '../function-params'
 import type { Logger } from './logger'
 import type { Model } from '../../old-constants'
-import type { Message } from '../messages/codebuff-message'
+import type { Message } from '../messages/turbocode-message'
 import type { ProviderMetadata } from '../messages/provider-metadata'
 import type { PromptResult } from '../../util/error'
 import type { generateText, streamText, ToolCallPart } from 'ai'
@@ -129,10 +129,10 @@ export type PromptAiSdkStreamFn = (
     localAgentTemplates?: Record<string, AgentTemplate>
     /** Cost mode - 'free' mode means 0 credits charged for all agents */
     costMode?: string
-    /** Extra key/values merged into the request's `codebuff_metadata` field.
-     *  Used to forward client-scoped identifiers (e.g. `freebuff_instance_id`)
+    /** Extra key/values merged into the request's `turbocode_metadata` field.
+     *  Used to forward client-scoped identifiers (e.g. `turbocode_instance_id`)
      *  that server-side gates read from the chat-completions body. */
-    extraCodebuffMetadata?: Record<string, string>
+    extraTurboCodeMetadata?: Record<string, string>
     sendAction: SendActionFn
     logger: Logger
     trackEvent: TrackEventFn
@@ -175,7 +175,7 @@ export type PromptAiSdkFn = (
 
 export type PromptAiSdkStructuredInput<T> = {
   apiKey: string
-  /** Freebuff's 'free' mode uses platform provider credentials. */
+  /** TurboCode's 'free' mode uses platform provider credentials. */
   costMode?: string
   runId: string
   messages: Message[]

@@ -8,10 +8,10 @@ import {
   isTestFilePath,
 } from '../run-state'
 
-import { getInitialSessionState } from '@codebuff/common/types/session-state'
-import type { CodebuffSpawn } from '@codebuff/common/types/spawn'
-import type { Logger } from '@codebuff/common/types/contracts/logger'
-import { getStubProjectFileContext } from '@codebuff/common/util/file'
+import { getInitialSessionState } from '@turbocode/common/types/session-state'
+import type { TurboCodeSpawn } from '@turbocode/common/types/spawn'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
+import { getStubProjectFileContext } from '@turbocode/common/util/file'
 
 /** Fake ChildProcess: streams the given stdout in fixed-size chunks after
  *  spawn returns, then closes with code 0 — unless killed first, in which
@@ -41,11 +41,11 @@ function makeLogger(events: Array<{ data: unknown; msg?: string }>): Logger {
   return { debug: record, info: record, warn: record, error: record }
 }
 
-function makeSpawn(outputs: Record<string, string>): CodebuffSpawn {
+function makeSpawn(outputs: Record<string, string>): TurboCodeSpawn {
   return ((command: string, args?: readonly string[]) => {
     const key = [command, ...(args ?? [])].join(' ')
     return fakeProc(outputs[key] ?? '')
-  }) as CodebuffSpawn
+  }) as TurboCodeSpawn
 }
 
 describe('getGitChanges', () => {
@@ -67,7 +67,7 @@ describe('getGitChanges', () => {
       }
       if (command === 'gh') throw new Error('spawn gh ENOENT')
       return fakeProc(outputs[[command, ...(args ?? [])].join(' ')] ?? '')
-    }) as CodebuffSpawn
+    }) as TurboCodeSpawn
 
     const result = await getGitChanges({
       cwd: '/repo',

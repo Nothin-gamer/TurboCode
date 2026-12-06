@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import {
-  FREEBUFF_GAME_PROTOCOL,
+  TURBOCODE_GAME_PROTOCOL,
   buildCommunityShareUrl,
   buildGameIframeUrl,
   buildGamePopoutUrl,
@@ -37,13 +37,13 @@ describe('game-bridge URL and parameter sanitization', () => {
   })
 
   test('buildGameIframeUrl forwards safe params without altering origin', () => {
-    const built = buildGameIframeUrl('https://knightfall.freebuff.site/?v=2', {
+    const built = buildGameIframeUrl('https://knightfall.turbocode.site/?v=2', {
       room: 'K7M2',
       mode: 'coop',
       ignored: 'drop-me',
     })
     const url = new URL(built)
-    expect(url.origin).toBe('https://knightfall.freebuff.site')
+    expect(url.origin).toBe('https://knightfall.turbocode.site')
     expect(url.searchParams.get('v')).toBe('2')
     expect(url.searchParams.get('room')).toBe('K7M2')
     expect(url.searchParams.get('mode')).toBe('coop')
@@ -51,7 +51,7 @@ describe('game-bridge URL and parameter sanitization', () => {
   })
 
   test('buildGamePopoutUrl places auth token strictly in the hash fragment and strips autofs from query', () => {
-    const built = buildGamePopoutUrl('https://neon-pulse.freebuff.site/', {
+    const built = buildGamePopoutUrl('https://neon-pulse.turbocode.site/', {
       params: { room: 'A9B2', mode: 'ctf', autofs: '1' },
       postId: '11111111-1111-4111-8111-111111111111',
       token: 'eyJhbGciOiJSUzI1NiJ9.payload.sig',
@@ -70,53 +70,53 @@ describe('game-bridge URL and parameter sanitization', () => {
 
   test('buildCommunityShareUrl strips autofs and encodes post id', () => {
     expect(
-      buildCommunityShareUrl('https://freebuff.com', 'post-123', {
+      buildCommunityShareUrl('https://turbocode.com', 'post-123', {
         room: 'K7M2',
         level: 'trenton',
         autofs: '1',
       }),
-    ).toBe('https://freebuff.com/community/p/post-123?room=K7M2&level=trenton')
+    ).toBe('https://turbocode.com/community/p/post-123?room=K7M2&level=trenton')
   })
 
   test('mergeGameParamsIntoLocation updates room params while preserving unrelated query keys', () => {
     expect(
       mergeGameParamsIntoLocation(
-        'https://freebuff.com/workspace-community-preview?view=project&id=crosscut&room=OLD1',
+        'https://turbocode.com/workspace-community-preview?view=project&id=crosscut&room=OLD1',
         { room: 'NEW9', mode: 'tdm' },
       ),
     ).toBe('/workspace-community-preview?view=project&id=crosscut&room=NEW9&mode=tdm')
   })
 
   test('parseGameBridgeOrigin accepts HTTPS and loopback HTTP, rejects javascript: and credentials', () => {
-    expect(parseGameBridgeOrigin('https://knightfall.freebuff.site/play')).toBe(
-      'https://knightfall.freebuff.site',
+    expect(parseGameBridgeOrigin('https://knightfall.turbocode.site/play')).toBe(
+      'https://knightfall.turbocode.site',
     )
     expect(parseGameBridgeOrigin('http://127.0.0.1:5173/')).toBe('http://127.0.0.1:5173')
     expect(parseGameBridgeOrigin('http://evil.example/')).toBeNull()
     expect(parseGameBridgeOrigin('javascript:alert(1)')).toBeNull()
-    expect(parseGameBridgeOrigin('https://user:pass@knightfall.freebuff.site')).toBeNull()
+    expect(parseGameBridgeOrigin('https://user:pass@knightfall.turbocode.site')).toBeNull()
   })
 
-  test('isEmbeddableCommunityPost embeds sites and official Freebuff-hosted game listings only', () => {
+  test('isEmbeddableCommunityPost embeds sites and official TurboCode-hosted game listings only', () => {
     expect(
       isEmbeddableCommunityPost({
         kind: 'site',
         category: 'tools',
-        url: 'https://demo.freebuff.site',
+        url: 'https://demo.turbocode.site',
       }),
     ).toBe(true)
     expect(
       isEmbeddableCommunityPost({
         kind: 'listing',
         category: 'games',
-        url: 'https://buffcraft.freebuff.app',
+        url: 'https://buffcraft.turbocode.app',
       }),
     ).toBe(true)
     expect(
       isEmbeddableCommunityPost({
         kind: 'listing',
         category: 'games',
-        url: 'https://knightfall.freebuff.site',
+        url: 'https://knightfall.turbocode.site',
       }),
     ).toBe(true)
     expect(
@@ -130,39 +130,39 @@ describe('game-bridge URL and parameter sanitization', () => {
       isEmbeddableCommunityPost({
         kind: 'listing',
         category: 'tools',
-        url: 'https://blank-website.freebuff.site',
+        url: 'https://blank-website.turbocode.site',
       }),
     ).toBe(false)
     expect(
       isEmbeddableCommunityPost({
         kind: 'site',
         category: 'games',
-        url: 'https://demo.freebuff.site',
+        url: 'https://demo.turbocode.site',
         embeddable: false,
       }),
     ).toBe(false)
   })
 
-  test('isGameTokenOriginAllowed and isGameTokenPostAllowed restrict tokens to Freebuff-hosted games only', () => {
-    expect(isGameTokenOriginAllowed('https://knightfall.freebuff.site')).toBe(true)
-    expect(isGameTokenOriginAllowed('https://buffcraft.freebuff.app')).toBe(true)
+  test('isGameTokenOriginAllowed and isGameTokenPostAllowed restrict tokens to TurboCode-hosted games only', () => {
+    expect(isGameTokenOriginAllowed('https://knightfall.turbocode.site')).toBe(true)
+    expect(isGameTokenOriginAllowed('https://buffcraft.turbocode.app')).toBe(true)
     expect(isGameTokenOriginAllowed('http://127.0.0.1:8787')).toBe(true)
     expect(isGameTokenOriginAllowed('https://evil.example.com')).toBe(false)
-    expect(isGameTokenOriginAllowed('https://knightfall.freebuff.site.evil.com')).toBe(false)
-    expect(isGameTokenOriginAllowed('https://nested.sub.freebuff.site')).toBe(false)
+    expect(isGameTokenOriginAllowed('https://knightfall.turbocode.site.evil.com')).toBe(false)
+    expect(isGameTokenOriginAllowed('https://nested.sub.turbocode.site')).toBe(false)
 
     expect(
       isGameTokenPostAllowed({
         kind: 'site',
         category: 'games',
-        url: 'https://knightfall.freebuff.site/',
+        url: 'https://knightfall.turbocode.site/',
       }),
     ).toBe(true)
     expect(
       isGameTokenPostAllowed({
         kind: 'site',
         category: 'tools',
-        url: 'https://demo.freebuff.site/',
+        url: 'https://demo.turbocode.site/',
       }),
     ).toBe(false)
     expect(
@@ -179,19 +179,19 @@ describe('parseGameToHostMessage', () => {
   test('accepts valid messages and clamps/sanitizes fields', () => {
     expect(
       parseGameToHostMessage({
-        protocol: FREEBUFF_GAME_PROTOCOL,
+        protocol: TURBOCODE_GAME_PROTOCOL,
         type: 'fb:sync-params',
         params: { room: 'Z4K8', bad: 'nope', mode: 'bad value!' },
       }),
     ).toEqual({
-      protocol: FREEBUFF_GAME_PROTOCOL,
+      protocol: TURBOCODE_GAME_PROTOCOL,
       type: 'fb:sync-params',
       params: { room: 'Z4K8' },
     })
 
     expect(
       parseGameToHostMessage({
-        protocol: FREEBUFF_GAME_PROTOCOL,
+        protocol: TURBOCODE_GAME_PROTOCOL,
         type: 'fb:report-score',
         board: 'weekly',
         score: 14500,
@@ -200,7 +200,7 @@ describe('parseGameToHostMessage', () => {
         meta: { wave: 9, hero: 'Hector', nested: { bad: 1 } },
       }),
     ).toEqual({
-      protocol: FREEBUFF_GAME_PROTOCOL,
+      protocol: TURBOCODE_GAME_PROTOCOL,
       type: 'fb:report-score',
       board: 'weekly',
       score: 14500,
@@ -211,7 +211,7 @@ describe('parseGameToHostMessage', () => {
 
     expect(
       parseGameToHostMessage({
-        protocol: FREEBUFF_GAME_PROTOCOL,
+        protocol: TURBOCODE_GAME_PROTOCOL,
         type: 'fb:feedback',
         context: 'level:ch2-barbehemoth',
         vote: 'up',
@@ -219,7 +219,7 @@ describe('parseGameToHostMessage', () => {
         note: '  loved the juggling! ',
       }),
     ).toEqual({
-      protocol: FREEBUFF_GAME_PROTOCOL,
+      protocol: TURBOCODE_GAME_PROTOCOL,
       type: 'fb:feedback',
       context: 'level:ch2-barbehemoth',
       vote: 'up',
@@ -232,7 +232,7 @@ describe('parseGameToHostMessage', () => {
     expect(parseGameToHostMessage({ protocol: 'wrong', type: 'fb:ready', gameId: 'x' })).toBeNull()
     expect(
       parseGameToHostMessage({
-        protocol: FREEBUFF_GAME_PROTOCOL,
+        protocol: TURBOCODE_GAME_PROTOCOL,
         type: 'fb:report-score',
         board: 'global',
         score: Number.NaN,
@@ -240,7 +240,7 @@ describe('parseGameToHostMessage', () => {
     ).toBeNull()
     expect(
       parseGameToHostMessage({
-        protocol: FREEBUFF_GAME_PROTOCOL,
+        protocol: TURBOCODE_GAME_PROTOCOL,
         type: 'fb:feedback',
         context: 'ch1',
         vote: 'maybe',

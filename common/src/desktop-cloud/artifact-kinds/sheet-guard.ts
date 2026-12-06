@@ -1,5 +1,5 @@
 /**
- * Freebuff Sheets — the two rules an edit must pass, checked the same way by the
+ * TurboCode Sheets — the two rules an edit must pass, checked the same way by the
  * page (`apply`) and the agent's sheet ops, by comparing the workbook before and
  * after the edit:
  *

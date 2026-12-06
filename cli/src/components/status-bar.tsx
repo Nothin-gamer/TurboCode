@@ -1,5 +1,5 @@
-import { FREEBUFF_DEFAULT_CONTEXT_WINDOW } from '@codebuff/common/constants/freebuff-models'
-import { freebuffSessionUntimed } from '@codebuff/common/util/freebuff-model-selection'
+import { TURBOCODE_DEFAULT_CONTEXT_WINDOW } from '@turbocode/common/constants/turbocode-models'
+import { turbocodeSessionUntimed } from '@turbocode/common/util/turbocode-model-selection'
 import { TextAttributes } from '@opentui/core'
 import React, { useEffect, useState } from 'react'
 
@@ -7,22 +7,22 @@ import { Button } from './button'
 import { ScrollToBottomButton } from './scroll-to-bottom-button'
 import { ShimmerText } from './shimmer-text'
 
-import { useFreebuffSessionProgress } from '../hooks/use-freebuff-session-progress'
+import { useTurboCodeSessionProgress } from '../hooks/use-turbocode-session-progress'
 import { useTheme } from '../hooks/use-theme'
 import { useChatStore } from '../state/chat-store'
-import { useFreebuffModelDirectory } from '../state/freebuff-catalog-store'
+import { useTurboCodeModelDirectory } from '../state/turbocode-catalog-store'
 import { useByokSelectionStore } from '../utils/byok'
-import { IS_FREEBUFF } from '../utils/constants'
+import { IS_TURBOCODE } from '../utils/constants'
 import { freebucksOf } from '../utils/freebucks'
 import { formatElapsedTime } from '../utils/format-elapsed-time'
 import { formatContextUsage } from '../utils/format-token-count'
 import {
-  FREEBUFF_COUNTDOWN_VISIBLE_MS,
-  formatFreebuffSessionCountdown,
-  formatFreebuffSessionRemaining,
-} from '../utils/freebuff-session-display'
+  TURBOCODE_COUNTDOWN_VISIBLE_MS,
+  formatTurboCodeSessionCountdown,
+  formatTurboCodeSessionRemaining,
+} from '../utils/turbocode-session-display'
 
-import type { FreebuffSessionResponse } from '../types/freebuff-session'
+import type { TurboCodeSessionResponse } from '../types/turbocode-session'
 import type { StatusIndicatorState } from '../utils/status-indicator-state'
 
 /** A small status-bar action button with hover-bold styling. */
@@ -64,7 +64,7 @@ interface StatusBarProps {
   statusIndicatorState: StatusIndicatorState
   onStop?: () => void
   onEndSession?: () => void
-  freebuffSession: FreebuffSessionResponse | null
+  turbocodeSession: TurboCodeSessionResponse | null
 }
 
 export const StatusBar = ({
@@ -74,7 +74,7 @@ export const StatusBar = ({
   statusIndicatorState,
   onStop,
   onEndSession,
-  freebuffSession,
+  turbocodeSession,
 }: StatusBarProps) => {
   const theme = useTheme()
   const byok = useByokSelectionStore((state) => state.selected)
@@ -114,24 +114,24 @@ export const StatusBar = ({
     return () => clearInterval(interval)
   }, [timerStartTime, shouldShowTimer, statusIndicatorState?.kind])
 
-  const sessionProgress = useFreebuffSessionProgress(freebuffSession)
+  const sessionProgress = useTurboCodeSessionProgress(turbocodeSession)
   // The clock this session draws: none on a row the server marks untimed for
   // this viewer, whose next hour starts on the next send without a question.
   const clock =
-    freebuffSession?.status === 'active' &&
-    freebuffSessionUntimed(freebuffSession.model, freebucksOf(freebuffSession))
+    turbocodeSession?.status === 'active' &&
+    turbocodeSessionUntimed(turbocodeSession.model, freebucksOf(turbocodeSession))
       ? null
       : sessionProgress
-  const modelDirectory = useFreebuffModelDirectory()
+  const modelDirectory = useTurboCodeModelDirectory()
   // A metered session is NOT unlimited, and the absence of `rateLimit` is no
   // longer evidence that it is: a Freebucks row carries no pool row at all, so
   // the old test reported "unlimited" for the one kind of session that was
   // actually bought. It still means unlimited off the meter, where an unpriced
   // row genuinely has no ceiling.
   const isUnlimited =
-    freebuffSession?.status === 'active' &&
-    !freebuffSession.rateLimit &&
-    freebucksOf(freebuffSession) === undefined
+    turbocodeSession?.status === 'active' &&
+    !turbocodeSession.rateLimit &&
+    freebucksOf(turbocodeSession) === undefined
 
   // Context occupancy of the main agent only: subagent states never land in
   // mainAgentState, so their tokens are excluded by construction. The store's
@@ -145,9 +145,9 @@ export const StatusBar = ({
       state.runState?.sessionState?.mainAgentState?.contextTokenCount,
   )
   const contextWindow =
-    freebuffSession?.status === 'active'
-      ? modelDirectory.contextWindow(freebuffSession.model)
-      : FREEBUFF_DEFAULT_CONTEXT_WINDOW
+    turbocodeSession?.status === 'active'
+      ? modelDirectory.contextWindow(turbocodeSession.model)
+      : TURBOCODE_DEFAULT_CONTEXT_WINDOW
   const contextUsage =
     contextTokenCount !== undefined
       ? formatContextUsage(contextTokenCount, contextWindow)
@@ -186,7 +186,7 @@ export const StatusBar = ({
         // The connection monitor starts optimistic; this state means a check failed.
         return (
           <span fg={theme.warning}>
-            {`Can't reach ${IS_FREEBUFF ? 'Freebuff' : 'Codebuff'}'s servers. Retrying… Try another network.`}
+            {`Can't reach ${IS_TURBOCODE ? 'TurboCode' : 'TurboCode'}'s servers. Retrying… Try another network.`}
           </span>
         )
 
@@ -221,13 +221,13 @@ export const StatusBar = ({
         }
         if (sessionProgress !== null) {
           const isUrgent =
-            clock !== null && clock.remainingMs < FREEBUFF_COUNTDOWN_VISIBLE_MS
+            clock !== null && clock.remainingMs < TURBOCODE_COUNTDOWN_VISIBLE_MS
           // One template string on purpose: conditional text-node children
           // inside a <span> trip OpenTUI's reconciler (see knowledge.md).
           const idleLabel = [
             isUnlimited
               ? 'unlimited'
-              : clock && formatFreebuffSessionRemaining(clock.remainingMs),
+              : clock && formatTurboCodeSessionRemaining(clock.remainingMs),
             contextUsage,
           ]
             .filter(Boolean)
@@ -263,7 +263,7 @@ export const StatusBar = ({
   const elapsedTimeContent = renderElapsedTime()
 
   // Show gray background when there's status indicator, timer, or when the
-  // freebuff session fill is visible (otherwise the fill would float over
+  // turbocode session fill is visible (otherwise the fill would float over
   // transparent space).
   const hasContent =
     statusIndicatorContent || elapsedTimeContent || sessionProgress !== null
@@ -341,18 +341,18 @@ export const StatusBar = ({
           )}
         {onEndSession &&
           statusIndicatorState.kind === 'idle' &&
-          freebuffSession?.status === 'active' && (
+          turbocodeSession?.status === 'active' && (
             <StatusActionButton onClick={onEndSession}>
               ✕ End session
             </StatusActionButton>
           )}
         {clock !== null &&
-          clock.remainingMs < FREEBUFF_COUNTDOWN_VISIBLE_MS &&
+          clock.remainingMs < TURBOCODE_COUNTDOWN_VISIBLE_MS &&
           statusIndicatorState.kind !== 'idle' &&
           !isUnlimited && (
             <text style={{ wrapMode: 'none' }}>
               <span fg={theme.warning} attributes={TextAttributes.BOLD}>
-                {formatFreebuffSessionCountdown(clock.remainingMs)}
+                {formatTurboCodeSessionCountdown(clock.remainingMs)}
               </span>
             </text>
           )}

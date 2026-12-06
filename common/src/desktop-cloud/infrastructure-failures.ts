@@ -5,7 +5,7 @@
  * wherever the turn's saved state or transcript says where it stood
  * (web/src/server/desktop-cloud/worker.ts); only the rest end with one of these.
  * Whatever broke them is not true of the next message, so the hosted window's
- * queue goes on past one instead of pausing (freebuff/web queue.ts). Recognised
+ * queue goes on past one instead of pausing (turbocode/web queue.ts). Recognised
  * by equality, and counted by these exact words (system-failed-sessions.ts):
  * change every side together.
  */

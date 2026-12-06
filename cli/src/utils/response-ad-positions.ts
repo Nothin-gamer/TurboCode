@@ -1,1 +1,1 @@
-export * from '@codebuff/common/util/response-ad-positions'
+export * from '@turbocode/common/util/response-ad-positions'

@@ -216,7 +216,7 @@ async function inventory(options: SetupImportOptions, visit: Visit) {
             name,
             name,
             undefined,
-            'This server has settings Freebuff cannot preserve.',
+            'This server has settings TurboCode cannot preserve.',
           )
         }
       }
@@ -275,7 +275,7 @@ async function inventory(options: SetupImportOptions, visit: Visit) {
             event,
             title,
             undefined,
-            'This hook event or format is unavailable in Freebuff.',
+            'This hook event or format is unavailable in TurboCode.',
           )
           continue
         }

@@ -1,5 +1,5 @@
 /**
- * Freebuff Data: the pure logic behind a dashboard, shared by the app and the server (the
+ * TurboCode Data: the pure logic behind a dashboard, shared by the app and the server (the
  * agent's `read_artifact` readout). Filtering, aggregation, KPI values and deltas, chart
  * series, sorting, number and date formatting, freshness, and the plain-text summaries "Ask
  * Buffy" hands the chat. No React, no DOM.

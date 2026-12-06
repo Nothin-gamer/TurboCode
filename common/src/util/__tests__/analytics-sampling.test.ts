@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'bun:test'
 
-import { AnalyticsEvent } from '@codebuff/common/constants/analytics-events'
+import { AnalyticsEvent } from '@turbocode/common/constants/analytics-events'
 
 import {
   isFullTelemetryEnabled,
@@ -9,10 +9,10 @@ import {
 } from '../analytics-sampling'
 
 const ORIGINAL_ENV = {
-  CODEBUFF_FULL_TELEMETRY: process.env.CODEBUFF_FULL_TELEMETRY,
-  CODEBUFF_FULL_TELEMETRY_IDS: process.env.CODEBUFF_FULL_TELEMETRY_IDS,
-  CODEBUFF_FULL_TELEMETRY_USER_IDS:
-    process.env.CODEBUFF_FULL_TELEMETRY_USER_IDS,
+  TURBOCODE_FULL_TELEMETRY: process.env.TURBOCODE_FULL_TELEMETRY,
+  TURBOCODE_FULL_TELEMETRY_IDS: process.env.TURBOCODE_FULL_TELEMETRY_IDS,
+  TURBOCODE_FULL_TELEMETRY_USER_IDS:
+    process.env.TURBOCODE_FULL_TELEMETRY_USER_IDS,
 }
 
 function restoreEnv() {
@@ -82,15 +82,15 @@ describe('analytics sampling', () => {
   })
 
   it('honors full telemetry env flags and allowlists', () => {
-    process.env.CODEBUFF_FULL_TELEMETRY = 'true'
+    process.env.TURBOCODE_FULL_TELEMETRY = 'true'
     expect(
       isFullTelemetryEnabled({
         distinctId: 'anyone',
       }),
     ).toBe(true)
 
-    delete process.env.CODEBUFF_FULL_TELEMETRY
-    process.env.CODEBUFF_FULL_TELEMETRY_IDS = 'user-2,person@example.com'
+    delete process.env.TURBOCODE_FULL_TELEMETRY
+    process.env.TURBOCODE_FULL_TELEMETRY_IDS = 'user-2,person@example.com'
 
     expect(
       isFullTelemetryEnabled({

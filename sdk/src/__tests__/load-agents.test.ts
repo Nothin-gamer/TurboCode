@@ -46,7 +46,7 @@ describe('loadLocalAgents', () => {
   let agentsDir: string
 
   beforeEach(() => {
-    tempDir = mkdtempSync(path.join(os.tmpdir(), 'codebuff-sdk-load-agents-'))
+    tempDir = mkdtempSync(path.join(os.tmpdir(), 'turbocode-sdk-load-agents-'))
     agentsDir = path.join(tempDir, '.agents')
   })
 
@@ -1004,7 +1004,7 @@ describe('loadLocalAgents', () => {
     // Other tools install third-party code under the shared ~/.agents/vendor;
     // importing it ran a plugin hook that called process.exit(0) in the CLI.
     test('skips vendor/', async () => {
-      const marker = '__codebuffVendorImported'
+      const marker = '__turbocodeVendorImported'
       mkdirSync(path.join(agentsDir, 'vendor', 'plugin'), { recursive: true })
       writeAgentFile(
         agentsDir,

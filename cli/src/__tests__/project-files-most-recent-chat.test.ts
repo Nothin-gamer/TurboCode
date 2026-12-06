@@ -12,14 +12,14 @@ const { getMostRecentChatDir, setProjectRoot } = await import(
   '../project-files'
 )
 
-const originalConfigDir = process.env.FREEBUFF_CONFIG_DIR
+const originalConfigDir = process.env.TURBOCODE_CONFIG_DIR
 let tempRoot = ''
 
 afterEach(() => {
   if (originalConfigDir === undefined) {
-    delete process.env.FREEBUFF_CONFIG_DIR
+    delete process.env.TURBOCODE_CONFIG_DIR
   } else {
-    process.env.FREEBUFF_CONFIG_DIR = originalConfigDir
+    process.env.TURBOCODE_CONFIG_DIR = originalConfigDir
   }
   if (tempRoot) fs.rmSync(tempRoot, { recursive: true, force: true })
   tempRoot = ''
@@ -30,7 +30,7 @@ describe('getMostRecentChatDir', () => {
     tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-recent-chat-'))
     const project = path.join(tempRoot, 'my-project')
     fs.mkdirSync(project)
-    process.env.FREEBUFF_CONFIG_DIR = path.join(tempRoot, 'config')
+    process.env.TURBOCODE_CONFIG_DIR = path.join(tempRoot, 'config')
     setProjectRoot(project)
     const chats = path.join(tempRoot, 'config', 'projects', 'my-project', 'chats')
 

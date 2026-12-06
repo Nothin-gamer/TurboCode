@@ -13,8 +13,8 @@ import { clipLongLine } from '../../../common/src/util/file-read-limits'
 import { formatCodeSearchOutput } from '../../../common/src/util/format-code-search'
 import { getBundledRgPath } from '../native/ripgrep'
 
-import type { CodebuffToolOutput } from '../../../common/src/tools/list'
-import { Logger } from '@codebuff/common/types/contracts/logger'
+import type { TurboCodeToolOutput } from '../../../common/src/tools/list'
+import { Logger } from '@turbocode/common/types/contracts/logger'
 import { missingDirectoryError } from './run-terminal-command'
 import type {
   TerminalCommandBroker,
@@ -25,7 +25,7 @@ import type {
 // These are searched in addition to '.' to ensure important config/workflow files are discoverable.
 // Exported so the sponsored broker can admit exactly these search paths and no others.
 export const INCLUDED_HIDDEN_DIRS: readonly string[] = [
-  '.agents', // Codebuff agent definitions
+  '.agents', // TurboCode agent definitions
   '.claude', // Claude settings
   '.github', // GitHub Actions, workflows, issue templates
   '.gitlab', // GitLab CI configuration
@@ -60,7 +60,7 @@ export function codeSearch({
   signal?: AbortSignal
   /** Routes ripgrep through a host-provided process boundary. */
   processBroker?: TerminalCommandBroker
-}): Promise<CodebuffToolOutput<'code_search'>> {
+}): Promise<TurboCodeToolOutput<'code_search'>> {
   return new Promise((resolve) => {
     let isResolved = false
 
@@ -612,5 +612,5 @@ export function ripgrepFailureMessage(
   const code = (error as NodeJS.ErrnoException | null)?.code
   const message = error instanceof Error ? error.message : String(error)
   const binaryMissing = code === 'ENOENT' && !fs.existsSync(rgPath)
-  return `Failed to execute ripgrep: ${message}.${binaryMissing ? ` Vendored ripgrep not found at ${rgPath}; ensure @codebuff/sdk is up-to-date or set CODEBUFF_RG_PATH.` : ''}`
+  return `Failed to execute ripgrep: ${message}.${binaryMissing ? ` Vendored ripgrep not found at ${rgPath}; ensure @turbocode/sdk is up-to-date or set TURBOCODE_RG_PATH.` : ''}`
 }

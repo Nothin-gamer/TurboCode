@@ -4,7 +4,7 @@ export const CLOUD_SKILL_MAX_RESOURCE_FILES = 100
 export const CLOUD_SKILL_MAX_DESCRIPTION_CHARS = 1000
 export const CLOUD_SKILL_MAX_INSTRUCTIONS_CHARS = 50000
 export const CLOUD_SKILL_MAX_RESOURCE_CHARS = 100000
-/** Per account: the library is one row of `freebuff_account_skills`. */
+/** Per account: the library is one row of `turbocode_account_skills`. */
 export const ACCOUNT_SKILLS_MAX_COUNT = 50
 export const ACCOUNT_SKILLS_MAX_BYTES = 2_500_000
 /** A folder is a label on a skill, shown as a group in Settings → Skills. */

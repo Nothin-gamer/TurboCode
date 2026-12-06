@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { createComposerIntentScheduler } from '@codebuff/common/ads/composer-intent-scheduler'
+import { createComposerIntentScheduler } from '@turbocode/common/ads/composer-intent-scheduler'
 
 /**
  * What `useComposerIntentAd` relies on when its gate closes (an ad-network

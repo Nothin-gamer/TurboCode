@@ -1,6 +1,6 @@
-import { writeTodosParams } from '@codebuff/common/tools/params/tool/write-todos'
+import { writeTodosParams } from '@turbocode/common/tools/params/tool/write-todos'
 
-import type { Message } from '@codebuff/common/types/messages/codebuff-message'
+import type { Message } from '@turbocode/common/types/messages/turbocode-message'
 
 export const TODO_LOOP_RECOVERY_TAG = 'TODO_LOOP_RECOVERY'
 export const TODO_LOOP_RECOVERY_THRESHOLD = 3

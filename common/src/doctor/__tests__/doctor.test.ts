@@ -17,16 +17,16 @@ describe('redaction', () => {
   test('paths keep only their last folder, and the home, user and emails go', () => {
     expect(redact.path('/Users/alice/code/my-repo')).toBe('~/…/my-repo')
     expect(redact.path('/srv/projects/app')).toBe('/…/app')
-    const text = redact.text('EACCES: open /Users/alice/code/secret-plan/notes.txt for alice (alice@example.com) at https://api.freebuff.com/v1')
+    const text = redact.text('EACCES: open /Users/alice/code/secret-plan/notes.txt for alice (alice@example.com) at https://api.turbocode.com/v1')
     expect(text).not.toContain('secret-plan')
     expect(text).not.toContain('alice')
     expect(text).toContain('<email>')
-    expect(text).toContain('https://api.freebuff.com/v1')
+    expect(text).toContain('https://api.turbocode.com/v1')
   })
 
   test('Windows paths and secrets are redacted', () => {
     const win = createRedactor({ home: 'C:\\Users\\Bob', username: 'Bob' })
-    expect(win.text('EPERM C:\\Users\\Bob\\AppData\\Roaming\\Freebuff\\state.json')).toBe('EPERM ~/…/state.json')
+    expect(win.text('EPERM C:\\Users\\Bob\\AppData\\Roaming\\TurboCode\\state.json')).toBe('EPERM ~/…/state.json')
     expect(redact.text('Authorization: Bearer abcdefghijklmnop token=xyz123456')).not.toMatch(/abcdefghijklmnop|xyz123456/)
   })
 
@@ -119,28 +119,28 @@ describe('network', () => {
     expect(classifyNetworkError({ code: 'ConnectionRefused' })).toBe('refused')
     expect(classifyNetworkError({ name: 'TimeoutError' })).toBe('timeout')
     expect(classifyNetworkError({ code: 'SELF_SIGNED_CERT_IN_CHAIN' })).toBe('tls')
-    const [api] = endpointFindings([{ endpoint: { id: 'api', label: 'the Freebuff API', url: 'x' }, ms: 1, ok: false, error: 'tls' }])
+    const [api] = endpointFindings([{ endpoint: { id: 'api', label: 'the TurboCode API', url: 'x' }, ms: 1, ok: false, error: 'tls' }])
     expect(api!.title).toContain('HTTPS is being intercepted')
     expect(api!.detail).toContain('antivirus')
   })
 
   test('an antivirus issuer or a rejected chain is interception', () => {
-    expect(tlsFinding('api.freebuff.com', { authorized: true, authorizationError: null, issuers: ["Let's Encrypt / R11"] }).id).toBe('tls.ok')
-    const av = tlsFinding('api.freebuff.com', { authorized: true, authorizationError: null, issuers: ['Avast Web/Mail Shield / Avast Web/Mail Shield Root'] })
+    expect(tlsFinding('api.turbocode.com', { authorized: true, authorizationError: null, issuers: ["Let's Encrypt / R11"] }).id).toBe('tls.ok')
+    const av = tlsFinding('api.turbocode.com', { authorized: true, authorizationError: null, issuers: ['Avast Web/Mail Shield / Avast Web/Mail Shield Root'] })
     expect(av).toMatchObject({ id: 'tls.intercepted', severity: 'warning' })
     expect(tlsFinding('x', { authorized: false, authorizationError: 'SELF_SIGNED_CERT_IN_CHAIN', issuers: [] }).severity).toBe('error')
   })
 
   test('hosts entries for our domains are found, comments ignored', () => {
-    const entries = hostsFileEntries('127.0.0.1 localhost\n0.0.0.0 api.freebuff.com # blocked\n# 1.2.3.4 codebuff.com\n10.0.0.1 www.codebuff.com other.test')
-    expect(entries).toEqual([{ address: '0.0.0.0', host: 'api.freebuff.com' }, { address: '10.0.0.1', host: 'www.codebuff.com' }])
+    const entries = hostsFileEntries('127.0.0.1 localhost\n0.0.0.0 api.turbocode.com # blocked\n# 1.2.3.4 turbocode.com\n10.0.0.1 www.turbocode.com other.test')
+    expect(entries).toEqual([{ address: '0.0.0.0', host: 'api.turbocode.com' }, { address: '10.0.0.1', host: 'www.turbocode.com' }])
     expect(hostsFinding(entries).severity).toBe('error')
     expect(hostsFinding([]).severity).toBe('ok')
   })
 
   test('DNS answers pointing at a local address are flagged', async () => {
-    const found = await dnsFindings(['freebuff.com', 'codebuff.com'], async host => (host === 'freebuff.com' ? ['0.0.0.0'] : ['104.18.1.1']))
-    expect(found.map(f => f.id)).toEqual(['dns.blocked.freebuff.com'])
+    const found = await dnsFindings(['turbocode.com', 'turbocode.com'], async host => (host === 'turbocode.com' ? ['0.0.0.0'] : ['104.18.1.1']))
+    expect(found.map(f => f.id)).toEqual(['dns.blocked.turbocode.com'])
   })
 
   test('proxies are reported by host and port only, and a dead one is an error', async () => {
@@ -160,12 +160,12 @@ describe('network', () => {
 
 describe('system', () => {
   test('synced folders are recognised by their default names', () => {
-    expect(syncProviderFor('C:\\Users\\Bob\\OneDrive\\Freebuff')).toBe('OneDrive')
+    expect(syncProviderFor('C:\\Users\\Bob\\OneDrive\\TurboCode')).toBe('OneDrive')
     expect(syncProviderFor('C:\\Users\\Bob\\OneDrive - Contoso\\x')).toBe('OneDrive')
     expect(syncProviderFor('/Users/a/Dropbox (Personal)/x')).toBe('Dropbox')
     expect(syncProviderFor('/Users/a/Library/Mobile Documents/com~apple~CloudDocs/x')).toBe('iCloud Drive')
     expect(syncProviderFor('/Users/a/Library/CloudStorage/GoogleDrive-a@b.com/My Drive/x')).toBe('Google Drive')
-    expect(syncProviderFor('/Users/a/.config/freebuff-desktop')).toBeNull()
+    expect(syncProviderFor('/Users/a/.config/turbocode-desktop')).toBeNull()
   })
 
   test('disk thresholds', async () => {

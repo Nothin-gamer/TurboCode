@@ -6,7 +6,7 @@ import {
   jsonToolResult,
   mediaToolResult,
   userMessage,
-} from '@codebuff/common/util/messages'
+} from '@turbocode/common/util/messages'
 
 import {
   capToolResultImages,
@@ -18,7 +18,7 @@ import {
   MAX_ATTACHED_TOOL_IMAGES,
 } from '../tool-images'
 
-import type { Message, ToolMessage } from '@codebuff/common/types/messages/codebuff-message'
+import type { Message, ToolMessage } from '@turbocode/common/types/messages/turbocode-message'
 
 const image = (chars: number, tag = 'a') => tag.repeat(chars)
 

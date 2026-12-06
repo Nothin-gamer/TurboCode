@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test'
-import { createTestAgentRuntimeParams } from '@codebuff/common/testing/fixtures/agent-runtime'
+import { createTestAgentRuntimeParams } from '@turbocode/common/testing/fixtures/agent-runtime'
 
 import { assertUserContentSize, boundToolResult } from '../context-size-guard'
 import { countTokensMessages } from '../token-counter'
 
-import type { ToolMessage } from '@codebuff/common/types/messages/codebuff-message'
+import type { ToolMessage } from '@turbocode/common/types/messages/turbocode-message'
 
 const getMockAgentTemplate = () => createTestAgentRuntimeParams().agentTemplate
 

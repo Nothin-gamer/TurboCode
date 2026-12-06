@@ -1,4 +1,4 @@
-import { PLACEMENT_SLOTS } from '../constants/freebuff-placements'
+import { PLACEMENT_SLOTS } from '../constants/turbocode-placements'
 import { canonicalPlacementId } from './placement-aliases'
 import { isMobileAdPlacement } from './mobile-placements'
 import { isWebDesktopPlacement } from './web-desktop-placements'
@@ -56,9 +56,9 @@ export function adTargetingSurface(
   if (slot === 'cli' || slot === 'desktop') {
     if (client !== 'native') return null
     // An old placement name cannot make a CLI caller eligible for Desktop ads.
-    if (slot === 'desktop' && !/^Freebuff-Desktop\//i.test(userAgent ?? ''))
+    if (slot === 'desktop' && !/^TurboCode-Desktop\//i.test(userAgent ?? ''))
       return null
-    if (slot === 'cli' && /^Freebuff-Desktop\//i.test(userAgent ?? ''))
+    if (slot === 'cli' && /^TurboCode-Desktop\//i.test(userAgent ?? ''))
       return null
     return slot
   }

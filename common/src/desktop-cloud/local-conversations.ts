@@ -1,5 +1,5 @@
 import type { ReasoningEffort } from '../constants/reasoning-effort'
-import type { FreebuffModelCatalog } from '../types/freebuff-model-catalog'
+import type { TurboCodeModelCatalog } from '../types/turbocode-model-catalog'
 import type { WorkspacePreferencesPatch } from './workspace-preferences'
 
 /** Additive hosted-Desktop capability. IDs here are local selectors, never cloud chat IDs. */
@@ -54,11 +54,11 @@ export type LocalConversationQuestion = {
   }>
 }
 export type LocalConversationModels = {
-  harness: 'codebuff' | import('./agents').NativeCliAgent
+  harness: 'turbocode' | import('./agents').NativeCliAgent
   model: string
   effort: ReasoningEffort | null
   /** Native catalog and CLI discovery; never credentials or filesystem paths. */
-  catalog: FreebuffModelCatalog | null
+  catalog: TurboCodeModelCatalog | null
   cliModels: Array<{
     id: string
     label: string

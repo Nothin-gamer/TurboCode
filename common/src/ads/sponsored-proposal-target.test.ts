@@ -10,15 +10,15 @@ describe('repoFullNameFromRemote', () => {
   // one key, or the same repository is two targets depending on how it was
   // cloned.
   for (const remote of [
-    'https://github.com/codebuff/freebuff.git',
-    'https://github.com/codebuff/freebuff',
-    'git@github.com:codebuff/freebuff.git',
-    'ssh://git@github.com/codebuff/freebuff.git',
-    'https://user:token@github.com/codebuff/freebuff.git',
-    '  git@github.com:Codebuff/Freebuff.git  ',
+    'https://github.com/turbocode/turbocode.git',
+    'https://github.com/turbocode/turbocode',
+    'git@github.com:turbocode/turbocode.git',
+    'ssh://git@github.com/turbocode/turbocode.git',
+    'https://user:token@github.com/turbocode/turbocode.git',
+    '  git@github.com:TurboCode/TurboCode.git  ',
   ]) {
     test(`resolves ${remote.trim()}`, () => {
-      expect(repoFullNameFromRemote(remote)).toBe('codebuff/freebuff')
+      expect(repoFullNameFromRemote(remote)).toBe('turbocode/turbocode')
     })
   }
 
@@ -60,32 +60,32 @@ describe('repoFullNameFromRemote', () => {
 
 describe('normalizeRepoFullName', () => {
   test('lowercases, so one repository is never two targets', () => {
-    expect(normalizeRepoFullName('Codebuff/Freebuff')).toBe(
-      'codebuff/freebuff',
+    expect(normalizeRepoFullName('TurboCode/TurboCode')).toBe(
+      'turbocode/turbocode',
     )
   })
 
   test('drops a trailing .git and surrounding slashes', () => {
-    expect(normalizeRepoFullName('/codebuff/freebuff.git/')).toBe(
-      'codebuff/freebuff',
+    expect(normalizeRepoFullName('/turbocode/turbocode.git/')).toBe(
+      'turbocode/turbocode',
     )
   })
 
   // This string becomes an index key and travels in a query parameter, so the
   // shape is a gate rather than a formatting nicety.
   for (const raw of [
-    'codebuff',
-    'codebuff/freebuff/extra',
+    'turbocode',
+    'turbocode/turbocode/extra',
     '../../etc/passwd',
     // `.` is inside the character class, so a dot-only segment matched the
     // shape test whole and a traversal reached the index key wearing exactly
     // the form the gate exists to enforce.
     '../..',
     './.',
-    'codebuff/..',
-    '../freebuff',
-    'codebuff/free buff',
-    'https://github.com/codebuff/freebuff',
+    'turbocode/..',
+    '../turbocode',
+    'turbocode/free buff',
+    'https://github.com/turbocode/turbocode',
     '',
   ]) {
     test(`refuses ${JSON.stringify(raw)}`, () => {

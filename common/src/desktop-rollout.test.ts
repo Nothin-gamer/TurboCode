@@ -7,7 +7,7 @@ import {
   writeDesktopRolloutMarker,
 } from './desktop-rollout'
 
-const NOTES = '## Freebuff Desktop v0.1.0\n\n### Downloads\n'
+const NOTES = '## TurboCode Desktop v0.1.0\n\n### Downloads\n'
 
 describe('desktop rollout marker', () => {
   test('round-trips through release notes and stays a single hidden line', () => {
@@ -16,7 +16,7 @@ describe('desktop rollout marker', () => {
       percent: 10,
     })
     expect(body).toBe(
-      `${NOTES.trimEnd()}\n\n<!-- freebuff-desktop-rollout {"since":"0.1.0","percent":10} -->\n`,
+      `${NOTES.trimEnd()}\n\n<!-- turbocode-desktop-rollout {"since":"0.1.0","percent":10} -->\n`,
     )
     expect(readDesktopRolloutMarker(body)).toEqual({
       since: '0.1.0',
@@ -27,7 +27,7 @@ describe('desktop rollout marker', () => {
       since: '0.1.0',
       percent: 20,
     })
-    expect(ramped.match(/freebuff-desktop-rollout/g)).toHaveLength(1)
+    expect(ramped.match(/turbocode-desktop-rollout/g)).toHaveLength(1)
     expect(readDesktopRolloutMarker(ramped)).toEqual({
       since: '0.1.0',
       percent: 20,
@@ -41,11 +41,11 @@ describe('desktop rollout marker', () => {
 
   test('a marker it cannot read throws rather than reading as no rollout', () => {
     for (const marker of [
-      '<!-- freebuff-desktop-rollout {"since":"0.1.0"} -->',
-      '<!-- freebuff-desktop-rollout {"since":"0.1.0","percent":101} -->',
-      '<!-- freebuff-desktop-rollout {"since":"0.1.0","percent":12.5} -->',
-      '<!-- freebuff-desktop-rollout {"since":"v0.1.0","percent":10} -->',
-      '<!-- freebuff-desktop-rollout {since:0.1.0} -->',
+      '<!-- turbocode-desktop-rollout {"since":"0.1.0"} -->',
+      '<!-- turbocode-desktop-rollout {"since":"0.1.0","percent":101} -->',
+      '<!-- turbocode-desktop-rollout {"since":"0.1.0","percent":12.5} -->',
+      '<!-- turbocode-desktop-rollout {"since":"v0.1.0","percent":10} -->',
+      '<!-- turbocode-desktop-rollout {since:0.1.0} -->',
       `${formatDesktopRolloutMarker({ since: '0.1.0', percent: 10 })}\n${formatDesktopRolloutMarker({ since: '0.1.0', percent: 20 })}`,
     ])
       expect(() => readDesktopRolloutMarker(`${NOTES}${marker}`)).toThrow()

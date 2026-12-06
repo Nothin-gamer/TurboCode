@@ -22,7 +22,7 @@
 
 import { create } from 'zustand'
 
-import { FREEBUFF_WEB_URL } from '../login/constants'
+import { TURBOCODE_WEB_URL } from '../login/constants'
 import { logger } from '../utils/logger'
 import { createHttpProfileSurveyClient } from '../utils/profile-survey-api'
 import {
@@ -41,7 +41,7 @@ import {
 } from '../utils/profile-survey-machine'
 
 import type { ProfileSurveyClient } from '../utils/profile-survey-api'
-import type { SponsoredSurveyClient } from '@codebuff/common/constants/freebuff-sponsored-survey-client'
+import type { SponsoredSurveyClient } from '@turbocode/common/constants/turbocode-sponsored-survey-client'
 import type {
   ProfileSurveyEffect,
   ProfileSurveyInput,
@@ -305,7 +305,7 @@ function runEffect(effect: ProfileSurveyEffect): void {
         profileSurveyCompletionLines(
           response.rewardedFreebucks,
           current.questions.length,
-          `${FREEBUFF_WEB_URL.replace(/\/+$/, '')}/account`,
+          `${TURBOCODE_WEB_URL.replace(/\/+$/, '')}/account`,
         ),
       )
     }

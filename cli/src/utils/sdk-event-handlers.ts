@@ -38,7 +38,7 @@ import type { MessageUpdater } from './message-updater'
 import type { StreamController } from '../hooks/stream-state'
 import type { StreamStatus } from '../hooks/use-message-queue'
 import type { ContentBlock, ToolContentBlock } from '../types/chat'
-import type { Logger } from '@codebuff/common/types/contracts/logger'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
 import type {
   PrintModeError,
   PrintModeEvent as SDKEvent,
@@ -48,8 +48,8 @@ import type {
   PrintModeToolCall,
   PrintModeToolInput,
   PrintModeToolResult,
-} from '@codebuff/common/types/print-mode'
-import type { ToolName } from '@codebuff/sdk'
+} from '@turbocode/common/types/print-mode'
+import type { ToolName } from '@turbocode/sdk'
 import type { MutableRefObject } from 'react'
 
 export type SetStreamingAgentsFn = (
@@ -529,7 +529,7 @@ const handleStreamError = (state: EventHandlerState, event: PrintModeError) => {
 // the SDK's stream callback chain (sdk run.ts -> agent-runtime tool executor ->
 // stream parser). A throw from a UI state update therefore escaped as an
 // unhandled rejection, and the process-level handler turned it into a fatal
-// exit: the agent run, the chat and the Freebuff session all died with it.
+// exit: the agent run, the chat and the TurboCode session all died with it.
 // Reported on Arch after 29 hours of uptime: React's "Maximum update depth
 // exceeded" (#185), raised by the store notification inside
 // `setStreamingAgents` (updateStreamingAgents <- handleToolCall).

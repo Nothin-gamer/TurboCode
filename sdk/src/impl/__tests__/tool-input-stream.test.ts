@@ -8,7 +8,7 @@ import { afterEach, expect, it } from 'bun:test'
 
 import { promptAiSdkStream } from '../llm'
 
-import type { StreamChunk } from '@codebuff/common/types/contracts/llm'
+import type { StreamChunk } from '@turbocode/common/types/contracts/llm'
 
 const sse = (...events: unknown[]) =>
   events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join('')

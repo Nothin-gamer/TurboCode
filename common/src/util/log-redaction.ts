@@ -152,7 +152,7 @@ const QUERY_PARAMS_MARKER = '\nparams: '
 /**
  * A drizzle `DrizzleQueryError` without its bound values. Drizzle writes every
  * param into `message` (and so into `stack`) as well as `params`, and the
- * values of an auth write are credentials: on 2026-10-19 freebuff-web logged a
+ * values of an auth write are credentials: on 2026-10-19 turbocode-web logged a
  * Google access token and ID token from a failed `linkAccount` insert. The
  * statement and the `cause` holding the Postgres reason are kept; the params
  * become their count. Any other value is returned unchanged.

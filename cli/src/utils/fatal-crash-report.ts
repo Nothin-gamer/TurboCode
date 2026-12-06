@@ -33,8 +33,8 @@ export type FatalCrashReport = {
   arch: string
   uptimeSeconds: number
   crashedAt: string
-  /** Whether a Freebuff hour was live, i.e. resumable by the next launch. */
-  heldFreebuffSession: boolean
+  /** Whether a TurboCode hour was live, i.e. resumable by the next launch. */
+  heldTurboCodeSession: boolean
 }
 
 function reportPath(dir: string): string {
@@ -54,7 +54,7 @@ export function buildFatalCrashReport(
   label: string,
   error: unknown,
   context: {
-    heldFreebuffSession: boolean
+    heldTurboCodeSession: boolean
     version?: string
     now?: number
     uptimeSeconds?: number
@@ -75,12 +75,12 @@ export function buildFatalCrashReport(
       .join('\n')
       .slice(0, MAX_STACK_CHARS),
     crashedVersion:
-      context.version ?? getCliEnv().CODEBUFF_CLI_VERSION ?? 'dev',
+      context.version ?? getCliEnv().TURBOCODE_CLI_VERSION ?? 'dev',
     platform: process.platform,
     arch: process.arch,
     uptimeSeconds: Math.round(context.uptimeSeconds ?? process.uptime()),
     crashedAt: new Date(context.now ?? Date.now()).toISOString(),
-    heldFreebuffSession: context.heldFreebuffSession,
+    heldTurboCodeSession: context.heldTurboCodeSession,
   }
 }
 
@@ -88,7 +88,7 @@ export function buildFatalCrashReport(
 export function recordFatalCrashSync(
   label: string,
   error: unknown,
-  context: { heldFreebuffSession: boolean },
+  context: { heldTurboCodeSession: boolean },
   dir?: string,
 ): void {
   try {

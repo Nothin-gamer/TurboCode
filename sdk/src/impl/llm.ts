@@ -1,24 +1,24 @@
-import { models, PROFIT_MARGIN } from '@codebuff/common/old-constants'
-import { buildArray } from '@codebuff/common/util/array'
-import { withoutGravityEndUserMetadata } from '@codebuff/common/types/gravity-index'
+import { models, PROFIT_MARGIN } from '@turbocode/common/old-constants'
+import { buildArray } from '@turbocode/common/util/array'
+import { withoutGravityEndUserMetadata } from '@turbocode/common/types/gravity-index'
 import {
   STREAM_RECOVERY_EVENT,
   TOOL_CALL_REPAIR_EVENT,
-} from '@codebuff/common/util/axiom-only-log'
-import { normalizeProviderRequestBodyForCacheDebug } from '@codebuff/common/util/cache-debug'
+} from '@turbocode/common/util/axiom-only-log'
+import { normalizeProviderRequestBodyForCacheDebug } from '@turbocode/common/util/cache-debug'
 import {
   parseToolJson,
   TOOL_NAME_ALIASES,
-} from '@codebuff/common/tools/repair-tool-json'
+} from '@turbocode/common/tools/repair-tool-json'
 import {
   getErrorObject,
   isFetchIdleTimeoutError,
   promptAborted,
   promptSuccess,
-} from '@codebuff/common/util/error'
-import { convertCbToModelMessages } from '@codebuff/common/util/messages'
-import { isExplicitlyDefinedModel } from '@codebuff/common/util/model-utils'
-import { StopSequenceHandler } from '@codebuff/common/util/stop-sequence'
+} from '@turbocode/common/util/error'
+import { convertCbToModelMessages } from '@turbocode/common/util/messages'
+import { isExplicitlyDefinedModel } from '@turbocode/common/util/model-utils'
+import { StopSequenceHandler } from '@turbocode/common/util/stop-sequence'
 import {
   streamText,
   generateText,
@@ -32,7 +32,7 @@ import {
 
 import { isExpectedFreeSessionStreamError } from './free-session-stream-error'
 import { getModelForRequest } from './model-provider'
-import type { CodebuffRequestHeadersProvider } from './model-provider'
+import type { TurboCodeRequestHeadersProvider } from './model-provider'
 import { byokModelLimits } from '../byok'
 import type { ResolvedByokConnection } from '../byok'
 import {
@@ -48,15 +48,15 @@ import {
 import type {
   OpenRouterProviderOptions,
   OpenRouterProviderRoutingOptions,
-} from '@codebuff/common/types/agent-template'
+} from '@turbocode/common/types/agent-template'
 import type {
   PromptAiSdkFn,
   PromptAiSdkStreamFn,
   PromptAiSdkStructuredInput,
   PromptAiSdkStructuredOutput,
-} from '@codebuff/common/types/contracts/llm'
-import type { ParamsOf } from '@codebuff/common/types/function-params'
-import type { ProviderMetadata } from '@codebuff/common/types/messages/provider-metadata'
+} from '@turbocode/common/types/contracts/llm'
+import type { ParamsOf } from '@turbocode/common/types/function-params'
+import type { ProviderMetadata } from '@turbocode/common/types/messages/provider-metadata'
 import type { LanguageModel } from 'ai'
 
 /** Resolves after `ms`, or as soon as `signal` aborts. Never rejects. */
@@ -97,7 +97,7 @@ export function getProviderOptions(params: {
   n?: number
   costMode?: string
   cacheDebugCorrelation?: string
-  extraCodebuffMetadata?: Record<string, string>
+  extraTurboCodeMetadata?: Record<string, string>
 }): ProviderMetadata {
   const {
     model,
@@ -108,7 +108,7 @@ export function getProviderOptions(params: {
     n,
     costMode,
     cacheDebugCorrelation,
-    extraCodebuffMetadata,
+    extraTurboCodeMetadata,
   } = params
 
   let providerConfig: Record<string, any>
@@ -128,16 +128,16 @@ export function getProviderOptions(params: {
 
   return {
     ...providerOptions,
-    // Could either be "codebuff" or "openaiCompatible"
-    codebuff: {
-      ...providerOptions?.codebuff,
+    // Could either be "turbocode" or "openaiCompatible"
+    turbocode: {
+      ...providerOptions?.turbocode,
       // All values here get appended to the request body
-      codebuff_metadata: {
+      turbocode_metadata: {
         // Caller-supplied keys go first so they can't override reserved
         // identifiers the SDK sets, like run_id/client_id/cost_mode. The end
         // user's IP/UA/ad session are for the gravity_index tool only and
         // never ride a completion (common/src/types/gravity-index.ts).
-        ...withoutGravityEndUserMetadata(extraCodebuffMetadata ?? {}),
+        ...withoutGravityEndUserMetadata(extraTurboCodeMetadata ?? {}),
         run_id: runId,
         client_id: clientSessionId,
         ...(n && { n }),
@@ -151,7 +151,7 @@ export function getProviderOptions(params: {
   }
 }
 
-// Usage accounting type for OpenRouter/Codebuff backend responses
+// Usage accounting type for OpenRouter/TurboCode backend responses
 // Forked from https://github.com/OpenRouterTeam/ai-sdk-provider/
 type OpenRouterUsageAccounting = {
   cost: number | null
@@ -227,7 +227,7 @@ function emitCacheDebugUsage(params: {
 export async function* promptAiSdkStream(
   params: ParamsOf<PromptAiSdkStreamFn> & {
     byok?: ResolvedByokConnection
-    requestHeaders?: CodebuffRequestHeadersProvider
+    requestHeaders?: TurboCodeRequestHeadersProvider
     compressRequestBodies?: boolean
   },
   /** Internal: this is the one repeat of a request that timed out silently. */
@@ -468,7 +468,7 @@ export async function* promptAiSdkStream(
   let finishProviderMetadata: ProviderMetadata | undefined
   const reportCost = async (providerMetadata: ProviderMetadata | undefined) => {
     if (costReported) return
-    const openrouterUsage = providerMetadata?.codebuff?.usage as
+    const openrouterUsage = providerMetadata?.turbocode?.usage as
       | OpenRouterUsageAccounting
       | undefined
     const costOverrideDollars = openrouterUsage
@@ -718,7 +718,7 @@ export async function* promptAiSdkStream(
       if (chunkValue.text) {
         hasReceivedReasoning = true
       }
-      const reasoningExcluded = (['openrouter', 'codebuff'] as const).some(
+      const reasoningExcluded = (['openrouter', 'turbocode'] as const).some(
         (p) =>
           (params.providerOptions?.[p] as OpenRouterProviderOptions | undefined)
             ?.reasoning?.exclude,
@@ -913,7 +913,7 @@ export async function* promptAiSdkStream(
 export async function promptAiSdk(
   params: ParamsOf<PromptAiSdkFn> & {
     byok?: ResolvedByokConnection
-    requestHeaders?: CodebuffRequestHeadersProvider
+    requestHeaders?: TurboCodeRequestHeadersProvider
     compressRequestBodies?: boolean
   },
 ): ReturnType<PromptAiSdkFn> {
@@ -975,9 +975,9 @@ export async function promptAiSdk(
 
   const providerMetadata = response.providerMetadata ?? {}
   let costOverrideDollars: number | undefined
-  if (providerMetadata.codebuff) {
-    if (providerMetadata.codebuff.usage) {
-      const openrouterUsage = providerMetadata.codebuff
+  if (providerMetadata.turbocode) {
+    if (providerMetadata.turbocode.usage) {
+      const openrouterUsage = providerMetadata.turbocode
         .usage as OpenRouterUsageAccounting
 
       costOverrideDollars =
@@ -999,7 +999,7 @@ export async function promptAiSdk(
 export async function promptAiSdkStructured<T>(
   params: PromptAiSdkStructuredInput<T> & {
     byok?: ResolvedByokConnection
-    requestHeaders?: CodebuffRequestHeadersProvider
+    requestHeaders?: TurboCodeRequestHeadersProvider
     compressRequestBodies?: boolean
   },
 ): PromptAiSdkStructuredOutput<T> {
@@ -1060,9 +1060,9 @@ export async function promptAiSdkStructured<T>(
 
   const providerMetadata = response.providerMetadata ?? {}
   let costOverrideDollars: number | undefined
-  if (providerMetadata.codebuff) {
-    if (providerMetadata.codebuff.usage) {
-      const openrouterUsage = providerMetadata.codebuff
+  if (providerMetadata.turbocode) {
+    if (providerMetadata.turbocode.usage) {
+      const openrouterUsage = providerMetadata.turbocode
         .usage as OpenRouterUsageAccounting
 
       costOverrideDollars =

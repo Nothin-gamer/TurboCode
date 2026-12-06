@@ -1,5 +1,5 @@
 /**
- * Freebuff Sheets — structural edits: insert, delete and move rows or columns,
+ * TurboCode Sheets — structural edits: insert, delete and move rows or columns,
  * sort a range, hide/unhide, row heights. Pure functions over a workbook.
  *
  * Insert, delete and move are one primitive, an AXIS REMAP (old index → new

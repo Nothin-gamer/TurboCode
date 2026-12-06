@@ -1,6 +1,6 @@
-import { freebuffChatNeedsAdmission } from '../state/freebuff-chat-store'
-import { AnalyticsEvent } from '@codebuff/common/constants/analytics-events'
-import { runTerminalCommand } from '@codebuff/sdk'
+import { turbocodeChatNeedsAdmission } from '../state/turbocode-chat-store'
+import { AnalyticsEvent } from '@turbocode/common/constants/analytics-events'
+import { runTerminalCommand } from '@turbocode/sdk'
 
 
 import {
@@ -19,7 +19,7 @@ import { noteUserTurnForAdClickReturn } from '../ads/click-return'
 import { noteAdUserSend } from '../ads/ad-signals'
 import { getProjectRoot } from '../project-files'
 import { useChatStore } from '../state/chat-store'
-import { useFreebuffSessionStore } from '../state/freebuff-session-store'
+import { useTurboCodeSessionStore } from '../state/turbocode-session-store'
 import { trackEvent } from '../utils/analytics'
 import { recentKills } from '../utils/background-wake'
 import { hasSelectedByokConnection, isByokSetupOpen } from '../utils/byok'
@@ -28,7 +28,7 @@ import {
   createRunTerminalToolResult,
 } from '../utils/bash-messages'
 import { showClipboardMessage } from '../utils/clipboard'
-import { IS_FREEBUFF } from '../utils/constants'
+import { IS_TURBOCODE } from '../utils/constants'
 import { getSystemProcessEnv } from '../utils/env'
 import { terminalCommandBroker } from '../utils/terminal-command-broker'
 import { getSystemMessage, getUserMessage } from '../utils/message-history'
@@ -296,17 +296,17 @@ export async function routeUserPrompt(
   noteAdUserSend()
 
   // DAU signal: one un-sampled event per user-submitted prompt. The CLI's
-  // distinct id resolves to the canonical codebuff user id (anonymous id is
+  // distinct id resolves to the canonical turbocode user id (anonymous id is
   // aliased to the real user id on login), matching the web and chat surfaces
-  // so combined DAU is a single unique-users query. Freebuff-only: codebuff
+  // so combined DAU is a single unique-users query. TurboCode-only: turbocode
   // CLI usage is intentionally excluded.
-  if (IS_FREEBUFF) {
-    const freebuffSession = useFreebuffSessionStore.getState().session
+  if (IS_TURBOCODE) {
+    const turbocodeSession = useTurboCodeSessionStore.getState().session
     trackEvent(AnalyticsEvent.MESSAGE_SENT, {
       surface: 'cli',
       accessTier:
-        freebuffSession && 'accessTier' in freebuffSession
-          ? freebuffSession.accessTier
+        turbocodeSession && 'accessTier' in turbocodeSession
+          ? turbocodeSession.accessTier
           : 'unknown',
       mode: agentMode,
       inputMode,
@@ -463,11 +463,11 @@ export async function routeUserPrompt(
     }
   }
 
-  // BYOK setup opened from a Freebuff wall holds no session, so a prompt has
+  // BYOK setup opened from a TurboCode wall holds no session, so a prompt has
   // nowhere to run until a connection is selected. Keep the text in the input
   // rather than consuming it.
   if (
-    IS_FREEBUFF &&
+    IS_TURBOCODE &&
     isByokSetupOpen() &&
     !hasSelectedByokConnection() &&
     !isSlashCommand(trimmed)
@@ -475,7 +475,7 @@ export async function routeUserPrompt(
     setMessages((prev) => [
       ...prev,
       getSystemMessage(
-        'Select a BYOK connection first: `/byok add …`, then `/byok select <name>`. `/byok off` returns to Freebuff.',
+        'Select a BYOK connection first: `/byok add …`, then `/byok select <name>`. `/byok off` returns to TurboCode.',
       ),
     ])
     return
@@ -510,9 +510,9 @@ export async function routeUserPrompt(
     // submissions), and the window where no run is accepting steering.
     const canSteer =
       !(
-        IS_FREEBUFF &&
+        IS_TURBOCODE &&
         !hasSelectedByokConnection() &&
-        freebuffChatNeedsAdmission()
+        turbocodeChatNeedsAdmission()
       ) &&
       !hasAttachments &&
       !isSlashCommand(trimmed) &&

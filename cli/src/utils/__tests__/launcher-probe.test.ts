@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { isProcessAlive } from '../freebuff-session-relaunch'
+import { isProcessAlive } from '../turbocode-session-relaunch'
 
 // 0.2.38 on Windows: 87% of fatal crashes were the 500 ms launcher poll. Its
 // tasklist spawn threw EUNKNOWN/ENOMEM/EPERM synchronously out of the interval.

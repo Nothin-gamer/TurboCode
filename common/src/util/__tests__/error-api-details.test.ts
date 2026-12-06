@@ -17,7 +17,7 @@ describe('extractApiErrorDetails', () => {
     apiError.responseBody = JSON.stringify({
       error: 'session_superseded',
       message:
-        'Another instance of freebuff has taken over this session. Only one instance per account is allowed.',
+        'Another instance of turbocode has taken over this session. Only one instance per account is allowed.',
     })
 
     const retryError = new Error(
@@ -34,7 +34,7 @@ describe('extractApiErrorDetails', () => {
       statusCode: 409,
       errorCode: 'session_superseded',
       message:
-        'Another instance of freebuff has taken over this session. Only one instance per account is allowed.',
+        'Another instance of turbocode has taken over this session. Only one instance per account is allowed.',
     })
   })
 
@@ -173,7 +173,7 @@ describe('isTransientNetworkError', () => {
     for (const code of ['ZlibError', 'BrotliDecompressionError']) {
       const error = Object.assign(
         new Error(
-          `${code} fetching "https://www.codebuff.com/api/v1/chat/completions". For more information, pass \`verbose: true\` in the second argument to fetch()`,
+          `${code} fetching "https://www.turbocode.com/api/v1/chat/completions". For more information, pass \`verbose: true\` in the second argument to fetch()`,
         ),
         { code },
       )
@@ -185,7 +185,7 @@ describe('isTransientNetworkError', () => {
     // Bun's shape for a host that will not resolve (COD-965).
     for (const code of ['ENOTFOUND', 'EAI_AGAIN', 'ETIMEOUT']) {
       const error = Object.assign(
-        new Error(`getaddrinfo ${code} www.codebuff.com`),
+        new Error(`getaddrinfo ${code} www.turbocode.com`),
         { code },
       )
       expect(isTransientNetworkError(error)).toBe(true)

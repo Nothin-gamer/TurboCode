@@ -9,8 +9,8 @@ export const workspacePreferencesSchema = z.object({
   injectAgentsMd: z.boolean(),
   /** Absent means on. Never defaulted, because an open tab of an older build refuses unknown keys. */
   notificationSounds: z.boolean().optional(),
-  /** Settings → Notifications → Desktop: no Desktop alert while a Freebuff window
-   *  is focused (freebuff-desktop/electron/cloud-notifications.cjs). Absent means
+  /** Settings → Notifications → Desktop: no Desktop alert while a TurboCode window
+   *  is focused (turbocode-desktop/electron/cloud-notifications.cjs). Absent means
    *  off. Never defaulted, for the same reason as `notificationSounds`. */
   silenceDesktopWhenFocused: z.boolean().optional(),
   /** Settings → General → Sessions: a running chat buys the next hour when its
@@ -18,7 +18,7 @@ export const workspacePreferencesSchema = z.object({
    *  Absent means on. Never defaulted, for the same reason as `notificationSounds`. */
   autoStartSessions: z.boolean().optional(),
   /** The hybrid model picker's Powerful switch is off: the account picks its
-   *  own models (freebuff/web's model-picker-lock.ts). Absent means on. Never
+   *  own models (turbocode/web's model-picker-lock.ts). Absent means on. Never
    *  defaulted, for the same reason as `notificationSounds`. */
   manualModels: z.boolean().optional(),
   /** The streak day whose milestone share dialog this

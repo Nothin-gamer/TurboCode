@@ -1,13 +1,13 @@
-import { MAX_SUBAGENT_STEPS_DEFAULT } from '@codebuff/common/constants/agents'
-import { toolNames } from '@codebuff/common/tools/constants'
+import { MAX_SUBAGENT_STEPS_DEFAULT } from '@turbocode/common/constants/agents'
+import { toolNames } from '@turbocode/common/tools/constants'
 import {
   normalizeAgentIdForLookup,
   parseAgentId,
-} from '@codebuff/common/util/agent-id-parsing'
-import { DEFAULT_ORG_PREFIX } from '@codebuff/common/util/agent-name-normalization'
-import { dropUnansweredToolCalls } from '@codebuff/common/util/messages'
-import { generateCompactId } from '@codebuff/common/util/string'
-import { isAbortError } from '@codebuff/common/util/error'
+} from '@turbocode/common/util/agent-id-parsing'
+import { DEFAULT_ORG_PREFIX } from '@turbocode/common/util/agent-name-normalization'
+import { dropUnansweredToolCalls } from '@turbocode/common/util/messages'
+import { generateCompactId } from '@turbocode/common/util/string'
+import { isAbortError } from '@turbocode/common/util/error'
 
 import {
   UNTRACKED_RUN_ID_PREFIX,
@@ -16,28 +16,28 @@ import {
 import { getAgentTemplate } from '../../../templates/agent-registry'
 import { formatValueForError } from '../../../util/format-value'
 
-import type { AgentTemplate } from '@codebuff/common/types/agent-template'
+import type { AgentTemplate } from '@turbocode/common/types/agent-template'
 import type {
   AgentRuntimeDeps,
   AgentRuntimeScopedDeps,
-} from '@codebuff/common/types/contracts/agent-runtime'
-import type { AgentUsageData } from '@codebuff/common/types/contracts/llm'
-import type { Logger } from '@codebuff/common/types/contracts/logger'
+} from '@turbocode/common/types/contracts/agent-runtime'
+import type { AgentUsageData } from '@turbocode/common/types/contracts/llm'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
 import type {
   ParamsExcluding,
   OptionalFields,
-} from '@codebuff/common/types/function-params'
-import type { Message } from '@codebuff/common/types/messages/codebuff-message'
+} from '@turbocode/common/types/function-params'
+import type { Message } from '@turbocode/common/types/messages/turbocode-message'
 import type {
   PrintModeEvent,
   PrintModeSubagentFinish,
-} from '@codebuff/common/types/print-mode'
+} from '@turbocode/common/types/print-mode'
 import type {
   AgentState,
   AgentTemplateType,
   Subgoal,
-} from '@codebuff/common/types/session-state'
-import type { ProjectFileContext } from '@codebuff/common/util/file'
+} from '@turbocode/common/types/session-state'
+import type { ProjectFileContext } from '@turbocode/common/util/file'
 import type { ToolSet } from 'ai'
 
 /**
@@ -49,7 +49,7 @@ export type SubagentContextParams = AgentRuntimeDeps &
   AgentRuntimeScopedDeps & {
     clientSessionId: string
     costMode?: string
-    extraCodebuffMetadata?: Record<string, string>
+    extraTurboCodeMetadata?: Record<string, string>
     fileContext: ProjectFileContext
     localAgentTemplates: Record<string, AgentTemplate>
     repoId: string | undefined
@@ -111,7 +111,7 @@ export function extractSubagentContextParams(
     // Core context params
     clientSessionId: params.clientSessionId,
     costMode: params.costMode,
-    extraCodebuffMetadata: params.extraCodebuffMetadata,
+    extraTurboCodeMetadata: params.extraTurboCodeMetadata,
     fileContext: params.fileContext,
     localAgentTemplates: params.localAgentTemplates,
     repoId: params.repoId,

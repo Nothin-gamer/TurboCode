@@ -4,8 +4,8 @@ import { compactHistoryNow, compactMessages } from '../compact-history'
 import { fitToolResults } from '../util/fit-tool-results'
 import { countTokensMessages } from '../util/token-counter'
 
-import type { JSONValue } from '@codebuff/common/types/json'
-import type { Message } from '@codebuff/common/types/messages/codebuff-message'
+import type { JSONValue } from '@turbocode/common/types/json'
+import type { Message } from '@turbocode/common/types/messages/turbocode-message'
 
 const user = (text: string): Message => ({
   role: 'user',

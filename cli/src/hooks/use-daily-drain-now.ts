@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 
-import { freebucksDrainEndsAt } from '@codebuff/common/util/freebucks-open-hours'
+import { freebucksDrainEndsAt } from '@turbocode/common/util/freebucks-open-hours'
 
-import type { FreebuffFreebucksWindow } from '@codebuff/common/types/freebuff-session'
+import type { TurboCodeFreebucksWindow } from '@turbocode/common/types/turbocode-session'
 
 /** How often a running hour's figure re-renders: a 3-hour model moves the
  *  pool 3 minutes a minute, so this keeps the countdown within a minute.
@@ -17,7 +17,7 @@ export const DAILY_DRAIN_TICK_MS = 5_000
  * starts after a long idle spell is never drawn at a stale time.
  */
 export function useDailyDrainNow(
-  daily: Pick<FreebuffFreebucksWindow, 'resetAt' | 'openHours'> | undefined,
+  daily: Pick<TurboCodeFreebucksWindow, 'resetAt' | 'openHours'> | undefined,
   nowMs?: number,
 ): number {
   const [, rerender] = useState(0)

@@ -43,20 +43,20 @@ export function messageSentSurface<Surface extends string>(
 }
 
 /** A native app's version header (COD-1719): `1.1.6`, or `1.1.6 (23)` with its build. */
-export const FREEBUFF_APP_VERSION_HEADER = 'x-freebuff-app-version'
+export const TURBOCODE_APP_VERSION_HEADER = 'x-turbocode-app-version'
 
 export type MobileAppVersion = { appVersion?: string; appBuild?: string }
 
 const VERSION = '[0-9A-Za-z.+_-]{1,40}'
 const BUILD = '[0-9A-Za-z.]{1,20}'
 const VERSION_HEADER = new RegExp(`^(${VERSION})(?: \\((${BUILD})\\))?$`)
-/** The apps' own issue-report agent: `Freebuff iOS 1.1.6 (23); iOS 18.1; iPhone`. */
-const APP_AGENT = new RegExp(`^Freebuff (?:iOS|Android) (${VERSION}) \\((${BUILD})\\)`)
-/** URLSession's default, which shipped iOS builds send: `Freebuff/23 CFNetwork/… Darwin/…`. */
-const URLSESSION_AGENT = /^Freebuff\/([0-9][0-9.]{0,19}) CFNetwork\//
+/** The apps' own issue-report agent: `TurboCode iOS 1.1.6 (23); iOS 18.1; iPhone`. */
+const APP_AGENT = new RegExp(`^TurboCode (?:iOS|Android) (${VERSION}) \\((${BUILD})\\)`)
+/** URLSession's default, which shipped iOS builds send: `TurboCode/23 CFNetwork/… Darwin/…`. */
+const URLSESSION_AGENT = /^TurboCode\/([0-9][0-9.]{0,19}) CFNetwork\//
 
 /**
- * A native app's version and build, from `X-Freebuff-App-Version` when it
+ * A native app's version and build, from `X-TurboCode-App-Version` when it
  * sent one, else what its User-Agent says. Shipped iOS builds send only
  * URLSession's agent, which names the build (`CFBundleVersion`) and not the
  * version; shipped Android builds send OkHttp's, which names neither.

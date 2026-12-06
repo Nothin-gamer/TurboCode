@@ -1,18 +1,18 @@
-import * as analytics from '@codebuff/common/analytics'
+import * as analytics from '@turbocode/common/analytics'
 import {
   createTestAgentRuntimeParams,
   mockFileContext,
-} from '@codebuff/common/testing/fixtures/agent-runtime'
+} from '@turbocode/common/testing/fixtures/agent-runtime'
 import {
   createMockDbOperations,
   setupDbSpies,
-} from '@codebuff/common/testing/mocks/database'
-import { getInitialSessionState } from '@codebuff/common/types/session-state'
-import { promptSuccess } from '@codebuff/common/util/error'
+} from '@turbocode/common/testing/mocks/database'
+import { getInitialSessionState } from '@turbocode/common/types/session-state'
+import { promptSuccess } from '@turbocode/common/util/error'
 import {
   createFileReadLimiter,
   windowFileRead,
-} from '@codebuff/common/util/file-read-limits'
+} from '@turbocode/common/util/file-read-limits'
 import { afterEach, expect, it, mock, spyOn } from 'bun:test'
 
 import { byokModelLimits } from '../../../../sdk/src/byok'
@@ -21,7 +21,7 @@ import { countTokens, countTokensMessages } from '../util/token-counter'
 import { createToolCallChunk } from './test-utils'
 
 import type { AgentTemplate } from '../templates/types'
-import type { Message } from '@codebuff/common/types/messages/codebuff-message'
+import type { Message } from '@turbocode/common/types/messages/turbocode-message'
 
 afterEach(() => mock.restore())
 
@@ -85,12 +85,12 @@ for (const contextWindow of [32768, 131072]) {
     })
     runtime.promptAiSdkStream = mock(async function* ({
       messages,
-      extraCodebuffMetadata,
+      extraTurboCodeMetadata,
     }: {
       messages: Message[]
-      extraCodebuffMetadata?: Record<string, string>
+      extraTurboCodeMetadata?: Record<string, string>
     }) {
-      if (extraCodebuffMetadata?.compaction_summary === '1') {
+      if (extraTurboCodeMetadata?.compaction_summary === '1') {
         yield { type: 'text' as const, text: `## Objective\n${'- summary\n'.repeat(40)}` }
         return promptSuccess('summary')
       }

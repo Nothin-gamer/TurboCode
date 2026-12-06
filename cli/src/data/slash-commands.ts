@@ -1,6 +1,6 @@
-import { AGENT_MODES, IS_FREEBUFF } from '../utils/constants'
+import { AGENT_MODES, IS_TURBOCODE } from '../utils/constants'
 
-import type { SkillsMap } from '@codebuff/common/types/skill'
+import type { SkillsMap } from '@turbocode/common/types/skill'
 
 
 export interface SlashCommand {
@@ -20,8 +20,8 @@ export interface SlashCommand {
   insertText?: string
 }
 
-// Generate mode commands from the AGENT_MODES constant (excluded in Freebuff)
-const MODE_COMMANDS: SlashCommand[] = IS_FREEBUFF
+// Generate mode commands from the AGENT_MODES constant (excluded in TurboCode)
+const MODE_COMMANDS: SlashCommand[] = IS_TURBOCODE
   ? []
   : AGENT_MODES.map((mode) => ({
       id: `mode:${mode.toLowerCase()}`,
@@ -30,7 +30,7 @@ const MODE_COMMANDS: SlashCommand[] = IS_FREEBUFF
       aliases: [`model:${mode.toLowerCase()}`],
     }))
 
-const FREEBUFF_REMOVED_COMMAND_IDS = new Set([
+const TURBOCODE_REMOVED_COMMAND_IDS = new Set([
   'ads:enable',
   'ads:disable',
   'usage',
@@ -41,7 +41,7 @@ const FREEBUFF_REMOVED_COMMAND_IDS = new Set([
   'init',
 ])
 
-const FREEBUFF_ONLY_COMMAND_IDS = new Set([
+const TURBOCODE_ONLY_COMMAND_IDS = new Set([
   'import',
   'byok',
   'plan',
@@ -177,7 +177,7 @@ const ALL_SLASH_COMMANDS: SlashCommand[] = [
   {
     id: 'feedback',
     label: 'feedback',
-    description: IS_FREEBUFF ? 'Share general feedback about Freebuff' : 'Share general feedback about Codebuff',
+    description: IS_TURBOCODE ? 'Share general feedback about TurboCode' : 'Share general feedback about TurboCode',
   },
   {
     id: 'bash',
@@ -251,11 +251,11 @@ const ALL_SLASH_COMMANDS: SlashCommand[] = [
   },
 ]
 
-export const SLASH_COMMANDS = IS_FREEBUFF
+export const SLASH_COMMANDS = IS_TURBOCODE
   ? ALL_SLASH_COMMANDS.filter(
-      (cmd) => !FREEBUFF_REMOVED_COMMAND_IDS.has(cmd.id),
+      (cmd) => !TURBOCODE_REMOVED_COMMAND_IDS.has(cmd.id),
     )
-  : ALL_SLASH_COMMANDS.filter((cmd) => !FREEBUFF_ONLY_COMMAND_IDS.has(cmd.id))
+  : ALL_SLASH_COMMANDS.filter((cmd) => !TURBOCODE_ONLY_COMMAND_IDS.has(cmd.id))
 
 export const SLASHLESS_COMMAND_IDS = new Set(
   SLASH_COMMANDS.filter((cmd) => cmd.implicitCommand).map((cmd) =>

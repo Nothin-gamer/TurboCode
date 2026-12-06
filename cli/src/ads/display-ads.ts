@@ -5,7 +5,7 @@
  *
  * FLAGS. Every placement is off. To turn some on, add to the CLI's
  * `settings.json` (`~/.config/manicode/settings.json`, `manicode-dev` on a dev
- * stack, or `$FREEBUFF_CONFIG_DIR/settings.json`):
+ * stack, or `$TURBOCODE_CONFIG_DIR/settings.json`):
  *   "displayAds": "all"                          or
  *   "displayAds": ["cliSplash", "cliStatusline"]
  * Read once per process; restart the CLI after editing.
@@ -20,15 +20,15 @@ import {
   displayAdEnabled,
   displayAdPlacementId,
   type DisplayAdPlacement,
-} from '@codebuff/common/ads/display-ads/placements'
-import { isValidBrandHex } from '@codebuff/common/ads/inline-ad-layout'
+} from '@turbocode/common/ads/display-ads/placements'
+import { isValidBrandHex } from '@turbocode/common/ads/inline-ad-layout'
 import { RGBA, type ColorInput } from '@opentui/core'
 
 import { loadSettings } from '../utils/settings'
 import { supportsTruecolor } from '../utils/theme-system'
 
 import type { ChatTheme } from '../types/theme-system'
-import type { SponsorTheme } from '@codebuff/common/ads/display-ads/sponsor-theme'
+import type { SponsorTheme } from '@turbocode/common/ads/display-ads/sponsor-theme'
 
 let override: string | string[] | null | undefined
 

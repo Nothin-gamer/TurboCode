@@ -45,19 +45,19 @@ const sha256 = (data: Buffer | string) =>
 describe('download origin', () => {
   const { resolveDownloadOrigin, DEFAULT_DOWNLOAD_ORIGIN } = launcherModule
 
-  test('defaults to codebuff.com over https', () => {
-    expect(DEFAULT_DOWNLOAD_ORIGIN).toBe('https://codebuff.com')
+  test('defaults to turbocode.com over https', () => {
+    expect(DEFAULT_DOWNLOAD_ORIGIN).toBe('https://turbocode.com')
     expect(resolveDownloadOrigin(undefined)).toBe(DEFAULT_DOWNLOAD_ORIGIN)
     expect(resolveDownloadOrigin('')).toBe(DEFAULT_DOWNLOAD_ORIGIN)
     expect(resolveDownloadOrigin('   ')).toBe(DEFAULT_DOWNLOAD_ORIGIN)
   })
 
   test('honours an https override to a release host, without a trailing slash', () => {
-    expect(resolveDownloadOrigin('https://staging.codebuff.com/')).toBe(
-      'https://staging.codebuff.com',
+    expect(resolveDownloadOrigin('https://staging.turbocode.com/')).toBe(
+      'https://staging.turbocode.com',
     )
-    expect(resolveDownloadOrigin('https://www.freebuff.com')).toBe(
-      'https://www.freebuff.com',
+    expect(resolveDownloadOrigin('https://www.turbocode.com')).toBe(
+      'https://www.turbocode.com',
     )
     expect(resolveDownloadOrigin('https://localhost:8443')).toBe(
       'https://localhost:8443',
@@ -70,17 +70,17 @@ describe('download origin', () => {
     for (const origin of [
       'https://example.internal:8443',
       'https://evil.example.com',
-      'https://codebuff.com.evil.example',
-      'https://evilcodebuff.com',
-      'https://user:secret@codebuff.com',
-      'https://codebuff.com/?x=1',
+      'https://turbocode.com.evil.example',
+      'https://evilturbocode.com',
+      'https://user:secret@turbocode.com',
+      'https://turbocode.com/?x=1',
     ]) {
       expect(resolveDownloadOrigin(origin, { warn })).toBe(
         DEFAULT_DOWNLOAD_ORIGIN,
       )
     }
     expect(warnings).toHaveLength(6)
-    expect(warnings[0]).toContain('codebuff.com or freebuff.com')
+    expect(warnings[0]).toContain('turbocode.com or turbocode.com')
     // The rejected value is echoed as protocol//host only.
     expect(warnings.join('\n')).not.toContain('secret')
   })
@@ -100,7 +100,7 @@ describe('download origin', () => {
     const warnings: string[] = []
     const warn = (message: string) => warnings.push(message)
 
-    expect(resolveDownloadOrigin('http://codebuff.com', { warn })).toBe(
+    expect(resolveDownloadOrigin('http://turbocode.com', { warn })).toBe(
       DEFAULT_DOWNLOAD_ORIGIN,
     )
     expect(
@@ -110,7 +110,7 @@ describe('download origin', () => {
     expect(
       resolveDownloadOrigin('http://127.0.0.1.evil.example', { warn }),
     ).toBe(DEFAULT_DOWNLOAD_ORIGIN)
-    expect(resolveDownloadOrigin('ftp://codebuff.com', { warn })).toBe(
+    expect(resolveDownloadOrigin('ftp://turbocode.com', { warn })).toBe(
       DEFAULT_DOWNLOAD_ORIGIN,
     )
     expect(resolveDownloadOrigin('not a url', { warn })).toBe(
@@ -118,23 +118,23 @@ describe('download origin', () => {
     )
 
     expect(warnings).toHaveLength(5)
-    expect(warnings[0]).toContain('http://codebuff.com')
+    expect(warnings[0]).toContain('http://turbocode.com')
     expect(warnings[0]).toContain('must use https')
   })
 })
 
 describe('redirect policy', () => {
-  const start = 'https://codebuff.com/api/releases/download/1.0.0/x.tar.gz'
+  const start = 'https://turbocode.com/api/releases/download/1.0.0/x.tar.gz'
 
   test('follows the chain the release route actually produces', () => {
     const hop1 = evaluateRedirect(
       start,
-      'https://github.com/CodebuffAI/codebuff-community/releases/download/v1.0.0/x.tar.gz',
+      'https://github.com/TurboCode/turbocode-community/releases/download/v1.0.0/x.tar.gz',
       { originalUrl: start },
     )
     expect(hop1).toEqual({
       ok: true,
-      url: 'https://github.com/CodebuffAI/codebuff-community/releases/download/v1.0.0/x.tar.gz',
+      url: 'https://github.com/TurboCode/turbocode-community/releases/download/v1.0.0/x.tar.gz',
     })
 
     const hop2 = evaluateRedirect(
@@ -152,12 +152,12 @@ describe('redirect policy', () => {
     expect(hop3.ok).toBe(true)
   })
 
-  test('allows the freebuff and www hosts and the original host', () => {
+  test('allows the turbocode and www hosts and the original host', () => {
     for (const host of [
-      'freebuff.com',
-      'www.freebuff.com',
-      'www.codebuff.com',
-      'CODEBUFF.COM',
+      'turbocode.com',
+      'www.turbocode.com',
+      'www.turbocode.com',
+      'TURBOCODE.COM',
     ]) {
       expect(evaluateRedirect(start, `https://${host}/asset`).ok).toBe(true)
     }
@@ -173,10 +173,10 @@ describe('redirect policy', () => {
   })
 
   test('refuses an https to http downgrade even to an allowed host', () => {
-    const result = evaluateRedirect(start, 'http://codebuff.com/asset')
+    const result = evaluateRedirect(start, 'http://turbocode.com/asset')
     expect(result.ok).toBe(false)
     expect(result.reason).toContain('insecure http')
-    expect(result.reason).toContain('codebuff.com')
+    expect(result.reason).toContain('turbocode.com')
 
     // The original host is not a loophole for the downgrade rule either.
     const original = 'https://releases.example.com/x'
@@ -190,7 +190,7 @@ describe('redirect policy', () => {
   test('refuses any host outside the allowlist and names it', () => {
     for (const location of [
       'https://evil.example.com/asset',
-      'https://codebuff.com.evil.example/asset',
+      'https://turbocode.com.evil.example/asset',
       'https://githubusercontent.com.evil.example/asset',
       'https://notgithubusercontent.com/asset',
       'https://github.com.evil/asset',
@@ -212,7 +212,7 @@ describe('redirect policy', () => {
   })
 
   test('refuses non-http protocols and unparsable locations', () => {
-    expect(evaluateRedirect(start, 'ftp://codebuff.com/x').ok).toBe(false)
+    expect(evaluateRedirect(start, 'ftp://turbocode.com/x').ok).toBe(false)
     expect(evaluateRedirect(start, 'file:///etc/passwd').ok).toBe(false)
     expect(evaluateRedirect(start, 'http://').ok).toBe(false)
   })
@@ -266,18 +266,18 @@ describe('httpGet enforces the redirect policy on the wire', () => {
     return { client, requested }
   }
 
-  test('follows codebuff.com -> github.com -> githubusercontent.com', async () => {
+  test('follows turbocode.com -> github.com -> githubusercontent.com', async () => {
     const { client, requested } = clientWithRedirects([
       [302, 'https://github.com/o/r/releases/download/v1/x.tar.gz'],
       [302, 'https://objects.githubusercontent.com/asset?sig=1'],
     ])
     const response = await client.httpGet(
-      'https://codebuff.com/api/releases/download/1/x.tar.gz',
+      'https://turbocode.com/api/releases/download/1/x.tar.gz',
     )
     response.resume()
     expect(response.statusCode).toBe(200)
     expect(requested).toEqual([
-      'codebuff.com/api/releases/download/1/x.tar.gz',
+      'turbocode.com/api/releases/download/1/x.tar.gz',
       'github.com/o/r/releases/download/v1/x.tar.gz',
       'objects.githubusercontent.com/asset?sig=1',
     ])
@@ -285,10 +285,10 @@ describe('httpGet enforces the redirect policy on the wire', () => {
 
   test('stops at a downgrade and does not contact the http host', async () => {
     const { client, requested } = clientWithRedirects([
-      [302, 'http://codebuff.com/asset'],
+      [302, 'http://turbocode.com/asset'],
     ])
     await expect(
-      client.httpGet('https://codebuff.com/api/releases/download/1/x.tar.gz'),
+      client.httpGet('https://turbocode.com/api/releases/download/1/x.tar.gz'),
     ).rejects.toMatchObject({
       code: 'EREDIRECT_REFUSED',
       retryable: false,
@@ -302,7 +302,7 @@ describe('httpGet enforces the redirect policy on the wire', () => {
       [307, 'https://evil.example.com/x.tar.gz'],
     ])
     await expect(
-      client.httpGet('https://codebuff.com/api/releases/download/1/x.tar.gz'),
+      client.httpGet('https://turbocode.com/api/releases/download/1/x.tar.gz'),
     ).rejects.toThrow('evil.example.com')
     expect(requested).toHaveLength(2)
   })
@@ -372,15 +372,15 @@ describe('write-binary-checksums.js (release side)', () => {
   test('covers exactly the targets the launcher can download', () => {
     expect(TARGET_KEYS).toEqual(launcherModule.PLATFORM_TARGET_KEYS)
     const launcher = launcherModule.createLauncher({
-      packageName: 'freebuff',
-      displayName: 'Freebuff',
+      packageName: 'turbocode',
+      displayName: 'TurboCode',
     })
     expect(Object.keys(launcher.__testing.PLATFORM_TARGETS)).toEqual(
       TARGET_KEYS,
     )
     // And the file it hashes is the file the launcher asks the origin for.
     for (const target of TARGET_KEYS) {
-      expect(checksumScript.archiveFileName('freebuff', target)).toBe(
+      expect(checksumScript.archiveFileName('turbocode', target)).toBe(
         launcher.__testing.PLATFORM_TARGETS[target],
       )
     }
@@ -400,9 +400,9 @@ describe('write-binary-checksums.js (release side)', () => {
   }
 
   test('hashes every archive from the artifact layout the workflows download', () => {
-    const { root, digests } = fixtureBinaries('freebuff', TARGET_KEYS)
+    const { root, digests } = fixtureBinaries('turbocode', TARGET_KEYS)
     try {
-      expect(computeChecksums(root, 'freebuff')).toEqual({
+      expect(computeChecksums(root, 'turbocode')).toEqual({
         checksums: digests,
         missing: [],
       })
@@ -413,27 +413,27 @@ describe('write-binary-checksums.js (release side)', () => {
 
   test('write refuses when an archive is missing or empty', () => {
     const { root } = fixtureBinaries(
-      'freebuff',
+      'turbocode',
       TARGET_KEYS.filter((t: string) => t !== 'darwin-arm64'),
     )
-    const emptyDir = join(root, 'freebuff-linux-arm64')
-    writeFileSync(join(emptyDir, 'freebuff-linux-arm64.tar.gz'), '')
+    const emptyDir = join(root, 'turbocode-linux-arm64')
+    writeFileSync(join(emptyDir, 'turbocode-linux-arm64.tar.gz'), '')
     const packageDir = join(root, 'pkg')
     mkdirSync(packageDir)
     writeFileSync(
       join(packageDir, 'package.json'),
-      JSON.stringify({ name: 'freebuff', version: '9.9.9' }),
+      JSON.stringify({ name: 'turbocode', version: '9.9.9' }),
     )
     try {
-      const { missing } = computeChecksums(root, 'freebuff')
+      const { missing } = computeChecksums(root, 'turbocode')
       expect(missing.map((p: string) => p.split('/').pop())).toEqual([
-        'freebuff-linux-arm64.tar.gz',
-        'freebuff-darwin-arm64.tar.gz',
+        'turbocode-linux-arm64.tar.gz',
+        'turbocode-darwin-arm64.tar.gz',
       ])
       expect(() =>
         checksumScript.writeChecksums({
           binariesDir: root,
-          binaryName: 'freebuff',
+          binaryName: 'turbocode',
           packageDir,
         }),
       ).toThrow('Missing or empty release archives')
@@ -448,23 +448,23 @@ describe('write-binary-checksums.js (release side)', () => {
   })
 
   test('write stamps the map and verify accepts it; verify rejects a gap', () => {
-    const { root, digests } = fixtureBinaries('codebuff', TARGET_KEYS)
+    const { root, digests } = fixtureBinaries('turbocode', TARGET_KEYS)
     const packageDir = join(root, 'pkg')
     mkdirSync(packageDir)
     const packageJsonPath = join(packageDir, 'package.json')
     writeFileSync(
       packageJsonPath,
-      JSON.stringify({ name: 'codebuff', version: '1.2.3', bin: {} }, null, 2) +
+      JSON.stringify({ name: 'turbocode', version: '1.2.3', bin: {} }, null, 2) +
         '\n',
     )
     try {
       checksumScript.writeChecksums({
         binariesDir: root,
-        binaryName: 'codebuff',
+        binaryName: 'turbocode',
         packageDir,
       })
       const written = JSON.parse(readFileSync(packageJsonPath, 'utf8'))
-      expect(written).toMatchObject({ name: 'codebuff', version: '1.2.3' })
+      expect(written).toMatchObject({ name: 'turbocode', version: '1.2.3' })
       expect(written.binaryChecksums).toEqual(digests)
       expect(() => checksumScript.verifyChecksums({ packageDir })).not.toThrow()
 
@@ -479,18 +479,18 @@ describe('write-binary-checksums.js (release side)', () => {
   })
 
   test("write refuses to stamp one product into another product's manifest", () => {
-    const { root } = fixtureBinaries('freebuff', TARGET_KEYS)
+    const { root } = fixtureBinaries('turbocode', TARGET_KEYS)
     const packageDir = join(root, 'pkg')
     mkdirSync(packageDir)
     writeFileSync(
       join(packageDir, 'package.json'),
-      JSON.stringify({ name: 'codebuff', version: '1.0.0' }),
+      JSON.stringify({ name: 'turbocode', version: '1.0.0' }),
     )
     try {
       expect(() =>
         checksumScript.writeChecksums({
           binariesDir: root,
-          binaryName: 'freebuff',
+          binaryName: 'turbocode',
           packageDir,
         }),
       ).toThrow('Refusing to stamp')
@@ -547,17 +547,17 @@ describe('the launcher end to end', () => {
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
     const { port } = server.address() as AddressInfo
     const previous = {
-      app: process.env.NEXT_PUBLIC_CODEBUFF_APP_URL,
+      app: process.env.NEXT_PUBLIC_TURBOCODE_APP_URL,
       noProxy: process.env.NO_PROXY,
     }
-    process.env.NEXT_PUBLIC_CODEBUFF_APP_URL = `http://127.0.0.1:${port}`
+    process.env.NEXT_PUBLIC_TURBOCODE_APP_URL = `http://127.0.0.1:${port}`
     process.env.NO_PROXY = '127.0.0.1'
     try {
       await run(requestedPaths)
     } finally {
       if (previous.app === undefined) {
-        delete process.env.NEXT_PUBLIC_CODEBUFF_APP_URL
-      } else process.env.NEXT_PUBLIC_CODEBUFF_APP_URL = previous.app
+        delete process.env.NEXT_PUBLIC_TURBOCODE_APP_URL
+      } else process.env.NEXT_PUBLIC_TURBOCODE_APP_URL = previous.app
       if (previous.noProxy === undefined) delete process.env.NO_PROXY
       else process.env.NO_PROXY = previous.noProxy
       await new Promise<void>((resolve) => server.close(() => resolve()))
@@ -845,17 +845,17 @@ describe('the launcher end to end', () => {
       source.indexOf('function replaceFileWithRollback'),
     )
     expect(stage).toContain('resolveDownloadOrigin(')
-    expect(stage).toContain('process.env.NEXT_PUBLIC_CODEBUFF_APP_URL')
+    expect(stage).toContain('process.env.NEXT_PUBLIC_TURBOCODE_APP_URL')
     expect(stage.indexOf('getExpectedChecksum(')).toBeLessThan(
       stage.indexOf('resolveDownloadOrigin('),
     )
     // Nowhere else reads the override.
-    expect(source.split('NEXT_PUBLIC_CODEBUFF_APP_URL').length - 1).toBe(
-      (stage.match(/NEXT_PUBLIC_CODEBUFF_APP_URL/g) ?? []).length +
+    expect(source.split('NEXT_PUBLIC_TURBOCODE_APP_URL').length - 1).toBe(
+      (stage.match(/NEXT_PUBLIC_TURBOCODE_APP_URL/g) ?? []).length +
         (
           source
             .slice(0, source.indexOf('function createLauncher'))
-            .match(/NEXT_PUBLIC_CODEBUFF_APP_URL/g) ?? []
+            .match(/NEXT_PUBLIC_TURBOCODE_APP_URL/g) ?? []
         ).length,
     )
   })

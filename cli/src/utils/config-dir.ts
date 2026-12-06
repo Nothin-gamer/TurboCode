@@ -2,7 +2,7 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 
-import { env } from '@codebuff/common/env'
+import { env } from '@turbocode/common/env'
 
 import { getCliEnv } from './env'
 
@@ -15,11 +15,11 @@ import { getCliEnv } from './env'
  * otherwise create an import cycle.
  */
 export const getConfigDir = (): string => {
-  const configuredDir = getCliEnv().FREEBUFF_CONFIG_DIR
+  const configuredDir = getCliEnv().TURBOCODE_CONFIG_DIR
   if (configuredDir) {
     if (!path.isAbsolute(configuredDir)) {
       throw new Error(
-        'FREEBUFF_CONFIG_DIR must be an absolute path so CLI settings cannot be written relative to the current project.',
+        'TURBOCODE_CONFIG_DIR must be an absolute path so CLI settings cannot be written relative to the current project.',
       )
     }
     return configuredDir
@@ -52,7 +52,7 @@ const CONFIG_DIR_MODE = 0o700
 export const tightenConfigDirMode = (configDir?: string): void => {
   if (process.platform === 'win32') return
   try {
-    // Resolved inside the try: a relative FREEBUFF_CONFIG_DIR throws here.
+    // Resolved inside the try: a relative TURBOCODE_CONFIG_DIR throws here.
     const dir = configDir ?? getConfigDir()
     const stat = fs.statSync(dir, { throwIfNoEntry: false })
     if (!stat?.isDirectory()) return

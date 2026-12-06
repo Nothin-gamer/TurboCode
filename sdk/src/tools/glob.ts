@@ -2,8 +2,8 @@ import micromatch from 'micromatch'
 
 import { listProjectFiles } from './list-project-files'
 
-import type { CodebuffToolOutput } from '@codebuff/common/tools/list'
-import type { CodebuffFileSystem } from '@codebuff/common/types/filesystem'
+import type { TurboCodeToolOutput } from '@turbocode/common/tools/list'
+import type { TurboCodeFileSystem } from '@turbocode/common/types/filesystem'
 
 /**
  * The paths returned when the call sets no `max_results`: about what the
@@ -17,7 +17,7 @@ export async function glob(params: {
   projectPath: string
   cwd?: string
   maxResults?: number
-  fs: CodebuffFileSystem
+  fs: TurboCodeFileSystem
   /**
    * List the project with the bundled ripgrep, which reads the disk directly
    * and has no file cap. Only for `fs` that is the real local disk: a host's
@@ -26,7 +26,7 @@ export async function glob(params: {
   useRipgrep?: boolean
   /** Cancels the ripgrep listing, such as on a user interrupt. */
   signal?: AbortSignal
-}): Promise<CodebuffToolOutput<'glob'>> {
+}): Promise<TurboCodeToolOutput<'glob'>> {
   const {
     pattern,
     projectPath,

@@ -134,7 +134,7 @@ export async function importHookOff(
             type: 'command',
             command: hook.command,
             ...(hook.timeout === undefined ? {} : { timeout: hook.timeout }),
-            freebuffImportId: randomUUID(),
+            turbocodeImportId: randomUUID(),
           },
         ],
       }

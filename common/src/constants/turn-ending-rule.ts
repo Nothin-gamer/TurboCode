@@ -1,6 +1,6 @@
 /**
  * base3's rule for when a turn ends: the runtime ends it on any step without a
- * tool call (docs/freebuff-muse-spark.md). Shared with the server's Muse Spark
+ * tool call (docs/turbocode-muse-spark.md). Shared with the server's Muse Spark
  * stopgap, which skips any prompt that already contains this exact text.
  */
 export const TURN_ENDING_RULE =
@@ -15,7 +15,7 @@ export const TURN_ENDING_RULE =
  * base3's `instructionsPrompt` on Muse Spark 1.3: the rule again, right after
  * every user message. The position does the work: in the system prompt the
  * rule did not stop Muse ending a turn on a status line; here it did
- * (docs/freebuff-muse-spark.md). The `<system>` tags mark it as harness text,
+ * (docs/turbocode-muse-spark.md). The `<system>` tags mark it as harness text,
  * which the prompt classifier skips.
  */
 export const TURN_ENDING_NOTE =

@@ -26,7 +26,7 @@ export type CloudHistoryProject = {
    */
   seeded?: boolean
   /**
-   * The user started it empty in Freebuff ("From scratch"), the only kind of project whose new chat
+   * The user started it empty in TurboCode ("From scratch"), the only kind of project whose new chat
    * offers templates. False for a chosen folder, a GitHub repository, a template, a copy, and every
    * project created before this was recorded; absent from older servers.
    */
@@ -53,7 +53,7 @@ export type CloudHistoryRun = {
   status: string
   model: string | null
   /** Claude Code, Codex or (on the user's computer only) Antigravity ran this turn (`./agents`);
-   *  absent for the Freebuff agent and older servers. */
+   *  absent for the TurboCode agent and older servers. */
   agent?: import('./agents').NativeCliAgent | null
   agentMode: 'plan' | 'build'
   effort: string | null
@@ -181,13 +181,13 @@ export type CloudHistoryChatUpdate = {
   archived?: boolean
 }
 /**
- * Fork a chat: a new chat with its transcript and attachments, holding no Freebuff session
+ * Fork a chat: a new chat with its transcript and attachments, holding no TurboCode session
  * of its own until it is sent to. `chatId` is the new chat's
  * id, minted by the client and reused on a retry so the fork is created once.
  */
 export type CloudHistoryChatFork = {
   chatId: string
-  /** A finished Freebuff response to include as the last turn in a hosted fork. */
+  /** A finished TurboCode response to include as the last turn in a hosted fork. */
   runId?: string
   /** As a side chat's (`CloudHistorySideChat.cutAtTurn`): a running chat of one of these harnesses
    *  forks from its last finished turn now. Absent or without the chat's harness: it waits. */
@@ -228,7 +228,7 @@ export type CloudHistorySharer = {
 export type SideChatCutHarness = 'claude-code' | 'codex'
 export type CloudHistorySideChat = {
   chatId: string
-  /** A finished Freebuff response to include as the last source turn in a hosted side chat. */
+  /** A finished TurboCode response to include as the last source turn in a hosted side chat. */
   runId?: string
   /** The harnesses this Desktop can cut a running turn's session for at a finished turn (Claude Code:
    *  `claudeRollback`; Codex: `codexForkBeforeTurn`), so a side chat of a chat running one opens
@@ -242,7 +242,7 @@ export type CloudHistorySideChatAvailability = { unavailable: string | null }
 export const SIDE_CHAT_COPIED_RUN_PREFIX = 'side-'
 export const isSideChatCopiedRun = (runId: string) => runId.startsWith(SIDE_CHAT_COPIED_RUN_PREFIX)
 /**
- * Roll a Freebuff chat back to before one of its messages: that run and every later one leave the
+ * Roll a TurboCode chat back to before one of its messages: that run and every later one leave the
  * conversation, and the agent forgets them. Files those turns changed are not restored.
  */
 export type CloudHistoryChatRollback = { runId: string }
@@ -311,7 +311,7 @@ export class CloudHistoryError extends Error {
  * only open hosted chats, so the chat list omits device chats for a direct
  * bearer request without it (`web/src/server/desktop-cloud/history-api.ts`).
  */
-export const CLOUD_HISTORY_DEVICE_CHATS_HEADER = 'x-freebuff-device-chats'
+export const CLOUD_HISTORY_DEVICE_CHATS_HEADER = 'x-turbocode-device-chats'
 
 const bearer = (token: string) => ({
   Authorization: `Bearer ${token}`,
@@ -445,7 +445,7 @@ export function createCloudHistoryClient(
       get<CloudHistoryEvents>(`runs/${id(runId)}/events`, page),
     listTraces: (runId: string, page?: CloudHistoryOptions) =>
       get<CloudHistoryEvents>(`runs/${id(runId)}/traces`, page),
-    /** Whether this account may use Freebuff Projects (admins and an allowlist). */
+    /** Whether this account may use TurboCode Projects (admins and an allowlist). */
     getProjectsAccess: (signal?: AbortSignal) =>
       get<{ allowed: boolean }>('projects-access', { signal }),
   }

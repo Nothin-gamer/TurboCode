@@ -1,23 +1,23 @@
-import type { CodebuffToolHandlerFunction } from '../handler-function-type'
+import type { TurboCodeToolHandlerFunction } from '../handler-function-type'
 import type {
   ClientToolCall,
-  CodebuffToolCall,
-  CodebuffToolOutput,
-} from '@codebuff/common/tools/list'
-import type { AgentTemplate } from '@codebuff/common/types/agent-template'
+  TurboCodeToolCall,
+  TurboCodeToolOutput,
+} from '@turbocode/common/tools/list'
+import type { AgentTemplate } from '@turbocode/common/types/agent-template'
 
 const WINDOWED_GLOB_RESULTS = 100
 
 type ToolName = 'glob'
 export const handleGlob = (async (params: {
   previousToolCallFinished: Promise<void>
-  toolCall: CodebuffToolCall<ToolName>
+  toolCall: TurboCodeToolCall<ToolName>
   agentTemplate: AgentTemplate
   requestClientToolCall: (
     toolCall: ClientToolCall<ToolName>,
-  ) => Promise<CodebuffToolOutput<ToolName>>
+  ) => Promise<TurboCodeToolOutput<ToolName>>
 }): Promise<{
-  output: CodebuffToolOutput<ToolName>
+  output: TurboCodeToolOutput<ToolName>
 }> => {
   const { previousToolCallFinished, toolCall, agentTemplate, requestClientToolCall } =
     params
@@ -32,4 +32,4 @@ export const handleGlob = (async (params: {
         }
       : toolCall
   return { output: await requestClientToolCall(finalToolCall) }
-}) satisfies CodebuffToolHandlerFunction<ToolName>
+}) satisfies TurboCodeToolHandlerFunction<ToolName>

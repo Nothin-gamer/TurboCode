@@ -9,7 +9,7 @@
  * exactly that), so a person is public here only as far as they made
  * themselves.
  */
-import type { FreebuffSubscriptionTierId } from '../constants/freebuff-subscriptions'
+import type { TurboCodeSubscriptionTierId } from '../constants/turbocode-subscriptions'
 
 /**
  * Who Community is on for. `everyone` since 2026-11-24 (Victor: "community
@@ -143,7 +143,7 @@ export const COMMUNITY_HANDLE_PATTERN = /^[a-z0-9_]{3,20}$/
  * Gold. A weekly result can move a member above their floor, never below it.
  */
 export function communityLeagueFloor(
-  plan: FreebuffSubscriptionTierId | null,
+  plan: TurboCodeSubscriptionTierId | null,
 ): CommunityLeague {
   if (plan === 'pro') return 'gold'
   return plan ? 'silver' : 'bronze'
@@ -151,7 +151,7 @@ export function communityLeagueFloor(
 
 /** The verified mark, and the profile's company and contact fields: Plus ($25 a month) and up. */
 export function communityVerifiedPlan(
-  plan: FreebuffSubscriptionTierId | null,
+  plan: TurboCodeSubscriptionTierId | null,
 ): boolean {
   return plan === 'plus' || plan === 'pro'
 }
@@ -225,14 +225,14 @@ export type CommunityPost = {
   description: string
   category: CommunityCategory
   tags: string[]
-  /** The live address: a Freebuff site, or any address for a manual listing. */
+  /** The live address: a TurboCode site, or any address for a manual listing. */
   url: string
   /**
    * 16:10 landing screenshot, sized for a card; null until the first capture
    * lands. A post's own page shows `fullSizeCommunityThumbnail` of it.
    */
   thumbnailUrl: string | null
-  /** `site` is a published Freebuff site and can be embedded; `listing` was added by hand. */
+  /** `site` is a published TurboCode site and can be embedded; `listing` was added by hand. */
   kind: 'site' | 'listing'
   publishedAt: string
   likes: number
@@ -389,14 +389,14 @@ export type CommunitySiteListing = {
 export type CommunityMe = {
   profile: CommunityUser
   settings: CommunityProfileSettings
-  plan: FreebuffSubscriptionTierId | null
+  plan: TurboCodeSubscriptionTierId | null
   unreadNotifications: number
   /** The viewer may ban a member from Community. */
   admin?: boolean
   /**
    * The viewer still has the name every profile starts with, and is asked
    * to choose their own. A profile is never named from the account
-   * (docs/freebuff-community.md, "The one rule that came from an incident").
+   * (docs/turbocode-community.md, "The one rule that came from an incident").
    */
   needsName?: true
 }

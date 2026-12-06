@@ -4,12 +4,12 @@ import {
   MAX_ERRORS,
   MAX_RATED_MESSAGE_CHARS,
   MAX_RECENT_MESSAGES,
-} from '@codebuff/common/constants/feedback'
+} from '@turbocode/common/constants/feedback'
 
 import type { ChatMessage } from '../types/chat'
-import type { FeedbackCategory } from '@codebuff/common/constants/feedback'
+import type { FeedbackCategory } from '@turbocode/common/constants/feedback'
 
-import type { FeedbackRequest } from '@codebuff/common/schemas/feedback'
+import type { FeedbackRequest } from '@turbocode/common/schemas/feedback'
 
 export type RecentMessageSummary = NonNullable<
   FeedbackRequest['recentMessages']

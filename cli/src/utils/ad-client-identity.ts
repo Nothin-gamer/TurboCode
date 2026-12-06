@@ -1,4 +1,4 @@
-import { IS_FREEBUFF } from './constants'
+import { IS_TURBOCODE } from './constants'
 import { getCliEnv } from './env'
 
 /**
@@ -37,7 +37,7 @@ export function getAdDeviceInfo(): AdDeviceInfo {
 }
 
 export function getCliAdRequestUserAgent(): string {
-  const product = IS_FREEBUFF ? 'Freebuff-CLI' : 'Codebuff-CLI'
-  const version = getCliEnv().CODEBUFF_CLI_VERSION ?? 'dev'
+  const product = IS_TURBOCODE ? 'TurboCode-CLI' : 'TurboCode-CLI'
+  const version = getCliEnv().TURBOCODE_CLI_VERSION ?? 'dev'
   return `${product}/${version}`
 }

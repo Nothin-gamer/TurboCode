@@ -1,8 +1,8 @@
-import { failure, success } from '@codebuff/common/util/error'
+import { failure, success } from '@turbocode/common/util/error'
 
-import type { RenderUIGravityIndexLink } from '@codebuff/common/tools/params/tool/render-ui'
-import type { ErrorOr } from '@codebuff/common/util/error'
-import type { Message } from '@codebuff/common/types/messages/codebuff-message'
+import type { RenderUIGravityIndexLink } from '@turbocode/common/tools/params/tool/render-ui'
+import type { ErrorOr } from '@turbocode/common/util/error'
+import type { Message } from '@turbocode/common/types/messages/turbocode-message'
 
 type JsonRecord = Record<string, unknown>
 

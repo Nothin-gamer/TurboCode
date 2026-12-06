@@ -6,7 +6,7 @@ const AR_MAGIC = Buffer.from('!<arch>\n')
 const CONTROL_LIMIT = 2 * 1024 * 1024
 const CONTROL_TAR_LIMIT = 8 * 1024 * 1024
 export const DESKTOP_DEB_RECEIPT_MARKER =
-  '# FREEBUFF_INSTALL_RECEIPT_PLACEHOLDER'
+  '# TURBOCODE_INSTALL_RECEIPT_PLACEHOLDER'
 
 /** Reads only as much of a release stream as the current archive member needs. */
 class ArchiveReader {
@@ -92,7 +92,7 @@ function resizedTarHeader(original: Buffer, size: number): Buffer {
 function receiptInstallScript(receipt: string): string {
   // The caller verified the signature; the shared parser also limits this literal to shell-safe
   // ASCII. This file is outside the application and is not replaced by ordinary auto-updates.
-  return `# Persist only the original acquisition, never replace it during an upgrade.\nif [ ! -e /var/lib/freebuff/install-receipt.txt ] && install -d -m 0755 /var/lib/freebuff; then\n    ( set -C; printf '%s\\n' '${receipt}' > /var/lib/freebuff/install-receipt.txt ) 2>/dev/null || true\n    chmod 0644 /var/lib/freebuff/install-receipt.txt 2>/dev/null || true\nfi`
+  return `# Persist only the original acquisition, never replace it during an upgrade.\nif [ ! -e /var/lib/turbocode/install-receipt.txt ] && install -d -m 0755 /var/lib/turbocode; then\n    ( set -C; printf '%s\\n' '${receipt}' > /var/lib/turbocode/install-receipt.txt ) 2>/dev/null || true\n    chmod 0644 /var/lib/turbocode/install-receipt.txt 2>/dev/null || true\nfi`
 }
 
 function personalizeControl(control: Buffer, receipt: string): Buffer {

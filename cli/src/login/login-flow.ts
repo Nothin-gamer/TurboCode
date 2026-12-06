@@ -1,13 +1,13 @@
-import { AnalyticsEvent } from '@codebuff/common/constants/analytics-events'
-import { CLI_AUTH_CODE_LIFETIME_MS } from '@codebuff/common/constants/auth'
+import { AnalyticsEvent } from '@turbocode/common/constants/analytics-events'
+import { CLI_AUTH_CODE_LIFETIME_MS } from '@turbocode/common/constants/auth'
 
-import { createCodebuffApiClient } from '../utils/codebuff-api'
+import { createTurboCodeApiClient } from '../utils/turbocode-api'
 
 import type {
-  CodebuffApiClient,
+  TurboCodeApiClient,
   LoginCodeResponse,
-} from '../utils/codebuff-api'
-import type { Logger } from '@codebuff/common/types/contracts/logger'
+} from '../utils/turbocode-api'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
 
 // Re-export for backwards compatibility
 export type LoginUrlResponse = LoginCodeResponse
@@ -20,7 +20,7 @@ export type LoginVia = 'modal' | 'plain_command'
 
 export interface GenerateLoginUrlDeps {
   logger: Logger
-  apiClient?: CodebuffApiClient
+  apiClient?: TurboCodeApiClient
   /**
    * Emit a login-funnel analytics event. Injected so login-flow stays a pure,
    * test-friendly module; callers wire in the real `trackEvent`. Omitted in
@@ -33,7 +33,7 @@ export interface GenerateLoginUrlOptions {
   baseUrl: string
   fingerprintId: string
   via?: LoginVia
-  /** Explicit Freebuff CLI origin. Never use a fingerprint or auth token here. */
+  /** Explicit TurboCode CLI origin. Never use a fingerprint or auth token here. */
   cliFlowId?: string
 }
 
@@ -66,7 +66,7 @@ export async function generateLoginUrl(
 
   const apiClient =
     providedApiClient ??
-    createCodebuffApiClient({
+    createTurboCodeApiClient({
       baseUrl,
     })
 
@@ -111,7 +111,7 @@ interface PollLoginStatusDeps {
   sleep: (ms: number) => Promise<void>
   logger: Logger
   now?: () => number
-  apiClient?: CodebuffApiClient
+  apiClient?: TurboCodeApiClient
   trackEvent?: (event: AnalyticsEvent, properties?: Record<string, any>) => void
 }
 
@@ -156,7 +156,7 @@ export async function pollLoginStatus(
 
   const apiClient =
     providedApiClient ??
-    createCodebuffApiClient({
+    createTurboCodeApiClient({
       baseUrl,
     })
 

@@ -1,6 +1,6 @@
 import { mock } from 'bun:test'
 
-import type { CodebuffApiClient } from '../../utils/codebuff-api'
+import type { TurboCodeApiClient } from '../../utils/turbocode-api'
 
 export interface MockApiClientOverrides {
   get?: ReturnType<typeof mock>
@@ -29,36 +29,36 @@ const defaultOkResponse = () =>
   Promise.resolve({ ok: true as const, status: 200 })
 
 /**
- * Creates a mock CodebuffApiClient with sensible defaults.
+ * Creates a mock TurboCodeApiClient with sensible defaults.
  * All methods return { ok: true, status: 200 } by default.
  * Pass overrides to customize specific methods.
  */
 export const createMockApiClient = (
   overrides: MockApiClientOverrides = {},
-): CodebuffApiClient => ({
-  get: (overrides.get ?? mock(defaultOkResponse)) as CodebuffApiClient['get'],
+): TurboCodeApiClient => ({
+  get: (overrides.get ?? mock(defaultOkResponse)) as TurboCodeApiClient['get'],
   post: (overrides.post ??
-    mock(defaultOkResponse)) as CodebuffApiClient['post'],
-  put: (overrides.put ?? mock(defaultOkResponse)) as CodebuffApiClient['put'],
+    mock(defaultOkResponse)) as TurboCodeApiClient['post'],
+  put: (overrides.put ?? mock(defaultOkResponse)) as TurboCodeApiClient['put'],
   patch: (overrides.patch ??
-    mock(defaultOkResponse)) as CodebuffApiClient['patch'],
+    mock(defaultOkResponse)) as TurboCodeApiClient['patch'],
   delete: (overrides.delete ??
-    mock(defaultOkResponse)) as CodebuffApiClient['delete'],
+    mock(defaultOkResponse)) as TurboCodeApiClient['delete'],
   request: (overrides.request ??
-    mock(defaultOkResponse)) as CodebuffApiClient['request'],
-  me: (overrides.me ?? mock(defaultOkResponse)) as CodebuffApiClient['me'],
+    mock(defaultOkResponse)) as TurboCodeApiClient['request'],
+  me: (overrides.me ?? mock(defaultOkResponse)) as TurboCodeApiClient['me'],
   usage: (overrides.usage ??
-    mock(defaultOkResponse)) as CodebuffApiClient['usage'],
+    mock(defaultOkResponse)) as TurboCodeApiClient['usage'],
   loginCode: (overrides.loginCode ??
-    mock(defaultOkResponse)) as CodebuffApiClient['loginCode'],
+    mock(defaultOkResponse)) as TurboCodeApiClient['loginCode'],
   loginStatus: (overrides.loginStatus ??
-    mock(defaultOkResponse)) as CodebuffApiClient['loginStatus'],
+    mock(defaultOkResponse)) as TurboCodeApiClient['loginStatus'],
   publish: (overrides.publish ??
-    mock(defaultOkResponse)) as CodebuffApiClient['publish'],
+    mock(defaultOkResponse)) as TurboCodeApiClient['publish'],
   logout: (overrides.logout ??
-    mock(defaultOkResponse)) as CodebuffApiClient['logout'],
+    mock(defaultOkResponse)) as TurboCodeApiClient['logout'],
   feedback: (overrides.feedback ??
-    mock(defaultOkResponse)) as CodebuffApiClient['feedback'],
-  baseUrl: overrides.baseUrl ?? 'https://test.codebuff.com',
+    mock(defaultOkResponse)) as TurboCodeApiClient['feedback'],
+  baseUrl: overrides.baseUrl ?? 'https://test.turbocode.com',
   authToken: overrides.authToken,
 })

@@ -36,7 +36,7 @@ describe('readBuffyLimitNotice', () => {
 
   test('maps message/rate limit refusals and preserves concise reset timing', () => {
     const message =
-      'Free mode rate limit exceeded (5-hour limit). Freebuff is at high capacity right now. Try again in 12 minutes.'
+      'Free mode rate limit exceeded (5-hour limit). TurboCode is at high capacity right now. Try again in 12 minutes.'
     expect(readBuffyLimitNotice(message)).toEqual({
       kind: 'message_limit',
       title: 'Message limit reached',

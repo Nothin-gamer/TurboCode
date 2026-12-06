@@ -1,25 +1,25 @@
-import { FREEBUFF_GPT_6_LUNA_MODEL_ID } from '@codebuff/common/constants/freebuff-models'
+import { TURBOCODE_GPT_6_LUNA_MODEL_ID } from '@turbocode/common/constants/turbocode-models'
 
 import thinker from './thinker'
 
 import type { SecretAgentDefinition } from '../types/secret-agent-definition'
 
 /**
- * The freebuff.com/chat thinker child, spawned by base-chat.
+ * The turbocode.com/chat thinker child, spawned by base-chat.
  *
  * Uses GPT-6 Luna with extra-high reasoning for Chat deliberation. It ran
  * GPT-5.6 Luna until 2026-09-24, when 5.6 was withdrawn from free mode; GPT-6
  * Luna is its successor and the cheaper of the two on its flex lane.
  *
  * The id stays `thinker-gemini`: chat/agent.ts registers it by import, the
- * hidden-agent list and FREEBUFF_GEMINI_PRO_AGENT_IDS name it, and base-chat's
+ * hidden-agent list and TURBOCODE_GEMINI_PRO_AGENT_IDS name it, and base-chat's
  * prompt spawns it by name. Renaming buys nothing and touches all of them.
  */
 const definition: SecretAgentDefinition = {
   ...thinker,
   id: 'thinker-gemini',
   displayName: 'Thinker',
-  model: FREEBUFF_GPT_6_LUNA_MODEL_ID,
+  model: TURBOCODE_GPT_6_LUNA_MODEL_ID,
   providerOptions: undefined,
   reasoningOptions: {
     enabled: true,

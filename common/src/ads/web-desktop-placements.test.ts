@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { billboardShapesForPlacement } from './billboard'
-import { PLACEMENT_SLOTS } from '../constants/freebuff-placements'
+import { PLACEMENT_SLOTS } from '../constants/turbocode-placements'
 import {
   campaignTargetsPlacement,
   desktopPlacementSource,
@@ -19,7 +19,7 @@ describe('Desktop inventory mirrored into Web', () => {
       expect(PLACEMENT_SLOTS.find((slot) => slot.id === web)).toEqual({
         ...source,
         id: web,
-        surface: 'freebuff_web_chat',
+        surface: 'turbocode_web_chat',
       })
       expect(desktopPlacementSource(web)).toBe(id)
       expect(isWebDesktopPlacement(web)).toBe(true)

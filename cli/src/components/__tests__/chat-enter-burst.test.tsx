@@ -50,7 +50,7 @@ async function mountChatWithTurnRunning(draft: string) {
           {} as React.ComponentProps<typeof Chat>['logoutMutation']
         }
         authStatus="ok"
-        freebuffSession={null}
+        turbocodeSession={null}
       />
     )
   }

@@ -8,7 +8,7 @@
  * refuse the long wait once and keep the limiter's own copy. The tab ceiling
  * (409 `session_limit_reached`) refunds a start the same way (11-14..17).
  */
-import { extractApiErrorDetails } from '@codebuff/common/util/error'
+import { extractApiErrorDetails } from '@turbocode/common/util/error'
 import { APICallError, streamText } from 'ai'
 import { afterEach, describe, expect, jest, test } from 'bun:test'
 
@@ -149,7 +149,7 @@ describe('a tab-ceiling refusal (409 session_limit_reached)', () => {
     const TAB_LIMIT = {
       error: 'session_limit_reached',
       message:
-        'Freebuff allows 5 unlimited-model tabs at a time. Close another hosted-model tab and try again.',
+        'TurboCode allows 5 unlimited-model tabs at a time. Close another hosted-model tab and try again.',
     }
     const server = serve(
       { status: 409, body: TAB_LIMIT },

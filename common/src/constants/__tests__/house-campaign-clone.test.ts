@@ -4,11 +4,11 @@ import {
   houseCampaignFaviconFor,
   houseCampaignGateFor,
   HOUSE_GROWTH_CAMPAIGNS,
-} from '../freebuff-house-growth-ads'
+} from '../turbocode-house-growth-ads'
 import {
   HOUSE_PRODUCT_CAMPAIGN_IDS,
   houseProductTipForCampaign,
-} from '../freebuff-house-product-ads'
+} from '../turbocode-house-product-ads'
 import {
   houseCampaignCloneId,
   houseCampaignSourceId,

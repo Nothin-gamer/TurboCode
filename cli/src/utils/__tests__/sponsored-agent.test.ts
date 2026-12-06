@@ -3,7 +3,7 @@
  * drifting.
  *
  * `DESKTOP_IN_PLACE_SPONSORED_GUIDANCE` lives in the Desktop orchestrator
- * (`freebuff-desktop/src/server/services/sponsored-run.ts`), and importing it
+ * (`turbocode-desktop/src/server/services/sponsored-run.ts`), and importing it
  * here would drag the orchestrator's graph into the CLI's typecheck program. So
  * the bullets are copied -- and read back out of the production file as TEXT,
  * so a copy that stops matching fails here rather than in a run the two
@@ -33,7 +33,7 @@ const DESKTOP_RUN = join(
   '..',
   '..',
   '..',
-  'freebuff-desktop',
+  'turbocode-desktop',
   'src',
   'server',
   'services',
@@ -122,7 +122,7 @@ describe('install_package (COD-965)', () => {
   test('the definition offers the tool and says to use it only when registered', () => {
     const without = sponsoredAgentDefinition({
       agentId: 'base3-free-test',
-      isFreebuff: true,
+      isTurboCode: true,
     })
     expect(without.toolNames).not.toContain('install_package')
     expect(without.systemPrompt).toContain('Every other install is refused')
@@ -130,7 +130,7 @@ describe('install_package (COD-965)', () => {
 
     const withTool = sponsoredAgentDefinition({
       agentId: 'base3-free-test',
-      isFreebuff: true,
+      isTurboCode: true,
       installTool: true,
     })
     expect(withTool.toolNames).toContain('install_package')

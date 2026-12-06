@@ -1,16 +1,16 @@
-import { BASE3_BATCHING_STEP_PROMPT } from '@codebuff/common/constants/base3-step-prompt'
-import * as analytics from '@codebuff/common/analytics'
-import { FREEBUFF_TURN_SPEND_LIMIT_MESSAGE } from '@codebuff/common/constants/freebuff-errors'
-import { TEST_USER_ID } from '@codebuff/common/old-constants'
-import { createTestAgentRuntimeParams } from '@codebuff/common/testing/fixtures/agent-runtime'
-import { clearMockedModules } from '@codebuff/common/testing/mock-modules'
+import { BASE3_BATCHING_STEP_PROMPT } from '@turbocode/common/constants/base3-step-prompt'
+import * as analytics from '@turbocode/common/analytics'
+import { TURBOCODE_TURN_SPEND_LIMIT_MESSAGE } from '@turbocode/common/constants/turbocode-errors'
+import { TEST_USER_ID } from '@turbocode/common/old-constants'
+import { createTestAgentRuntimeParams } from '@turbocode/common/testing/fixtures/agent-runtime'
+import { clearMockedModules } from '@turbocode/common/testing/mock-modules'
 import {
   createMockDbOperations,
   setupDbSpies,
-} from '@codebuff/common/testing/mocks/database'
-import { getInitialSessionState } from '@codebuff/common/types/session-state'
-import { AbortError, promptSuccess } from '@codebuff/common/util/error'
-import { assistantMessage, userMessage } from '@codebuff/common/util/messages'
+} from '@turbocode/common/testing/mocks/database'
+import { getInitialSessionState } from '@turbocode/common/types/session-state'
+import { AbortError, promptSuccess } from '@turbocode/common/util/error'
+import { assistantMessage, userMessage } from '@turbocode/common/util/messages'
 import {
   afterAll,
   afterEach,
@@ -62,9 +62,9 @@ import { TODO_PROGRESS_REMINDER_TAG } from '../util/todo-progress-reminder'
 import { createToolCallChunk, mockFileContext } from './test-utils'
 
 import type { AgentTemplate } from '../templates/types'
-import type { DbSpies } from '@codebuff/common/testing/mocks/database'
-import type { StepGenerator } from '@codebuff/common/types/agent-template'
-import type { AgentState } from '@codebuff/common/types/session-state'
+import type { DbSpies } from '@turbocode/common/testing/mocks/database'
+import type { StepGenerator } from '@turbocode/common/types/agent-template'
+import type { AgentState } from '@turbocode/common/types/session-state'
 
 describe('loopAgentSteps - runAgentStep vs runProgrammaticStep behavior', () => {
   let mockTemplate: AgentTemplate
@@ -326,14 +326,14 @@ describe('loopAgentSteps - runAgentStep vs runProgrammaticStep behavior', () => 
                 yield {
                   type: 'text',
                   text:
-                    '<codebuff_tool_call>' +
+                    '<turbocode_tool_call>' +
                     JSON.stringify({
                       cb_tool_name: 'write_file',
                       path: 'repair.txt',
                       content: 'repair',
                       instructions: 'Repair result',
                     }) +
-                    '</codebuff_tool_call>',
+                    '</turbocode_tool_call>',
                 }
               }
               if (
@@ -372,7 +372,7 @@ describe('loopAgentSteps - runAgentStep vs runProgrammaticStep behavior', () => 
                     failure === 'spend-limit'
                       ? JSON.stringify({
                           error: 'turn_spend_limit',
-                          message: FREEBUFF_TURN_SPEND_LIMIT_MESSAGE,
+                          message: TURBOCODE_TURN_SPEND_LIMIT_MESSAGE,
                         })
                       : undefined,
                 })
@@ -1072,7 +1072,7 @@ describe('loopAgentSteps - runAgentStep vs runProgrammaticStep behavior', () => 
 
   it("keeps each turn's instructions in history, so the next request extends this one", async () => {
     // A per-turn instructionsPrompt must not cost the prompt cache (base3's
-    // turn-ending note, docs/freebuff-base3-harness.md).
+    // turn-ending note, docs/turbocode-base3-harness.md).
     mockTemplate.stepPrompt = ''
     const requests: unknown[][] = []
     const promptAiSdkStream: Parameters<
@@ -1467,12 +1467,12 @@ describe('loopAgentSteps - runAgentStep vs runProgrammaticStep behavior', () => 
         if (++calls === 2) {
           throw new APICallError({
             statusCode: 429,
-            message: FREEBUFF_TURN_SPEND_LIMIT_MESSAGE,
+            message: TURBOCODE_TURN_SPEND_LIMIT_MESSAGE,
             url: 'http://localhost/api/v1/chat/completions',
             requestBodyValues: {},
             responseBody: JSON.stringify({
               error: 'turn_spend_limit',
-              message: FREEBUFF_TURN_SPEND_LIMIT_MESSAGE,
+              message: TURBOCODE_TURN_SPEND_LIMIT_MESSAGE,
             }),
             isRetryable: false,
           })
@@ -1542,7 +1542,7 @@ describe('loopAgentSteps - runAgentStep vs runProgrammaticStep behavior', () => 
     }
 
     expect(await runIdFor('context-pruner')).toStartWith('untracked-')
-    expect(await runIdFor('codebuff/context-pruner@1.0.0')).toStartWith(
+    expect(await runIdFor('turbocode/context-pruner@1.0.0')).toStartWith(
       'untracked-',
     )
     // The web API refuses untracked ids, so a model-calling agent whose id
@@ -1993,10 +1993,10 @@ describe('loopAgentSteps - runAgentStep vs runProgrammaticStep behavior', () => 
     let capturedAgentState: AgentState | null = null
 
     loopAgentStepsBaseParams.promptAiSdkStream = async function* ({
-      extraCodebuffMetadata,
+      extraTurboCodeMetadata,
     }) {
       llmCallNumber++
-      llmStepNumbers.push(extraCodebuffMetadata?.llm_step_number ?? '')
+      llmStepNumbers.push(extraTurboCodeMetadata?.llm_step_number ?? '')
       if (llmCallNumber === 1) {
         // First call: agent tries to end turn without setting output
         yield {
@@ -2444,7 +2444,7 @@ describe('loopAgentSteps - runAgentStep vs runProgrammaticStep behavior', () => 
         throw new APICallError({
           statusCode: 403,
           message: 'Forbidden',
-          url: 'https://api.codebuff.com/v1/chat/completions',
+          url: 'https://api.turbocode.com/v1/chat/completions',
           requestBodyValues: {},
           responseBody: JSON.stringify({
             error: 'free_mode_unavailable',
@@ -2496,7 +2496,7 @@ describe('loopAgentSteps - runAgentStep vs runProgrammaticStep behavior', () => 
         throw new APICallError({
           statusCode: 500,
           message: 'Internal Server Error',
-          url: 'https://api.codebuff.com/v1/chat/completions',
+          url: 'https://api.turbocode.com/v1/chat/completions',
           requestBodyValues: {},
           responseBody: undefined,
           isRetryable: true,
@@ -2535,7 +2535,7 @@ describe('loopAgentSteps - runAgentStep vs runProgrammaticStep behavior', () => 
         throw new APICallError({
           statusCode: 428,
           message: 'Precondition Required',
-          url: 'https://api.codebuff.com/v1/chat/completions',
+          url: 'https://api.turbocode.com/v1/chat/completions',
           requestBodyValues: {},
           responseBody: JSON.stringify({
             error: 'waiting_room_required',
@@ -2582,12 +2582,12 @@ describe('loopAgentSteps - runAgentStep vs runProgrammaticStep behavior', () => 
       const apiError = new APICallError({
         statusCode: 409,
         message: 'Conflict',
-        url: 'https://api.codebuff.com/v1/chat/completions',
+        url: 'https://api.turbocode.com/v1/chat/completions',
         requestBodyValues: {},
         responseBody: JSON.stringify({
           error: 'session_superseded',
           message:
-            'Another instance of freebuff has taken over this session. Only one instance per account is allowed.',
+            'Another instance of turbocode has taken over this session. Only one instance per account is allowed.',
         }),
         isRetryable: true,
       })
@@ -2609,7 +2609,7 @@ describe('loopAgentSteps - runAgentStep vs runProgrammaticStep behavior', () => 
       expect(result.output.type).toBe('error')
       if (result.output.type === 'error') {
         expect(result.output.message).toBe(
-          'Another instance of freebuff has taken over this session. Only one instance per account is allowed.',
+          'Another instance of turbocode has taken over this session. Only one instance per account is allowed.',
         )
         expect(result.output.message).not.toContain('Agent run error:')
         expect(result.output.error).toBe('session_superseded')
@@ -3018,9 +3018,9 @@ describe('loopAgentSteps - runAgentStep vs runProgrammaticStep behavior', () => 
         promptAiSdkStream: async function* ({
           onUsageReceived,
           messages,
-          extraCodebuffMetadata,
+          extraTurboCodeMetadata,
         }) {
-          if (extraCodebuffMetadata?.compaction_summary === '1') {
+          if (extraTurboCodeMetadata?.compaction_summary === '1') {
             yield { type: 'text', text: `## Objective\n${'- found it\n'.repeat(40)}` }
             return promptSuccess('summary')
           }

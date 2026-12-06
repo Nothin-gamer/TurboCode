@@ -54,7 +54,7 @@ describe('Meta conversion payload and attribution', () => {
       eventName: 'Purchase',
       surface: 'desktop',
       conversionValue: { value: 11.25, currency: 'USD' },
-      contentName: 'freebuff_active_day_3',
+      contentName: 'turbocode_active_day_3',
     }).data[0]
     expect(event?.event_name).toBe('Purchase')
     expect(event?.action_source).toBe('other')
@@ -63,7 +63,7 @@ describe('Meta conversion payload and attribution', () => {
       surface: 'desktop',
       value: 11.25,
       currency: 'USD',
-      content_name: 'freebuff_active_day_3',
+      content_name: 'turbocode_active_day_3',
     })
     // Value and milestone belong to Purchase alone.
     expect(
@@ -72,15 +72,15 @@ describe('Meta conversion payload and attribution', () => {
         eventName: 'CodingActivation',
         surface: 'desktop',
         conversionValue: { value: 10, currency: 'USD' },
-        contentName: 'freebuff_active_day_1',
+        contentName: 'turbocode_active_day_1',
       }).data[0]?.custom_data,
     ).toEqual({ surface: 'desktop' })
   })
   test('refuses a Purchase without a positive USD value or a closed milestone name', () => {
     for (const [conversionValue, contentName] of [
-      [undefined, 'freebuff_active_day_1'],
-      [{ value: 0, currency: 'USD' }, 'freebuff_active_day_1'],
-      [{ value: 10, currency: 'EUR' }, 'freebuff_active_day_1'],
+      [undefined, 'turbocode_active_day_1'],
+      [{ value: 0, currency: 'USD' }, 'turbocode_active_day_1'],
+      [{ value: 10, currency: 'EUR' }, 'turbocode_active_day_1'],
       [{ value: 10, currency: 'USD' }, undefined],
       [{ value: 10, currency: 'USD' }, 'Free text from a request'],
     ] as const) {
@@ -126,7 +126,7 @@ describe('Meta conversion payload and attribution', () => {
       client_user_agent: 'Browser',
     })
     expect(body.data[0]?.action_source).toBe('website')
-    expect(body.data[0]?.event_source_url).toBe('https://freebuff.com/')
+    expect(body.data[0]?.event_source_url).toBe('https://turbocode.com/')
     const serialized = JSON.stringify(body)
     expect(serialized).not.toContain('canonical-user')
     expect(serialized).not.toContain('secret-never-in-body')
@@ -253,13 +253,13 @@ test('Ads events use the public advertiser source and opt-in Test Events code wi
   const body = buildMetaConversionBody({
     ...params,
     eventName: 'CampaignSubmitted',
-    eventSourceUrl: 'https://freebuff.com/advertisers',
+    eventSourceUrl: 'https://turbocode.com/advertisers',
     testEventCode: 'TEST123',
   })
   expect(body.test_event_code).toBe('TEST123')
   expect(body.data[0]?.event_name).toBe('CampaignSubmitted')
   expect(body.data[0]?.event_source_url).toBe(
-    'https://freebuff.com/advertisers',
+    'https://turbocode.com/advertisers',
   )
   expect(JSON.stringify(body)).not.toContain(params.accessToken)
   expect(buildMetaConversionBody(params)).not.toHaveProperty('test_event_code')

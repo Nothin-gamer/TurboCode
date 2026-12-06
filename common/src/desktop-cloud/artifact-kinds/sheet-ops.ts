@@ -1,5 +1,5 @@
 /**
- * Freebuff Sheets — edits to a workbook, as pure functions that return a new
+ * TurboCode Sheets — edits to a workbook, as pure functions that return a new
  * workbook (untouched tabs and cells keep their identity, which is what lets
  * `SheetEngine.update` recompute only what changed). Plus undo history, the
  * clipboard payload, CSV in and out, and the range → chart adapter.

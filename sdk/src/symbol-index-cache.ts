@@ -4,7 +4,7 @@ import path from 'path'
 
 import { getConfigDir } from './credentials'
 
-import type { ParseCache, ParsedSource } from '@codebuff/code-map/parse'
+import type { ParseCache, ParsedSource } from '@turbocode/code-map/parse'
 
 /** Projects whose parse caches are kept. The least recently used go first. */
 const MAX_CACHED_PROJECTS = 20

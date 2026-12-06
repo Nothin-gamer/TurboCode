@@ -1,21 +1,21 @@
-import { SKILLS_DIR_NAME, SKILL_FILE_NAME } from '@codebuff/common/constants/skills'
-import { parseSkillFileContent } from '@codebuff/common/util/parse-skill'
-import type { SkillDefinition } from '@codebuff/common/types/skill'
+import { SKILLS_DIR_NAME, SKILL_FILE_NAME } from '@turbocode/common/constants/skills'
+import { parseSkillFileContent } from '@turbocode/common/util/parse-skill'
+import type { SkillDefinition } from '@turbocode/common/types/skill'
 import {
   formatSkillContent,
   isSkillModelInvocable,
-} from '@codebuff/common/util/skills'
-import { jsonToolResult } from '@codebuff/common/util/messages'
+} from '@turbocode/common/util/skills'
+import { jsonToolResult } from '@turbocode/common/util/messages'
 import fs from 'fs'
 import path from 'path'
 import os from 'os'
 
-import type { CodebuffToolHandlerFunction } from '../handler-function-type'
+import type { TurboCodeToolHandlerFunction } from '../handler-function-type'
 import type {
-  CodebuffToolCall,
-  CodebuffToolOutput,
-} from '@codebuff/common/tools/list'
-import type { ProjectFileContext } from '@codebuff/common/util/file'
+  TurboCodeToolCall,
+  TurboCodeToolOutput,
+} from '@turbocode/common/tools/list'
+import type { ProjectFileContext } from '@turbocode/common/util/file'
 
 /**
  * Dynamically load a single skill from disk.
@@ -38,7 +38,7 @@ async function loadSkillFromDisk(
     // when this process belongs to the user whose skills these are — an
     // interactive CLI on their own machine. On a server the same call resolves
     // to the SERVER's home while `projectRoot` points at someone else's
-    // checkout: on Freebuff Cloud that is a Daytona sandbox path, so a skill
+    // checkout: on TurboCode Cloud that is a Daytona sandbox path, so a skill
     // sitting in the web server's `~/.agents/skills` would be served in place
     // of the repo's own, and the result of this lookup WINS over the
     // pre-loaded cache (`diskSkill ?? skills[name]` below).
@@ -88,9 +88,9 @@ type ToolName = 'skill'
 
 export const handleSkill = (async (params: {
   previousToolCallFinished: Promise<void>
-  toolCall: CodebuffToolCall<ToolName>
+  toolCall: TurboCodeToolCall<ToolName>
   fileContext: ProjectFileContext
-}): Promise<{ output: CodebuffToolOutput<ToolName> }> => {
+}): Promise<{ output: TurboCodeToolOutput<ToolName> }> => {
   const { previousToolCallFinished, toolCall, fileContext } = params
   const { name } = toolCall.input
 
@@ -147,4 +147,4 @@ export const handleSkill = (async (params: {
   return {
     output: jsonToolResult(result),
   }
-}) satisfies CodebuffToolHandlerFunction<ToolName>
+}) satisfies TurboCodeToolHandlerFunction<ToolName>

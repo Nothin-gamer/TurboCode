@@ -8,7 +8,7 @@
  * Usage:
  * - Import `getBaseEnv` for base OS-level vars only
  * - Import `getProcessEnv` for the full ProcessEnv (base + extensions)
- * - In tests, use `@codebuff/common/testing-env-process`
+ * - In tests, use `@turbocode/common/testing-env-process`
  */
 
 import type { BaseEnv, ProcessEnv } from './types/contracts/env'
@@ -67,21 +67,21 @@ export const getProcessEnv = (): ProcessEnv => ({
   // Editor preferences
   VISUAL: process.env.VISUAL,
   EDITOR: process.env.EDITOR,
-  CODEBUFF_CLI_EDITOR: process.env.CODEBUFF_CLI_EDITOR,
-  CODEBUFF_EDITOR: process.env.CODEBUFF_EDITOR,
+  TURBOCODE_CLI_EDITOR: process.env.TURBOCODE_CLI_EDITOR,
+  TURBOCODE_EDITOR: process.env.TURBOCODE_EDITOR,
 
   // Theme preferences
   OPEN_TUI_THEME: process.env.OPEN_TUI_THEME,
   OPENTUI_THEME: process.env.OPENTUI_THEME,
 
-  // Codebuff CLI-specific
-  CODEBUFF_IS_BINARY: process.env.CODEBUFF_IS_BINARY,
-  CODEBUFF_CLI_VERSION: process.env.CODEBUFF_CLI_VERSION,
-  CODEBUFF_CLI_TARGET: process.env.CODEBUFF_CLI_TARGET,
-  CODEBUFF_RG_PATH: process.env.CODEBUFF_RG_PATH,
-  CODEBUFF_WASM_DIR: process.env.CODEBUFF_WASM_DIR,
-  CODEBUFF_TRUSTED_AGENT_PUBLISHERS:
-    process.env.CODEBUFF_TRUSTED_AGENT_PUBLISHERS,
+  // TurboCode CLI-specific
+  TURBOCODE_IS_BINARY: process.env.TURBOCODE_IS_BINARY,
+  TURBOCODE_CLI_VERSION: process.env.TURBOCODE_CLI_VERSION,
+  TURBOCODE_CLI_TARGET: process.env.TURBOCODE_CLI_TARGET,
+  TURBOCODE_RG_PATH: process.env.TURBOCODE_RG_PATH,
+  TURBOCODE_WASM_DIR: process.env.TURBOCODE_WASM_DIR,
+  TURBOCODE_TRUSTED_AGENT_PUBLISHERS:
+    process.env.TURBOCODE_TRUSTED_AGENT_PUBLISHERS,
 
   // Build/CI flags
   VERBOSE: process.env.VERBOSE,

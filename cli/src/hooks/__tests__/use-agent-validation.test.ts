@@ -7,7 +7,7 @@ import {
   validateSelectedAgentDefinitions,
 } from '../use-agent-validation'
 
-import type { AgentDefinition } from '@codebuff/sdk'
+import type { AgentDefinition } from '@turbocode/sdk'
 
 const originalFetch = globalThis.fetch
 
@@ -55,7 +55,7 @@ test('validates bundled-only definitions locally, with no request', async () => 
   globalThis.fetch = recordingFetch(calls)
 
   const result = await validateSelectedAgentDefinitions(bundled, {
-    isFreebuff: true,
+    isTurboCode: true,
     userAgentDefinitions: [],
   })
 
@@ -70,7 +70,7 @@ test('a transport failure never blocks a bundled-only send', async () => {
   })
 
   const result = await validateSelectedAgentDefinitions(bundled, {
-    isFreebuff: true,
+    isTurboCode: true,
     userAgentDefinitions: [],
   })
 
@@ -81,7 +81,7 @@ test('a transport failure never blocks a bundled-only send', async () => {
 test('still rejects an invalid bundled-only definition locally', async () => {
   const result = await validateSelectedAgentDefinitions(
     [agent('base', { mcpServers: { bad: { type: 'nope' } as any } })],
-    { isFreebuff: true, userAgentDefinitions: [] },
+    { isTurboCode: true, userAgentDefinitions: [] },
   )
 
   expect(result.success).toBe(false)
@@ -93,11 +93,11 @@ test('posts only user agents, with every local id, and caches the verdict', asyn
   const definitions = [...bundled, userAgent]
 
   const first = await validateSelectedAgentDefinitions(definitions, {
-    isFreebuff: true,
+    isTurboCode: true,
     userAgentDefinitions: [userAgent],
   })
   const second = await validateSelectedAgentDefinitions(definitions, {
-    isFreebuff: true,
+    isTurboCode: true,
     userAgentDefinitions: [userAgent],
   })
 
@@ -123,7 +123,7 @@ test('a transport failure with user agents blocks and is not cached', async () =
   const definitions = [...bundled, userAgent]
 
   const failed = await validateSelectedAgentDefinitions(definitions, {
-    isFreebuff: true,
+    isTurboCode: true,
     userAgentDefinitions: [userAgent],
   })
   expect(failed.success).toBe(false)
@@ -131,7 +131,7 @@ test('a transport failure with user agents blocks and is not cached', async () =
 
   globalThis.fetch = recordingFetch(calls)
   const retried = await validateSelectedAgentDefinitions(definitions, {
-    isFreebuff: true,
+    isTurboCode: true,
     userAgentDefinitions: [userAgent],
   })
   expect(retried.success).toBe(true)
@@ -149,7 +149,7 @@ test('validates user agents locally while BYOK is selected', async () => {
 
   const result = await validateSelectedAgentDefinitions(
     [...bundled, userAgent],
-    { isFreebuff: true, userAgentDefinitions: [userAgent] },
+    { isTurboCode: true, userAgentDefinitions: [userAgent] },
   )
 
   expect(shouldValidateAgentsRemotely(true)).toBe(false)
@@ -157,7 +157,7 @@ test('validates user agents locally while BYOK is selected', async () => {
   expect(calls).toEqual([])
 })
 
-test('keeps remote validation in a non-Freebuff CLI even with a stale BYOK selection', () => {
+test('keeps remote validation in a non-TurboCode CLI even with a stale BYOK selection', () => {
   useByokSelectionStore.getState().setSelected({
     id: 'stale-byok-connection',
     revision: 1,

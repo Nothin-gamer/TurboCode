@@ -1,4 +1,4 @@
-// The Desktop updater's surface (freebuff-desktop/electron/updater.cjs), shared
+// The Desktop updater's surface (turbocode-desktop/electron/updater.cjs), shared
 // by the local renderer and the hosted workspace page so both render the same
 // cards and send the same actions.
 

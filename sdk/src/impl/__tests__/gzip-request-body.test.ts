@@ -10,7 +10,7 @@ import {
   withGzipRequestBody,
 } from '../model-provider'
 
-import type { CodebuffRequestHeadersProvider } from '../model-provider'
+import type { TurboCodeRequestHeadersProvider } from '../model-provider'
 
 const originalFetch = globalThis.fetch
 
@@ -103,7 +103,7 @@ describe('compressRequestBodies', () => {
   test('a signing hook sees the plain body the backend will decode', async () => {
     const calls = captureFetch()
     const seen: unknown[] = []
-    const requestHeaders: CodebuffRequestHeadersProvider = (request) => {
+    const requestHeaders: TurboCodeRequestHeadersProvider = (request) => {
       seen.push(request.body)
       return { 'x-signed-length': String(String(request.body).length) }
     }

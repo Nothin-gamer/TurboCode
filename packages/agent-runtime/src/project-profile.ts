@@ -1,21 +1,21 @@
-import { FREEBUFF_PROJECT_UNDERSTANDING_AGENT_ID } from '@codebuff/common/constants/free-agents'
+import { TURBOCODE_PROJECT_UNDERSTANDING_AGENT_ID } from '@turbocode/common/constants/free-agents'
 import {
   buildProjectProfileRequest,
   PROJECT_PROFILE_TOOL_NAME,
-} from '@codebuff/common/constants/project-profile'
-import { toolParams } from '@codebuff/common/tools/list'
-import { parseAgentId } from '@codebuff/common/util/agent-id-parsing'
-import { getErrorObject } from '@codebuff/common/util/error'
-import { userMessage } from '@codebuff/common/util/messages'
+} from '@turbocode/common/constants/project-profile'
+import { toolParams } from '@turbocode/common/tools/list'
+import { parseAgentId } from '@turbocode/common/util/agent-id-parsing'
+import { getErrorObject } from '@turbocode/common/util/error'
+import { userMessage } from '@turbocode/common/util/messages'
 
-import type { ProjectProfileReport } from '@codebuff/common/constants/project-profile'
+import type { ProjectProfileReport } from '@turbocode/common/constants/project-profile'
 import type {
   GetProjectProfileFn,
   ReportProjectProfileFn,
-} from '@codebuff/common/types/contracts/database'
-import type { PromptAiSdkStreamFn } from '@codebuff/common/types/contracts/llm'
-import type { Logger } from '@codebuff/common/types/contracts/logger'
-import type { Message } from '@codebuff/common/types/messages/codebuff-message'
+} from '@turbocode/common/types/contracts/database'
+import type { PromptAiSdkStreamFn } from '@turbocode/common/types/contracts/llm'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
+import type { Message } from '@turbocode/common/types/messages/turbocode-message'
 
 export const PROJECT_PROFILE_REPORT_TIMEOUT_MS = 90_000
 
@@ -34,7 +34,7 @@ export function shouldOfferProjectProfileTool(params: {
     // completions route holds it to its fixed tool set, which this tool is
     // not in.
     parseAgentId(params.agentId).agentId !==
-      FREEBUFF_PROJECT_UNDERSTANDING_AGENT_ID &&
+      TURBOCODE_PROJECT_UNDERSTANDING_AGENT_ID &&
     params.toolNames.includes('read_files') &&
     params.getProjectProfile !== undefined &&
     params.reportProjectProfile !== undefined

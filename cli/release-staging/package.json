@@ -33,9 +33,9 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/CodebuffAI/codebuff.git"
+    "url": "https://github.com/TurboCode/turbocode.git"
   },
-  "homepage": "https://codebuff.com",
+  "homepage": "https://turbocode.com",
   "publishConfig": {
     "access": "public"
   }

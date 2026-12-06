@@ -1,16 +1,16 @@
-import { validateAgents } from '@codebuff/common/templates/agent-validation'
+import { validateAgents } from '@turbocode/common/templates/agent-validation'
 import {
   normalizeAgentIdForLookup,
   parsePublishedAgentId,
-} from '@codebuff/common/util/agent-id-parsing'
-import { DEFAULT_ORG_PREFIX } from '@codebuff/common/util/agent-name-normalization'
+} from '@turbocode/common/util/agent-id-parsing'
+import { DEFAULT_ORG_PREFIX } from '@turbocode/common/util/agent-name-normalization'
 
-import type { DynamicAgentValidationError } from '@codebuff/common/templates/agent-validation'
-import type { AgentTemplate } from '@codebuff/common/types/agent-template'
-import type { FetchAgentFromDatabaseFn } from '@codebuff/common/types/contracts/database'
-import type { Logger } from '@codebuff/common/types/contracts/logger'
-import type { ParamsExcluding } from '@codebuff/common/types/function-params'
-import type { ProjectFileContext } from '@codebuff/common/util/file'
+import type { DynamicAgentValidationError } from '@turbocode/common/templates/agent-validation'
+import type { AgentTemplate } from '@turbocode/common/types/agent-template'
+import type { FetchAgentFromDatabaseFn } from '@turbocode/common/types/contracts/database'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
+import type { ParamsExcluding } from '@turbocode/common/types/function-params'
+import type { ProjectFileContext } from '@turbocode/common/util/file'
 
 /**
  * Single function to look up an agent template with clear priority order:
@@ -57,14 +57,14 @@ export async function getAgentTemplate(
 
   const parsed = parsePublishedAgentId(normalizedAgentId)
   if (!parsed) {
-    // If agentId doesn't parse as publisher/agent format, try as codebuff/agentId
-    const codebuffParsed = parsePublishedAgentId(
+    // If agentId doesn't parse as publisher/agent format, try as turbocode/agentId
+    const turbocodeParsed = parsePublishedAgentId(
       `${DEFAULT_ORG_PREFIX}${normalizedAgentId}`,
     )
-    if (codebuffParsed) {
+    if (turbocodeParsed) {
       const dbAgent = await fetchAgentFromDatabase({
         ...params,
-        parsedAgentId: codebuffParsed,
+        parsedAgentId: turbocodeParsed,
       })
       if (dbAgent) {
         databaseAgentCache.set(dbAgent.id, dbAgent)

@@ -1,6 +1,6 @@
-import { writeTodosParams } from '@codebuff/common/tools/params/tool/write-todos'
+import { writeTodosParams } from '@turbocode/common/tools/params/tool/write-todos'
 
-import type { Message } from '@codebuff/common/types/messages/codebuff-message'
+import type { Message } from '@turbocode/common/types/messages/turbocode-message'
 
 /**
  * Reminds an agent working through its own to-do list to tick items off as it

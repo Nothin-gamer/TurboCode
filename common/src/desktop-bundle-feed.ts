@@ -27,7 +27,7 @@ export const desktopBundleFeedSchema = z.object({
   /**
    * The stable bundle, offered to `rolloutPercent` of installs, or null to offer nothing (the
    * revoked list still reaches clients). Only a promotion of the canary changes which bundle it is:
-   * the daily release (`release` in freebuff-desktop/scripts/orchestrator-bundle-feed.ts), at most
+   * the daily release (`release` in turbocode-desktop/scripts/orchestrator-bundle-feed.ts), at most
    * at most every 12 hours, or a person.
    */
   current: z
@@ -93,7 +93,7 @@ export type BundleHealth = {
   /** Installs whose trial dropped it, and those of them for a crash rather than a stall. */
   dropped: number
   crashDrops: number
-  /** Installs that applied it by idle restart, and those that saw "Couldn't open Freebuff" within 2 minutes after one. */
+  /** Installs that applied it by idle restart, and those that saw "Couldn't open TurboCode" within 2 minutes after one. */
   idleRestarts: number
   errorScreens: number
 }
@@ -113,7 +113,7 @@ export function desktopBundleRolloutBucket(installId: string, bundleVersion: str
 
 /**
  * Whether Desktop app `version` is `min` or newer, in the order Desktop's own updater uses
- * (freebuff-desktop/electron/pending-update.cjs `compareVersions`): semver, a prerelease before its
+ * (turbocode-desktop/electron/pending-update.cjs `compareVersions`): semver, a prerelease before its
  * release, so 0.0.209-test.1 is older than 0.0.209. An unreadable `version` is not.
  */
 export function desktopAppVersionAtLeast(version: string | null | undefined, min: string): boolean {

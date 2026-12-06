@@ -66,9 +66,9 @@ test('preparation generates local helper and server/client modules without repla
   )
   expect(local.dev.port).toBe(8788)
   expect(local.durable_objects.bindings).toEqual([
-    { name: 'REALTIME', class_name: 'FreebuffRealtime' },
+    { name: 'REALTIME', class_name: 'TurboCodeRealtime' },
   ])
-  expect(local.migrations[0].new_sqlite_classes).toEqual(['FreebuffRealtime'])
+  expect(local.migrations[0].new_sqlite_classes).toEqual(['TurboCodeRealtime'])
   expect(await readFile(join(root, 'app/wrangler.jsonc'), 'utf8')).toBe(
     '{"name":"existing"}',
   )
@@ -90,14 +90,14 @@ test('preparation refuses workspace escape and symlink destinations', async () =
   await expect(prepareRealtimeSite(root, outside)).rejects.toThrow(
     'inside this workspace',
   )
-  await symlink(outside, join(root, 'freebuff-realtime'))
+  await symlink(outside, join(root, 'turbocode-realtime'))
   await expect(prepareRealtimeSite(root)).rejects.toThrow('symlink')
-  await rm(join(root, 'freebuff-realtime'))
-  await mkdir(join(root, 'freebuff-realtime'))
+  await rm(join(root, 'turbocode-realtime'))
+  await mkdir(join(root, 'turbocode-realtime'))
   await writeFile(join(outside, 'worker.js'), 'untouched')
   await symlink(
     join(outside, 'worker.js'),
-    join(root, 'freebuff-realtime/worker.js'),
+    join(root, 'turbocode-realtime/worker.js'),
   )
   await expect(prepareRealtimeSite(root)).rejects.toThrow('symlink')
   expect(await readFile(join(outside, 'worker.js'), 'utf8')).toBe('untouched')
@@ -176,7 +176,7 @@ test('generated server helper uses the canonical hub and denies missing binding/
 test('preparation result parsing rejects malformed untrusted output', () => {
   expect(() => parseRealtimePreparationOutput('no output')).toThrow()
   expect(() =>
-    parseRealtimePreparationOutput('FREEBUFF_REALTIME_RESULT:{}'),
+    parseRealtimePreparationOutput('TURBOCODE_REALTIME_RESULT:{}'),
   ).toThrow()
 })
 

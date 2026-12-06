@@ -1,27 +1,27 @@
-import { jsonToolResult } from '@codebuff/common/util/messages'
+import { jsonToolResult } from '@turbocode/common/util/messages'
 
-import { callGenerateImageAPI } from '../../../llm-api/codebuff-web-api'
+import { callGenerateImageAPI } from '../../../llm-api/turbocode-web-api'
 
-import type { CodebuffToolHandlerFunction } from '../handler-function-type'
+import type { TurboCodeToolHandlerFunction } from '../handler-function-type'
 import type {
-  CodebuffToolCall,
-  CodebuffToolOutput,
-} from '@codebuff/common/tools/list'
-import type { ClientEnv, CiEnv } from '@codebuff/common/types/contracts/env'
-import type { Logger } from '@codebuff/common/types/contracts/logger'
+  TurboCodeToolCall,
+  TurboCodeToolOutput,
+} from '@turbocode/common/tools/list'
+import type { ClientEnv, CiEnv } from '@turbocode/common/types/contracts/env'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
 
 /** Runs here, like web_search: the server returns a URL and the agent saves
  * it with its own terminal, so every surface (CLI, VM, device) works alike. */
 export const handleGenerateImage = (async (params: {
   previousToolCallFinished: Promise<void>
-  toolCall: CodebuffToolCall<'generate_image'>
+  toolCall: TurboCodeToolCall<'generate_image'>
   logger: Logger
   apiKey: string
   fetch: typeof globalThis.fetch
   signal: AbortSignal
   clientEnv: ClientEnv
   ciEnv: CiEnv
-}): Promise<{ output: CodebuffToolOutput<'generate_image'> }> => {
+}): Promise<{ output: TurboCodeToolOutput<'generate_image'> }> => {
   await params.previousToolCallFinished
   const result = await callGenerateImageAPI({
     prompt: params.toolCall.input.prompt,
@@ -34,4 +34,4 @@ export const handleGenerateImage = (async (params: {
     env: { clientEnv: params.clientEnv, ciEnv: params.ciEnv },
   })
   return { output: jsonToolResult(result) }
-}) satisfies CodebuffToolHandlerFunction<'generate_image'>
+}) satisfies TurboCodeToolHandlerFunction<'generate_image'>

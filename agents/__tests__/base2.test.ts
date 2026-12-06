@@ -1,30 +1,30 @@
 import { describe, expect, test } from 'bun:test'
 
 import {
-  FREEBUFF_FABLE_5_1_MODEL_ID,
-  FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID,
-  FREEBUFF_DEEPSEEK_V4_PRO_MODEL_ID,
-  FREEBUFF_GPT_6_LUNA_MODEL_ID,
-  FREEBUFF_MINIMAX_M3_MODEL_ID,
-  FREEBUFF_MIMO_V25_MODEL_ID,
-} from '@codebuff/common/constants/freebuff-models'
+  TURBOCODE_FABLE_5_1_MODEL_ID,
+  TURBOCODE_DEEPSEEK_V4_FLASH_MODEL_ID,
+  TURBOCODE_DEEPSEEK_V4_PRO_MODEL_ID,
+  TURBOCODE_GPT_6_LUNA_MODEL_ID,
+  TURBOCODE_MINIMAX_M3_MODEL_ID,
+  TURBOCODE_MIMO_V25_MODEL_ID,
+} from '@turbocode/common/constants/turbocode-models'
 import {
   compactionPolicyForModel,
   DEEPSEEK_FLASH_COMPACTION_POLICY,
   DEFAULT_COMPACTION_POLICY,
-} from '@codebuff/common/constants/compaction-policy'
-import { contextPrunerBudgetForModel } from '@codebuff/common/constants/model-config'
+} from '@turbocode/common/constants/compaction-policy'
+import { contextPrunerBudgetForModel } from '@turbocode/common/constants/model-config'
 
 import { createBase2 } from '../base2/base2'
 import { createBaseDeep } from '../base2/base-deep'
 import codeReviewerLite from '../reviewer/code-reviewer-lite'
 
-const FREEBUFF_KIMI_MODEL_ID = 'moonshotai/kimi-k2.7-code'
-// Removed from Freebuff 2026-08-04, so it is now just an unmapped model here.
-const FREEBUFF_MIMO_V25_PRO_MODEL_ID = 'mimo/mimo-v2.5-pro'
+const TURBOCODE_KIMI_MODEL_ID = 'moonshotai/kimi-k2.7-code'
+// Removed from TurboCode 2026-08-04, so it is now just an unmapped model here.
+const TURBOCODE_MIMO_V25_PRO_MODEL_ID = 'mimo/mimo-v2.5-pro'
 
 describe('base2 reviewer selection', () => {
-  test('Codebuff lite uses GPT-5.6 Luna and the lite reviewer', () => {
+  test('TurboCode lite uses GPT-5.6 Luna and the lite reviewer', () => {
     const base2 = createBase2('lite')
 
     expect(base2.model).toBe('openai/gpt-5.6-luna')
@@ -35,12 +35,12 @@ describe('base2 reviewer selection', () => {
   test('free mode without a model runs MiMo, never retired MiniMax M3', () => {
     // MiniMax M3 until 2026-10-24, two months after it was withdrawn: the
     // nightly buffbench run on base2-free kept spending on it as the
-    // service account. MiMo is the Freebuff default and on base2-free's
+    // service account. MiMo is the TurboCode default and on base2-free's
     // allowlist, so the unqualified root is base2-free-mimo under another id.
     const base2 = createBase2('free')
 
-    expect(base2.model).toBe(FREEBUFF_MIMO_V25_MODEL_ID)
-    expect(base2.model).not.toBe(FREEBUFF_MINIMAX_M3_MODEL_ID)
+    expect(base2.model).toBe(TURBOCODE_MIMO_V25_MODEL_ID)
+    expect(base2.model).not.toBe(TURBOCODE_MINIMAX_M3_MODEL_ID)
     expect(base2.spawnableAgents).toContain('code-reviewer-mimo')
     expect(base2.spawnableAgents).not.toContain('code-reviewer-minimax-m3')
     expect(base2.instructionsPrompt).toContain('Spawn a code-reviewer-mimo')
@@ -51,7 +51,7 @@ describe('base2 reviewer selection', () => {
   })
 
   test('a free model without a matching reviewer falls back to DeepSeek Flash', () => {
-    // Never code-reviewer-lite: that one runs Codebuff's paid lite model now,
+    // Never code-reviewer-lite: that one runs TurboCode's paid lite model now,
     // which free mode is not allowed to spend on.
     const base2 = createBase2('free', { model: 'some/unmapped-free-model' })
 
@@ -64,9 +64,9 @@ describe('base2 reviewer selection', () => {
 
   test('free mode cannot reach the paid reviewer even on lite’s own model', () => {
     // Reviewer lookup is per product. Sharing one model-keyed table between
-    // them let a freebuff agent pointed at lite's model resolve to the paid
+    // them let a turbocode agent pointed at lite's model resolve to the paid
     // code-reviewer-lite, which a free session is not allowed to spend on.
-    // Freebuff now offers GPT-5.6 Luna too, so free mode on this model gets its
+    // TurboCode now offers GPT-5.6 Luna too, so free mode on this model gets its
     // own free reviewer — still never lite's.
     const base2 = createBase2('free', { model: 'openai/gpt-5.6-luna' })
 
@@ -77,10 +77,10 @@ describe('base2 reviewer selection', () => {
   })
 
   test.each([
-    [FREEBUFF_MINIMAX_M3_MODEL_ID, 'code-reviewer-minimax-m3'],
-    [FREEBUFF_DEEPSEEK_V4_PRO_MODEL_ID, 'code-reviewer-deepseek'],
-    [FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID, 'code-reviewer-deepseek-flash'],
-    [FREEBUFF_MIMO_V25_MODEL_ID, 'code-reviewer-mimo'],
+    [TURBOCODE_MINIMAX_M3_MODEL_ID, 'code-reviewer-minimax-m3'],
+    [TURBOCODE_DEEPSEEK_V4_PRO_MODEL_ID, 'code-reviewer-deepseek'],
+    [TURBOCODE_DEEPSEEK_V4_FLASH_MODEL_ID, 'code-reviewer-deepseek-flash'],
+    [TURBOCODE_MIMO_V25_MODEL_ID, 'code-reviewer-mimo'],
   ])('uses matching reviewer for model %p', (model, expectedReviewer) => {
     const base2 = createBase2('free', { model })
 
@@ -91,22 +91,22 @@ describe('base2 reviewer selection', () => {
   test('the reviewer follows the model, not the mode', () => {
     // Overriding lite's model moves the reviewer with it, the same way the
     // context-pruner budget and provider routing follow the model.
-    const base2 = createBase2('lite', { model: FREEBUFF_MIMO_V25_MODEL_ID })
+    const base2 = createBase2('lite', { model: TURBOCODE_MIMO_V25_MODEL_ID })
 
     expect(base2.spawnableAgents).toContain('code-reviewer-mimo')
     expect(base2.spawnableAgents).not.toContain('code-reviewer-lite')
   })
 
   test('an unmapped model falls back to the cheap reviewer', () => {
-    // Kimi was removed from Freebuff on 2026-07-31 along with its reviewer,
+    // Kimi was removed from TurboCode on 2026-07-31 along with its reviewer,
     // and MiMo 2.5 Pro on 2026-08-04, so both are now just unmapped models: no
     // reviewer of their own is resolvable in any mode, and the lean fallback
     // takes over.
     for (const mode of ['free', 'lite'] as const) {
-      const base2 = createBase2(mode, { model: FREEBUFF_KIMI_MODEL_ID })
+      const base2 = createBase2(mode, { model: TURBOCODE_KIMI_MODEL_ID })
       expect(base2.spawnableAgents).not.toContain('code-reviewer-kimi')
       const mimoPro = createBase2(mode, {
-        model: FREEBUFF_MIMO_V25_PRO_MODEL_ID,
+        model: TURBOCODE_MIMO_V25_PRO_MODEL_ID,
       })
       expect(mimoPro.spawnableAgents).not.toContain('code-reviewer-mimo-pro')
       expect(base2.spawnableAgents).toContain('code-reviewer-deepseek-flash')
@@ -129,15 +129,15 @@ describe('base2 gemini thinker', () => {
     // The parent-model set gates free-session admission to Gemini Pro on an
     // unbilled path. Lite is billed, so the completions gate exempts it.
     expect(
-      createBase2('lite', { model: FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID })
+      createBase2('lite', { model: TURBOCODE_DEEPSEEK_V4_FLASH_MODEL_ID })
         .spawnableAgents,
     ).toContain(GEMINI_THINKER)
     expect(
-      createBase2('free', { model: FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID })
+      createBase2('free', { model: TURBOCODE_DEEPSEEK_V4_FLASH_MODEL_ID })
         .spawnableAgents,
     ).not.toContain(GEMINI_THINKER)
     expect(
-      createBase2('free', { model: FREEBUFF_GPT_6_LUNA_MODEL_ID })
+      createBase2('free', { model: TURBOCODE_GPT_6_LUNA_MODEL_ID })
         .spawnableAgents,
     ).toContain(GEMINI_THINKER)
   })
@@ -259,7 +259,7 @@ describe('base2 escalation guidance', () => {
     )
     expect(systemPrompt).toContain('costs about the same per token')
     expect(systemPrompt).toContain('DEFAULT or MAX mode')
-    // The rationale must be Codebuff's cost story, not Freebuff's.
+    // The rationale must be TurboCode's cost story, not TurboCode's.
     expect(systemPrompt).not.toContain('ChatGPT subscription')
   })
 
@@ -281,10 +281,10 @@ describe('base2 escalation guidance', () => {
 
   test.each([
     ['default free root', undefined],
-    ['Fable', FREEBUFF_FABLE_5_1_MODEL_ID],
-    ['DeepSeek Flash', FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID],
+    ['Fable', TURBOCODE_FABLE_5_1_MODEL_ID],
+    ['DeepSeek Flash', TURBOCODE_DEEPSEEK_V4_FLASH_MODEL_ID],
   ] as const)('%s has no thinker-gpt to restrict', (_label, model) => {
-    // Freebuff reached thinker-gpt only through /connect-chatgpt, on the user's
+    // TurboCode reached thinker-gpt only through /connect-chatgpt, on the user's
     // own subscription. With that integration gone the agent 403s for every
     // free session, so it is off the list — and the prompt must not name it
     // either, which would just invite a spawn that cannot succeed.
@@ -316,16 +316,16 @@ describe('base2 product branding', () => {
   const CREDITS_LINE =
     "Every prompt sent consumes the user's credits, which is calculated based on the API cost of the models used."
 
-  test('lite is branded as paid Codebuff, not as Freebuff', () => {
+  test('lite is branded as paid TurboCode, not as TurboCode', () => {
     // Lite charges credits. It used to inherit free mode's branding and tell
     // paying users they were coding with AI for free.
     const systemPrompt = createBase2('lite').systemPrompt
 
-    expect(systemPrompt).toContain('the product, Codebuff')
-    expect(systemPrompt).toContain('# Codebuff Meta-information')
-    expect(systemPrompt).not.toContain('Freebuff')
+    expect(systemPrompt).toContain('the product, TurboCode')
+    expect(systemPrompt).toContain('# TurboCode Meta-information')
+    expect(systemPrompt).not.toContain('TurboCode')
     expect(systemPrompt).not.toContain('for free')
-    expect(systemPrompt).not.toContain('freebuff.com')
+    expect(systemPrompt).not.toContain('turbocode.com')
   })
 
   test('lite gets the paid meta-information block every other paid mode gets', () => {
@@ -333,7 +333,7 @@ describe('base2 product branding', () => {
 
     expect(lite).toContain(CREDITS_LINE)
     expect(lite).toContain('"/usage"')
-    expect(lite).toContain('codebuff.com/docs')
+    expect(lite).toContain('turbocode.com/docs')
     // The mode list the block recites should name lite as well.
     expect(lite).toContain('DEFAULT, LITE, MAX, or PLAN')
     // And lite introduces itself exactly as the other paid modes do.
@@ -342,13 +342,13 @@ describe('base2 product branding', () => {
     )
   })
 
-  test('free mode keeps its Freebuff branding', () => {
+  test('free mode keeps its TurboCode branding', () => {
     const free = createBase2('free').systemPrompt
 
-    expect(free).toContain('the product, Freebuff')
+    expect(free).toContain('the product, TurboCode')
     expect(free).toContain('to code with AI for free')
-    expect(free).toContain('# Freebuff Meta-information')
-    expect(free).toContain('freebuff.com')
+    expect(free).toContain('# TurboCode Meta-information')
+    expect(free).toContain('turbocode.com')
     expect(free).not.toContain(CREDITS_LINE)
     expect(free).not.toContain('"/usage"')
   })
@@ -393,7 +393,7 @@ describe('base2 provider routing', () => {
       data_collection: 'deny',
     })
     expect(
-      createBase2('default', { model: FREEBUFF_MIMO_V25_PRO_MODEL_ID })
+      createBase2('default', { model: TURBOCODE_MIMO_V25_PRO_MODEL_ID })
         .providerOptions,
     ).toEqual({ data_collection: 'deny' })
   })
@@ -476,7 +476,7 @@ describe('base2 context pruning', () => {
 
   test('free Kimi mode defaults context pruning to 250k tokens', () => {
     expect(
-      getContextPrunerParams('free', { model: FREEBUFF_KIMI_MODEL_ID }),
+      getContextPrunerParams('free', { model: TURBOCODE_KIMI_MODEL_ID }),
     ).toEqual({
       maxContextLength: 250_000,
       cacheExpiryMs: 30 * 60 * 1000,
@@ -486,7 +486,7 @@ describe('base2 context pruning', () => {
   test('free non-MiniMax/Kimi models default context pruning to 400k tokens', () => {
     expect(
       getContextPrunerParams('free', {
-        model: FREEBUFF_DEEPSEEK_V4_PRO_MODEL_ID,
+        model: TURBOCODE_DEEPSEEK_V4_PRO_MODEL_ID,
       }),
     ).toEqual({
       maxContextLength: 400_000,
@@ -497,7 +497,7 @@ describe('base2 context pruning', () => {
   test('DeepSeek Flash prunes under the Flash policy; other models keep 30 minutes, no floor', () => {
     // Flash's numbers arrive through the runtime's `contextPruning`; the model
     // id is the one literal in the generator, so pin it to the constant.
-    expect(FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID).toBe(
+    expect(TURBOCODE_DEEPSEEK_V4_FLASH_MODEL_ID).toBe(
       'deepseek/deepseek-v4-flash',
     )
     // 375k: Flash compacts at 0.8x = 300k (2026-11-10; 250k from 2026-11-04).
@@ -505,7 +505,7 @@ describe('base2 context pruning', () => {
       maxContextLength: 375_000,
       ...DEEPSEEK_FLASH_COMPACTION_POLICY,
     }
-    const flash = { model: FREEBUFF_DEEPSEEK_V4_FLASH_MODEL_ID }
+    const flash = { model: TURBOCODE_DEEPSEEK_V4_FLASH_MODEL_ID }
     expect(getContextPrunerParams('free', flash)).toEqual(flashParams)
     expect(getSerializedContextPrunerParams('default', flash)).toEqual(
       flashParams,
@@ -515,7 +515,7 @@ describe('base2 context pruning', () => {
     expect(DEFAULT_COMPACTION_POLICY.cacheExpiryMs).toBe(60 * 60 * 1000)
     expect(
       getContextPrunerParams('free', {
-        model: FREEBUFF_DEEPSEEK_V4_PRO_MODEL_ID,
+        model: TURBOCODE_DEEPSEEK_V4_PRO_MODEL_ID,
       }),
     ).toEqual({ maxContextLength: 400_000, cacheExpiryMs: 30 * 60 * 1000 })
   })
@@ -548,8 +548,8 @@ describe('base2 context pruning', () => {
   )
 
   test.each([
-    [FREEBUFF_KIMI_MODEL_ID, 250_000],
-    [FREEBUFF_DEEPSEEK_V4_PRO_MODEL_ID, 400_000],
+    [TURBOCODE_KIMI_MODEL_ID, 250_000],
+    [TURBOCODE_DEEPSEEK_V4_PRO_MODEL_ID, 400_000],
   ] as const)(
     'non-free model %p defaults context pruning to %p tokens',
     (model, maxContextLength) => {
@@ -561,10 +561,10 @@ describe('base2 context pruning', () => {
   )
 
   test.each([
-    ['free', { model: FREEBUFF_KIMI_MODEL_ID }, 250_000],
-    ['free', { model: FREEBUFF_DEEPSEEK_V4_PRO_MODEL_ID }, 400_000],
-    ['default', { model: FREEBUFF_KIMI_MODEL_ID }, 250_000],
-    ['default', { model: FREEBUFF_DEEPSEEK_V4_PRO_MODEL_ID }, 400_000],
+    ['free', { model: TURBOCODE_KIMI_MODEL_ID }, 250_000],
+    ['free', { model: TURBOCODE_DEEPSEEK_V4_PRO_MODEL_ID }, 400_000],
+    ['default', { model: TURBOCODE_KIMI_MODEL_ID }, 250_000],
+    ['default', { model: TURBOCODE_DEEPSEEK_V4_PRO_MODEL_ID }, 400_000],
   ] as const)(
     'serialized %s handleSteps for model %p defaults to %p tokens',
     (mode, options, maxContextLength) => {
@@ -579,7 +579,7 @@ describe('base2 context pruning', () => {
       getContextPrunerParams(
         'default',
         {
-          model: FREEBUFF_KIMI_MODEL_ID,
+          model: TURBOCODE_KIMI_MODEL_ID,
         },
         {
           maxContextLength: 123_000,
@@ -596,7 +596,7 @@ describe('base2 context pruning', () => {
 
 describe('Claude Fable 5.1 root', () => {
   const fable = createBase2('free', {
-    model: FREEBUFF_FABLE_5_1_MODEL_ID,
+    model: TURBOCODE_FABLE_5_1_MODEL_ID,
   })
 
   test('reviews with a Fable reviewer, not the cross-model fallback', () => {

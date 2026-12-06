@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
  * Static asset limits of a Sites deployment. A deploy names its files by
  * SHA-256 and size; only the files hosting lacks are uploaded, in requests of
  * at most SITE_UPLOAD_CHUNK_BYTES, before the deploy itself
- * (docs/freebuff-sites-backend.md, "Deployment payload").
+ * (docs/turbocode-sites-backend.md, "Deployment payload").
  *
  * The count and per-file size are Cloudflare's own limits for one Worker
  * version's static assets on Workers Free (20,000 files, 25 MiB each).

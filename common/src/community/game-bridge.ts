@@ -1,16 +1,16 @@
 /**
- * Contract for the Freebuff Community ↔ embedded game iframe bridge (`fb-game-v1`).
+ * Contract for the TurboCode Community ↔ embedded game iframe bridge (`fb-game-v1`).
  *
  * Pure shapes, URL helpers and validation only: shared by Community (the host),
  * the token signer and tests. Standalone game templates mirror this protocol in
- * their own zero-dependency `freebuff-game-sdk.ts`.
+ * their own zero-dependency `turbocode-game-sdk.ts`.
  */
 import type { CommunityLeague, CommunityPost } from './contract'
 
-export const FREEBUFF_GAME_PROTOCOL = 'fb-game-v1' as const
-export const FREEBUFF_GAME_TOKEN_ISSUER = 'https://freebuff.com/community-games' as const
-export const FREEBUFF_GAME_TOKEN_TYP = 'fb-game+jwt' as const
-export const FREEBUFF_GAME_TOKEN_TTL_SECONDS = 15 * 60
+export const TURBOCODE_GAME_PROTOCOL = 'fb-game-v1' as const
+export const TURBOCODE_GAME_TOKEN_ISSUER = 'https://turbocode.com/community-games' as const
+export const TURBOCODE_GAME_TOKEN_TYP = 'fb-game+jwt' as const
+export const TURBOCODE_GAME_TOKEN_TTL_SECONDS = 15 * 60
 
 /** Query parameters forwarded between `/community/p/:id` and an embedded game. */
 export const GAME_URL_PARAM_KEYS = [
@@ -28,8 +28,8 @@ export type GameUrlParamKey = (typeof GAME_URL_PARAM_KEYS)[number]
 const ALLOWED_PARAM_SET: ReadonlySet<string> = new Set(GAME_URL_PARAM_KEYS)
 export const GAME_URL_PARAM_VALUE_PATTERN = /^[A-Za-z0-9_-]{1,32}$/
 
-/** First-party Freebuff game hosting domains allowed to embed even as official template listings. */
-export const FREEBUFF_GAME_HOST_PATTERN = /^[a-z0-9-]+\.freebuff\.(site|page|app)$/i
+/** First-party TurboCode game hosting domains allowed to embed even as official template listings. */
+export const TURBOCODE_GAME_HOST_PATTERN = /^[a-z0-9-]+\.turbocode\.(site|page|app)$/i
 
 export const GAME_BRIDGE_LIMITS = {
   board: 48,
@@ -78,33 +78,33 @@ export type GameTelemetryEvent = {
 
 export type GameToHostMessage =
   | {
-      protocol: typeof FREEBUFF_GAME_PROTOCOL
+      protocol: typeof TURBOCODE_GAME_PROTOCOL
       type: 'fb:ready'
       gameId: string
       version?: string
       capabilities?: string[]
     }
   | {
-      protocol: typeof FREEBUFF_GAME_PROTOCOL
+      protocol: typeof TURBOCODE_GAME_PROTOCOL
       type: 'fb:refresh-token'
     }
   | {
-      protocol: typeof FREEBUFF_GAME_PROTOCOL
+      protocol: typeof TURBOCODE_GAME_PROTOCOL
       type: 'fb:sync-params'
       params: Record<string, string>
     }
   | {
-      protocol: typeof FREEBUFF_GAME_PROTOCOL
+      protocol: typeof TURBOCODE_GAME_PROTOCOL
       type: 'fb:copy-invite'
       params?: Record<string, string>
     }
   | {
-      protocol: typeof FREEBUFF_GAME_PROTOCOL
+      protocol: typeof TURBOCODE_GAME_PROTOCOL
       type: 'fb:request-fullscreen'
       mode?: 'inline' | 'new-tab'
     }
   | {
-      protocol: typeof FREEBUFF_GAME_PROTOCOL
+      protocol: typeof TURBOCODE_GAME_PROTOCOL
       type: 'fb:report-score'
       board: string
       score: number
@@ -113,7 +113,7 @@ export type GameToHostMessage =
       meta?: Record<string, string | number | boolean>
     }
   | {
-      protocol: typeof FREEBUFF_GAME_PROTOCOL
+      protocol: typeof TURBOCODE_GAME_PROTOCOL
       type: 'fb:report-progress'
       chapter?: string
       level?: string
@@ -124,7 +124,7 @@ export type GameToHostMessage =
       prizeLabel?: string
     }
   | {
-      protocol: typeof FREEBUFF_GAME_PROTOCOL
+      protocol: typeof TURBOCODE_GAME_PROTOCOL
       type: 'fb:feedback'
       context: string
       vote: 'up' | 'down'
@@ -132,12 +132,12 @@ export type GameToHostMessage =
       note?: string
     }
   | {
-      protocol: typeof FREEBUFF_GAME_PROTOCOL
+      protocol: typeof TURBOCODE_GAME_PROTOCOL
       type: 'fb:subscribe-prompt'
       reason?: string
     }
   | {
-      protocol: typeof FREEBUFF_GAME_PROTOCOL
+      protocol: typeof TURBOCODE_GAME_PROTOCOL
       type: 'fb:telemetry'
       sessionId: string
       events: GameTelemetryEvent[]
@@ -145,7 +145,7 @@ export type GameToHostMessage =
 
 export type HostToGameMessage =
   | {
-      protocol: typeof FREEBUFF_GAME_PROTOCOL
+      protocol: typeof TURBOCODE_GAME_PROTOCOL
       type: 'fb:init'
       postId: string
       communityUrl: string
@@ -155,24 +155,24 @@ export type HostToGameMessage =
       player: GamePlayerIdentity
     }
   | {
-      protocol: typeof FREEBUFF_GAME_PROTOCOL
+      protocol: typeof TURBOCODE_GAME_PROTOCOL
       type: 'fb:token'
       token: string | null
       tokenExpiresAt: number | null
     }
   | {
-      protocol: typeof FREEBUFF_GAME_PROTOCOL
+      protocol: typeof TURBOCODE_GAME_PROTOCOL
       type: 'fb:copy-result'
       ok: boolean
       url: string
     }
   | {
-      protocol: typeof FREEBUFF_GAME_PROTOCOL
+      protocol: typeof TURBOCODE_GAME_PROTOCOL
       type: 'fb:fullscreen-change'
       fullscreen: boolean
     }
   | {
-      protocol: typeof FREEBUFF_GAME_PROTOCOL
+      protocol: typeof TURBOCODE_GAME_PROTOCOL
       type: 'fb:subscribed'
       subscribed: boolean
     }
@@ -216,27 +216,27 @@ export function parseGameBridgeOrigin(address: string): string | null {
   }
 }
 
-export function isOfficialFreebuffGameUrl(address: string): boolean {
+export function isOfficialTurboCodeGameUrl(address: string): boolean {
   try {
     const parsed = new URL(address)
     if (parsed.protocol !== 'https:' || parsed.port || parsed.username || parsed.password)
       return false
-    return FREEBUFF_GAME_HOST_PATTERN.test(parsed.hostname)
+    return TURBOCODE_GAME_HOST_PATTERN.test(parsed.hostname)
   } catch {
     return false
   }
 }
 
 /**
- * Origins eligible to receive silent Freebuff Game Session JWTs (`fb-game+jwt`).
+ * Origins eligible to receive silent TurboCode Game Session JWTs (`fb-game+jwt`).
  *
- * Strictly restricted to Freebuff-hosted game domains
- * (`https://<slug>.freebuff.{site,page,app}`) plus loopback HTTP for local
+ * Strictly restricted to TurboCode-hosted game domains
+ * (`https://<slug>.turbocode.{site,page,app}`) plus loopback HTTP for local
  * development. Arbitrary third-party or custom-domain sites must use standard
- * OIDC consent (`@freebuff/auth`) rather than silent Community token handoff.
+ * OIDC consent (`@turbocode/auth`) rather than silent Community token handoff.
  */
 export function isGameTokenOriginAllowed(address: string): boolean {
-  if (isOfficialFreebuffGameUrl(address)) return true
+  if (isOfficialTurboCodeGameUrl(address)) return true
   try {
     const parsed = new URL(address)
     if (parsed.username || parsed.password) return false
@@ -252,8 +252,8 @@ export function isGameTokenOriginAllowed(address: string): boolean {
 }
 
 /**
- * Whether a Community post may receive silent Freebuff Game Session JWTs.
- * Only embeddable game posts hosted on an allowed Freebuff Sites origin qualify.
+ * Whether a Community post may receive silent TurboCode Game Session JWTs.
+ * Only embeddable game posts hosted on an allowed TurboCode Sites origin qualify.
  */
 export function isGameTokenPostAllowed(
   post: Pick<CommunityPost, 'kind' | 'url' | 'category' | 'embeddable'>,
@@ -268,9 +268,9 @@ export function isGameTokenPostAllowed(
 /**
  * Whether Community may embed this post in an iframe.
  *
- * Member-published Freebuff Sites (`kind === 'site'`) always embed unless the
- * site refused framing. Official Freebuff game templates hosted on a Freebuff
- * Sites domain (`*.freebuff.{site,page,app}`) also embed directly so every
+ * Member-published TurboCode Sites (`kind === 'site'`) always embed unless the
+ * site refused framing. Official TurboCode game templates hosted on a TurboCode
+ * Sites domain (`*.turbocode.{site,page,app}`) also embed directly so every
  * game plays inside Community with the bridge active.
  */
 export function isEmbeddableCommunityPost(
@@ -278,7 +278,7 @@ export function isEmbeddableCommunityPost(
 ): boolean {
   if (post.embeddable === false) return false
   if (post.kind === 'site') return true
-  return post.category === 'games' && isOfficialFreebuffGameUrl(post.url)
+  return post.category === 'games' && isOfficialTurboCodeGameUrl(post.url)
 }
 
 /** Append sanitized multiplayer params onto the embedded game's URL without altering its origin. */
@@ -300,7 +300,7 @@ export function buildGameIframeUrl(
 }
 
 /**
- * Build the pop-out new-tab URL for instant fullscreen with Freebuff auth preserved.
+ * Build the pop-out new-tab URL for instant fullscreen with TurboCode auth preserved.
  *
  * The short-lived signed token is placed strictly in the `#` fragment so it is
  * never transmitted to HTTP servers, proxies, or Referer headers.
@@ -332,7 +332,7 @@ export function buildGamePopoutUrl(
   }
 }
 
-/** Shareable `freebuff.com/community/p/<id>?room=...` URL (omits transient `autofs`). */
+/** Shareable `turbocode.com/community/p/<id>?room=...` URL (omits transient `autofs`). */
 export function buildCommunityShareUrl(
   origin: string,
   postId: string,
@@ -398,7 +398,7 @@ function sanitizeMeta(value: unknown): Record<string, string | number | boolean>
 export function parseGameToHostMessage(raw: unknown): GameToHostMessage | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
   const msg = raw as Record<string, unknown>
-  if (msg.protocol !== FREEBUFF_GAME_PROTOCOL || typeof msg.type !== 'string') return null
+  if (msg.protocol !== TURBOCODE_GAME_PROTOCOL || typeof msg.type !== 'string') return null
 
   switch (msg.type) {
     case 'fb:ready': {
@@ -412,7 +412,7 @@ export function parseGameToHostMessage(raw: unknown): GameToHostMessage | null {
             .slice(0, 16)
         : undefined
       return {
-        protocol: FREEBUFF_GAME_PROTOCOL,
+        protocol: TURBOCODE_GAME_PROTOCOL,
         type: 'fb:ready',
         gameId,
         ...(version ? { version } : {}),
@@ -420,12 +420,12 @@ export function parseGameToHostMessage(raw: unknown): GameToHostMessage | null {
       }
     }
     case 'fb:refresh-token':
-      return { protocol: FREEBUFF_GAME_PROTOCOL, type: 'fb:refresh-token' }
+      return { protocol: TURBOCODE_GAME_PROTOCOL, type: 'fb:refresh-token' }
     case 'fb:sync-params': {
       if (!msg.params || typeof msg.params !== 'object' || Array.isArray(msg.params))
         return null
       return {
-        protocol: FREEBUFF_GAME_PROTOCOL,
+        protocol: TURBOCODE_GAME_PROTOCOL,
         type: 'fb:sync-params',
         params: sanitizeGameParams(msg.params as Record<string, string>),
       }
@@ -436,7 +436,7 @@ export function parseGameToHostMessage(raw: unknown): GameToHostMessage | null {
           ? sanitizeGameParams(msg.params as Record<string, string>)
           : undefined
       return {
-        protocol: FREEBUFF_GAME_PROTOCOL,
+        protocol: TURBOCODE_GAME_PROTOCOL,
         type: 'fb:copy-invite',
         ...(params ? { params } : {}),
       }
@@ -445,7 +445,7 @@ export function parseGameToHostMessage(raw: unknown): GameToHostMessage | null {
       const mode =
         msg.mode === 'inline' || msg.mode === 'new-tab' ? msg.mode : 'inline'
       return {
-        protocol: FREEBUFF_GAME_PROTOCOL,
+        protocol: TURBOCODE_GAME_PROTOCOL,
         type: 'fb:request-fullscreen',
         mode,
       }
@@ -458,7 +458,7 @@ export function parseGameToHostMessage(raw: unknown): GameToHostMessage | null {
       const metricLabel = boundedString(msg.metricLabel, GAME_BRIDGE_LIMITS.metricLabel)
       const meta = sanitizeMeta(msg.meta)
       return {
-        protocol: FREEBUFF_GAME_PROTOCOL,
+        protocol: TURBOCODE_GAME_PROTOCOL,
         type: 'fb:report-score',
         board,
         score: msg.score,
@@ -482,7 +482,7 @@ export function parseGameToHostMessage(raw: unknown): GameToHostMessage | null {
           : undefined
       const completed = typeof msg.completed === 'boolean' ? msg.completed : undefined
       return {
-        protocol: FREEBUFF_GAME_PROTOCOL,
+        protocol: TURBOCODE_GAME_PROTOCOL,
         type: 'fb:report-progress',
         ...(chapter ? { chapter } : {}),
         ...(level ? { level } : {}),
@@ -505,7 +505,7 @@ export function parseGameToHostMessage(raw: unknown): GameToHostMessage | null {
         : undefined
       const note = boundedString(msg.note, GAME_BRIDGE_LIMITS.feedbackNote)
       return {
-        protocol: FREEBUFF_GAME_PROTOCOL,
+        protocol: TURBOCODE_GAME_PROTOCOL,
         type: 'fb:feedback',
         context,
         vote,
@@ -516,7 +516,7 @@ export function parseGameToHostMessage(raw: unknown): GameToHostMessage | null {
     case 'fb:subscribe-prompt': {
       const reason = boundedString(msg.reason, GAME_BRIDGE_LIMITS.subscribeReason)
       return {
-        protocol: FREEBUFF_GAME_PROTOCOL,
+        protocol: TURBOCODE_GAME_PROTOCOL,
         type: 'fb:subscribe-prompt',
         ...(reason ? { reason } : {}),
       }
@@ -539,7 +539,7 @@ export function parseGameToHostMessage(raw: unknown): GameToHostMessage | null {
       }
       if (!events.length) return null
       return {
-        protocol: FREEBUFF_GAME_PROTOCOL,
+        protocol: TURBOCODE_GAME_PROTOCOL,
         type: 'fb:telemetry',
         sessionId,
         events,

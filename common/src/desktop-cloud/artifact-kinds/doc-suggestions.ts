@@ -54,12 +54,12 @@ export type DocProposalRecord = {
   hint?: number
   /** One line on why, shown on the card. */
   note?: string
-  /** Who proposed it (`Freebuff` for the agent): a display name, never trusted on its own. */
+  /** Who proposed it (`TurboCode` for the agent): a display name, never trusted on its own. */
   by?: string
   /**
    * What kind of writer proposed it, stamped by the store on every write (`stampDocSuggestions`):
    * a record a write adds or changes is re-attributed to that write's author, so a person cannot
-   * plant a suggestion "from Freebuff". Absent on a record no stamped write has seen.
+   * plant a suggestion "from TurboCode". Absent on a record no stamped write has seen.
    */
   byKind?: 'agent' | 'user'
   /** Account that authorized the write, stamped by the server. */
@@ -259,7 +259,7 @@ export function freshSuggestionId(taken: Iterable<string>, seed = Date.now()): s
 export type DocWriter = { authorKind: 'agent' | 'user'; name?: string; userId?: string }
 
 /** The display name the store gives the agent's suggestions. */
-export const AGENT_SUGGESTION_BY = 'Freebuff'
+export const AGENT_SUGGESTION_BY = 'TurboCode'
 
 /**
  * The `by` the store stamps on a person's suggestion: their display name, or "A collaborator".

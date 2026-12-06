@@ -2,21 +2,21 @@ import fs from 'fs'
 import path from 'path'
 
 import {
-  DEFAULT_FREEBUFF_MODEL_ID,
-  FREEBUFF_MODELS,
-  PREVIOUS_DEFAULT_FREEBUFF_MODEL_ID,
-  getFreebuffModelEfforts,
-  isFreebuffModelId,
-  migrateSupersededFreebuffModelPreference,
-} from '@codebuff/common/constants/freebuff-models'
+  DEFAULT_TURBOCODE_MODEL_ID,
+  TURBOCODE_MODELS,
+  PREVIOUS_DEFAULT_TURBOCODE_MODEL_ID,
+  getTurboCodeModelEfforts,
+  isTurboCodeModelId,
+  migrateSupersededTurboCodeModelPreference,
+} from '@turbocode/common/constants/turbocode-models'
 import {
   isByokReasoningEffort,
   isReasoningEffort,
-} from '@codebuff/common/constants/reasoning-effort'
+} from '@turbocode/common/constants/reasoning-effort'
 import {
   migrateSavedDefaultModel,
   type SavedModelStore,
-} from '@codebuff/common/util/freebuff-default-model-migration'
+} from '@turbocode/common/util/turbocode-default-model-migration'
 
 import { getConfigDir } from './auth'
 import { AGENT_MODES } from './constants'
@@ -26,11 +26,11 @@ import type { AgentMode } from './constants'
 import type {
   ByokReasoningEffort,
   ReasoningEffort,
-} from '@codebuff/common/constants/reasoning-effort'
+} from '@turbocode/common/constants/reasoning-effort'
 
 /** The admin config's key rule (lowercase, digits, `-`), loosened only in
  *  length. A value that fails it cannot be a key the server minted. */
-const FREEBUFF_CATALOG_KEY_PATTERN = /^[a-z0-9][a-z0-9-]{1,63}$/
+const TURBOCODE_CATALOG_KEY_PATTERN = /^[a-z0-9][a-z0-9-]{1,63}$/
 
 const DEFAULT_SETTINGS: Settings = {
   mode: 'DEFAULT' as const,
@@ -45,30 +45,30 @@ const DEFAULT_SETTINGS: Settings = {
 export interface Settings {
   mode?: AgentMode
   adsEnabled?: boolean
-  /** Last model the user picked in the freebuff model selector. Restored on
-   *  next freebuff launch so users land in the queue for their preferred
+  /** Last model the user picked in the turbocode model selector. Restored on
+   *  next turbocode launch so users land in the queue for their preferred
    *  model without re-picking. Persisted as the canonical model id. */
-  freebuffModel?: string
-  /** Which default flip `freebuffModel` has been migrated through — see
-   *  FREEBUFF_DEFAULT_MODEL_MIGRATION_ID. */
-  freebuffModelDefaultMigration?: string
+  turbocodeModel?: string
+  /** Which default flip `turbocodeModel` has been migrated through — see
+   *  TURBOCODE_DEFAULT_MODEL_MIGRATION_ID. */
+  turbocodeModelDefaultMigration?: string
   /** Reasoning effort the user picked per model, keyed by canonical model id.
    *  Per-model rather than a single value because the ladders differ: DeepSeek
    *  V4 offers low/high/max while Luna offers low..max, so one shared value
    *  would silently become a different rung on every model switch. A model
    *  absent from this map runs its catalog default, which is also what the
    *  server does when the client sends nothing. */
-  freebuffReasoningEfforts?: Record<string, ReasoningEffort>
+  turbocodeReasoningEfforts?: Record<string, ReasoningEffort>
   /** The server-catalog row the user last picked, by its public KEY
-   *  (docs/freebuff-model-catalog.md). Kept beside `freebuffModel` rather than
+   *  (docs/turbocode-model-catalog.md). Kept beside `turbocodeModel` rather than
    *  in it so neither mode loses the other's pick: fallback mode reads
-   *  `freebuffModel` exactly as before, and a pick made there clears this so
+   *  `turbocodeModel` exactly as before, and a pick made there clears this so
    *  the newer pick wins when the catalog comes back. Never a handle. */
-  freebuffModelKey?: string
-  /** `freebuffReasoningEfforts` for catalog rows, keyed by row key. Separate
+  turbocodeModelKey?: string
+  /** `turbocodeReasoningEfforts` for catalog rows, keyed by row key. Separate
    *  because the load-time ladder check below only knows compiled models: a
    *  key would be dropped there. Checked against the row's ladder on read. */
-  freebuffCatalogReasoningEfforts?: Record<string, ReasoningEffort>
+  turbocodeCatalogReasoningEfforts?: Record<string, ReasoningEffort>
   /** The run-scoped BYOK connection selected in this CLI. Credentials remain
    * in the OS keychain or an explicitly named environment variable. */
   byokConnection?: {
@@ -171,45 +171,45 @@ const validateSettings = (parsed: unknown): Settings => {
     settings.adsEnabled = obj.adsEnabled
   }
 
-  // Validate freebuffModel against the current picker catalog. Server support
+  // Validate turbocodeModel against the current picker catalog. Server support
   // may intentionally outlive client visibility during a staged model
   // retirement, but an updated client must not restore a retired selection.
   if (
-    typeof obj.freebuffModel === 'string' &&
-    isFreebuffModelId(obj.freebuffModel)
+    typeof obj.turbocodeModel === 'string' &&
+    isTurboCodeModelId(obj.turbocodeModel)
   ) {
-    settings.freebuffModel = obj.freebuffModel
+    settings.turbocodeModel = obj.turbocodeModel
   }
 
   // Steer off a model that has since been superseded (MiniMax M3, MiMo 2.5 →
-  // V4 Flash) on EVERY load, so each new freebuff session starts
+  // V4 Flash) on EVERY load, so each new turbocode session starts
   // on the better model instead of a pick made before it existed. Picking a
   // superseded model still works for the session you are in; it just stops
   // being what the next launch opens on.
-  const replacement = migrateSupersededFreebuffModelPreference(
-    settings.freebuffModel,
-    FREEBUFF_MODELS.map((model) => model.id),
+  const replacement = migrateSupersededTurboCodeModelPreference(
+    settings.turbocodeModel,
+    TURBOCODE_MODELS.map((model) => model.id),
   )
-  if (replacement) settings.freebuffModel = replacement
-  if (typeof obj.freebuffModelDefaultMigration === 'string') {
-    settings.freebuffModelDefaultMigration = obj.freebuffModelDefaultMigration
+  if (replacement) settings.turbocodeModel = replacement
+  if (typeof obj.turbocodeModelDefaultMigration === 'string') {
+    settings.turbocodeModelDefaultMigration = obj.turbocodeModelDefaultMigration
   }
 
   // Validate saved efforts against BOTH the effort vocabulary and each model's
   // own ladder. A rung dropped from a catalog row (or a model that stopped
   // offering a choice at all) must not survive in the file and get sent as a
   // request the server would only have to clamp.
-  if (obj.freebuffReasoningEfforts && typeof obj.freebuffReasoningEfforts === 'object') {
+  if (obj.turbocodeReasoningEfforts && typeof obj.turbocodeReasoningEfforts === 'object') {
     const efforts: Record<string, ReasoningEffort> = {}
     for (const [modelId, effort] of Object.entries(
-      obj.freebuffReasoningEfforts as Record<string, unknown>,
+      obj.turbocodeReasoningEfforts as Record<string, unknown>,
     )) {
       if (!isReasoningEffort(effort)) continue
-      if (!getFreebuffModelEfforts(modelId)?.includes(effort)) continue
+      if (!getTurboCodeModelEfforts(modelId)?.includes(effort)) continue
       efforts[modelId] = effort
     }
     if (Object.keys(efforts).length > 0) {
-      settings.freebuffReasoningEfforts = efforts
+      settings.turbocodeReasoningEfforts = efforts
     }
   }
 
@@ -217,25 +217,25 @@ const validateSettings = (parsed: unknown): Settings => {
   // only the shape is checked here; an unknown key falls to the catalog's
   // recommendation when it is read.
   if (
-    typeof obj.freebuffModelKey === 'string' &&
-    FREEBUFF_CATALOG_KEY_PATTERN.test(obj.freebuffModelKey)
+    typeof obj.turbocodeModelKey === 'string' &&
+    TURBOCODE_CATALOG_KEY_PATTERN.test(obj.turbocodeModelKey)
   ) {
-    settings.freebuffModelKey = obj.freebuffModelKey
+    settings.turbocodeModelKey = obj.turbocodeModelKey
   }
   if (
-    obj.freebuffCatalogReasoningEfforts &&
-    typeof obj.freebuffCatalogReasoningEfforts === 'object'
+    obj.turbocodeCatalogReasoningEfforts &&
+    typeof obj.turbocodeCatalogReasoningEfforts === 'object'
   ) {
     const efforts: Record<string, ReasoningEffort> = {}
     for (const [key, effort] of Object.entries(
-      obj.freebuffCatalogReasoningEfforts as Record<string, unknown>,
+      obj.turbocodeCatalogReasoningEfforts as Record<string, unknown>,
     )) {
-      if (!FREEBUFF_CATALOG_KEY_PATTERN.test(key)) continue
+      if (!TURBOCODE_CATALOG_KEY_PATTERN.test(key)) continue
       if (!isReasoningEffort(effort)) continue
       efforts[key] = effort
     }
     if (Object.keys(efforts).length > 0) {
-      settings.freebuffCatalogReasoningEfforts = efforts
+      settings.turbocodeCatalogReasoningEfforts = efforts
     }
   }
 
@@ -348,78 +348,78 @@ export const saveModePreference = (mode: AgentMode): void => {
 
 /** The settings file, as the store the shared default migration runs over. */
 const settingsModelStore: SavedModelStore = {
-  readPick: () => loadSettings().freebuffModel,
-  writePick: (freebuffModel) => saveSettings({ freebuffModel }),
-  readStamp: () => loadSettings().freebuffModelDefaultMigration,
-  writeStamp: (freebuffModelDefaultMigration) =>
-    saveSettings({ freebuffModelDefaultMigration }),
+  readPick: () => loadSettings().turbocodeModel,
+  writePick: (turbocodeModel) => saveSettings({ turbocodeModel }),
+  readStamp: () => loadSettings().turbocodeModelDefaultMigration,
+  writeStamp: (turbocodeModelDefaultMigration) =>
+    saveSettings({ turbocodeModelDefaultMigration }),
 }
 
 /**
- * Load the saved freebuff model preference, through the one-time default
+ * Load the saved turbocode model preference, through the one-time default
  * migration (migrateSavedDefaultModel). Returns undefined if none is saved —
- * callers should fall back to DEFAULT_FREEBUFF_MODEL_ID.
+ * callers should fall back to DEFAULT_TURBOCODE_MODEL_ID.
  */
-export const loadFreebuffModelPreference = (): string | undefined =>
+export const loadTurboCodeModelPreference = (): string | undefined =>
   migrateSavedDefaultModel(settingsModelStore, {
-    previous: PREVIOUS_DEFAULT_FREEBUFF_MODEL_ID,
-    current: DEFAULT_FREEBUFF_MODEL_ID,
+    previous: PREVIOUS_DEFAULT_TURBOCODE_MODEL_ID,
+    current: DEFAULT_TURBOCODE_MODEL_ID,
   }) ?? undefined
 
 /**
- * Save an ordinary freebuff picker preference so the next launch defaults to
+ * Save an ordinary turbocode picker preference so the next launch defaults to
  * it. Referral-only and retired session models are deliberately not
  * rememberable: they may be valid for the current session without being
  * selectable on the next landing screen.
  */
-export const saveFreebuffModelPreference = (model: string): void => {
-  if (!isFreebuffModelId(model)) return
+export const saveTurboCodeModelPreference = (model: string): void => {
+  if (!isTurboCodeModelId(model)) return
   // A compiled pick is the newest pick: drop any saved catalog key so the
   // catalog, when it returns, migrates this id rather than restoring an
   // older row.
-  saveSettings({ freebuffModel: model, freebuffModelKey: undefined })
+  saveSettings({ turbocodeModel: model, turbocodeModelKey: undefined })
 }
 
 /** The saved catalog row key, if any. Validated for shape only. */
-export const loadFreebuffModelKeyPreference = (): string | undefined =>
-  loadSettings().freebuffModelKey
+export const loadTurboCodeModelKeyPreference = (): string | undefined =>
+  loadSettings().turbocodeModelKey
 
-/** Persist a catalog-mode pick. `freebuffModel` is left alone, so fallback
+/** Persist a catalog-mode pick. `turbocodeModel` is left alone, so fallback
  *  mode still opens on the last compiled pick. */
-export const saveFreebuffModelKeyPreference = (key: string): void => {
-  if (!FREEBUFF_CATALOG_KEY_PATTERN.test(key)) return
-  saveSettings({ freebuffModelKey: key })
+export const saveTurboCodeModelKeyPreference = (key: string): void => {
+  if (!TURBOCODE_CATALOG_KEY_PATTERN.test(key)) return
+  saveSettings({ turbocodeModelKey: key })
 }
 
 /** Every saved per-row effort, keyed by catalog key. */
-export const loadFreebuffCatalogReasoningEfforts = (): Record<
+export const loadTurboCodeCatalogReasoningEfforts = (): Record<
   string,
   ReasoningEffort
-> => loadSettings().freebuffCatalogReasoningEfforts ?? {}
+> => loadSettings().turbocodeCatalogReasoningEfforts ?? {}
 
-/** `saveFreebuffReasoningEffort` for a catalog row; same absence rule. */
-export const saveFreebuffCatalogReasoningEffort = (
+/** `saveTurboCodeReasoningEffort` for a catalog row; same absence rule. */
+export const saveTurboCodeCatalogReasoningEffort = (
   key: string,
   effort: ReasoningEffort | undefined,
 ): void => {
-  const next = { ...(loadSettings().freebuffCatalogReasoningEfforts ?? {}) }
+  const next = { ...(loadSettings().turbocodeCatalogReasoningEfforts ?? {}) }
   if (effort === undefined) {
     delete next[key]
   } else {
     next[key] = effort
   }
-  saveSettings({ freebuffCatalogReasoningEfforts: next })
+  saveSettings({ turbocodeCatalogReasoningEfforts: next })
 }
 
 /**
  * Load every saved per-model reasoning effort. Already validated against the
  * current catalog by `loadSettings`.
  */
-export const loadFreebuffReasoningEfforts = (): Record<
+export const loadTurboCodeReasoningEfforts = (): Record<
   string,
   ReasoningEffort
 > => {
-  return loadSettings().freebuffReasoningEfforts ?? {}
+  return loadSettings().turbocodeReasoningEfforts ?? {}
 }
 
 /**
@@ -430,18 +430,18 @@ export const loadFreebuffReasoningEfforts = (): Record<
  * then sends no effort at all and the catalog default applies, exactly as it
  * does for a user who never touched the control.
  */
-export const saveFreebuffReasoningEffort = (
+export const saveTurboCodeReasoningEffort = (
   model: string,
   effort: ReasoningEffort | undefined,
 ): void => {
-  const existing = loadSettings().freebuffReasoningEfforts ?? {}
+  const existing = loadSettings().turbocodeReasoningEfforts ?? {}
   const next = { ...existing }
   if (effort === undefined) {
     delete next[model]
   } else {
     next[model] = effort
   }
-  saveSettings({ freebuffReasoningEfforts: next })
+  saveSettings({ turbocodeReasoningEfforts: next })
 }
 
 /**

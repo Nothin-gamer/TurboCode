@@ -1,12 +1,12 @@
 import {
-  FREEBUFF_PROJECTS_MAX_LIVE_SUBAGENTS,
-  FREEBUFF_PROJECTS_SUBAGENT_ID,
-} from '@codebuff/common/constants/free-agents'
-import { MAX_LIVE_SUBAGENTS_PER_ROOT } from '@codebuff/common/tools/params/tool/spawn-agents'
-import { TEST_USER_ID } from '@codebuff/common/old-constants'
-import { TEST_AGENT_RUNTIME_IMPL } from '@codebuff/common/testing/impl/agent-runtime'
-import { getInitialSessionState } from '@codebuff/common/types/session-state'
-import { assistantMessage } from '@codebuff/common/util/messages'
+  TURBOCODE_PROJECTS_MAX_LIVE_SUBAGENTS,
+  TURBOCODE_PROJECTS_SUBAGENT_ID,
+} from '@turbocode/common/constants/free-agents'
+import { MAX_LIVE_SUBAGENTS_PER_ROOT } from '@turbocode/common/tools/params/tool/spawn-agents'
+import { TEST_USER_ID } from '@turbocode/common/old-constants'
+import { TEST_AGENT_RUNTIME_IMPL } from '@turbocode/common/testing/impl/agent-runtime'
+import { getInitialSessionState } from '@turbocode/common/types/session-state'
+import { assistantMessage } from '@turbocode/common/util/messages'
 import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test'
 
 import { mockFileContext } from './test-utils'
@@ -16,7 +16,7 @@ import {
   liveCappedAgentCountForTests,
 } from '../tools/handlers/tool/spawn-agents'
 
-import type { AgentTemplate } from '@codebuff/common/types/agent-template'
+import type { AgentTemplate } from '@turbocode/common/types/agent-template'
 
 const template = (
   id: string,
@@ -108,7 +108,7 @@ const waiters = () => {
 describe('the live subagent caps', () => {
   afterEach(() => mock.restore())
 
-  it(`runs at most ${FREEBUFF_PROJECTS_MAX_LIVE_SUBAGENTS} at once under one root, across concurrent batches`, async () => {
+  it(`runs at most ${TURBOCODE_PROJECTS_MAX_LIVE_SUBAGENTS} at once under one root, across concurrent batches`, async () => {
     const gate = Promise.withResolvers<void>()
     let started = 0
     spyOn(runAgentStep, 'loopAgentSteps').mockImplementation(
@@ -121,8 +121,8 @@ describe('the live subagent caps', () => {
         }
       },
     )
-    const root = template('root', [FREEBUFF_PROJECTS_SUBAGENT_ID])
-    const subagent = template(FREEBUFF_PROJECTS_SUBAGENT_ID)
+    const root = template('root', [TURBOCODE_PROJECTS_SUBAGENT_ID])
+    const subagent = template(TURBOCODE_PROJECTS_SUBAGENT_ID)
     const spawn = (runId: string, count: number) => {
       const state = getInitialSessionState(mockFileContext).mainAgentState
       state.runId = runId
@@ -143,13 +143,13 @@ describe('the live subagent caps', () => {
         writeToClient: () => {},
         agentState: state,
         agentTemplate: root,
-        localAgentTemplates: { [FREEBUFF_PROJECTS_SUBAGENT_ID]: subagent },
+        localAgentTemplates: { [TURBOCODE_PROJECTS_SUBAGENT_ID]: subagent },
         toolCall: {
           toolName: 'spawn_agents',
           toolCallId: `call-${runId}-${count}`,
           input: {
             agents: Array.from({ length: count }, () => ({
-              agent_type: FREEBUFF_PROJECTS_SUBAGENT_ID,
+              agent_type: TURBOCODE_PROJECTS_SUBAGENT_ID,
               prompt: 'work',
             })),
           },
@@ -158,21 +158,21 @@ describe('the live subagent caps', () => {
     }
 
     // Parallel calls of six until past the cap: more asked than may run.
-    const calls = Math.ceil(FREEBUFF_PROJECTS_MAX_LIVE_SUBAGENTS / 6) + 1
+    const calls = Math.ceil(TURBOCODE_PROJECTS_MAX_LIVE_SUBAGENTS / 6) + 1
     const asked = calls * 6
     const batches = Array.from({ length: calls }, () => spawn('root-a', 6))
     // Another session is not held to root-a's count.
     const other = spawn('root-b', 6)
     await new Promise((resolve) => setTimeout(resolve, 20))
-    expect(started).toBe(FREEBUFF_PROJECTS_MAX_LIVE_SUBAGENTS + 6)
+    expect(started).toBe(TURBOCODE_PROJECTS_MAX_LIVE_SUBAGENTS + 6)
     gate.resolve()
     const outputs = (await Promise.all(batches)).map((b) =>
       JSON.stringify(b.output),
     )
     const refused =
-      outputs.join('').split(`at most ${FREEBUFF_PROJECTS_MAX_LIVE_SUBAGENTS}`)
+      outputs.join('').split(`at most ${TURBOCODE_PROJECTS_MAX_LIVE_SUBAGENTS}`)
         .length - 1
-    expect(refused).toBe(asked - FREEBUFF_PROJECTS_MAX_LIVE_SUBAGENTS)
+    expect(refused).toBe(asked - TURBOCODE_PROJECTS_MAX_LIVE_SUBAGENTS)
     expect(JSON.stringify((await other).output)).not.toContain('at most')
     // Every slot is released once its agent reports.
     expect(liveCappedAgentCountForTests()).toBe(0)
@@ -248,22 +248,22 @@ describe('the live subagent caps', () => {
     let leaves = 0
     const helperOutputs: string[] = []
     const templates: Record<string, AgentTemplate> = {
-      [FREEBUFF_PROJECTS_SUBAGENT_ID]: template(FREEBUFF_PROJECTS_SUBAGENT_ID, [
+      [TURBOCODE_PROJECTS_SUBAGENT_ID]: template(TURBOCODE_PROJECTS_SUBAGENT_ID, [
         'picker',
       ]),
       picker: template('picker', ['lister']),
       lister: template('lister'),
       leaf: template('leaf'),
     }
-    const root = template('root', [FREEBUFF_PROJECTS_SUBAGENT_ID, 'leaf'])
+    const root = template('root', [TURBOCODE_PROJECTS_SUBAGENT_ID, 'leaf'])
     spyOn(runAgentStep, 'loopAgentSteps').mockImplementation(
       async (options) => {
         const type = options.agentType
-        if (type === FREEBUFF_PROJECTS_SUBAGENT_ID || type === 'picker') {
+        if (type === TURBOCODE_PROJECTS_SUBAGENT_ID || type === 'picker') {
           if (type === 'picker') helpers++
           notify()
           // A Projects subagent spawns six pickers; each picker one lister.
-          const projects = type === FREEBUFF_PROJECTS_SUBAGENT_ID
+          const projects = type === TURBOCODE_PROJECTS_SUBAGENT_ID
           const nested = await spawnFrom(
             options.agentState,
             templates[type]!,
@@ -291,7 +291,7 @@ describe('the live subagent caps', () => {
       state,
       root,
       templates,
-      FREEBUFF_PROJECTS_SUBAGENT_ID,
+      TURBOCODE_PROJECTS_SUBAGENT_ID,
       1,
       'projects-1',
     )
@@ -307,7 +307,7 @@ describe('the live subagent caps', () => {
       state,
       root,
       templates,
-      FREEBUFF_PROJECTS_SUBAGENT_ID,
+      TURBOCODE_PROJECTS_SUBAGENT_ID,
       1,
       'projects-2',
     )
@@ -343,9 +343,9 @@ describe('the live subagent caps', () => {
         }
       },
     )
-    const root = template('root', [FREEBUFF_PROJECTS_SUBAGENT_ID])
+    const root = template('root', [TURBOCODE_PROJECTS_SUBAGENT_ID])
     const templates = {
-      [FREEBUFF_PROJECTS_SUBAGENT_ID]: template(FREEBUFF_PROJECTS_SUBAGENT_ID),
+      [TURBOCODE_PROJECTS_SUBAGENT_ID]: template(TURBOCODE_PROJECTS_SUBAGENT_ID),
     }
     const state = getInitialSessionState(mockFileContext).mainAgentState
     state.runId = 'root-underscore'
@@ -355,28 +355,28 @@ describe('the live subagent caps', () => {
         state,
         root,
         templates,
-        FREEBUFF_PROJECTS_SUBAGENT_ID,
+        TURBOCODE_PROJECTS_SUBAGENT_ID,
         n,
         `plain-${i}`,
       ),
     )
     await drainMicrotasks()
-    expect(started).toBe(FREEBUFF_PROJECTS_MAX_LIVE_SUBAGENTS)
+    expect(started).toBe(TURBOCODE_PROJECTS_MAX_LIVE_SUBAGENTS)
     const underscored = spawnFrom(
       state,
       root,
       templates,
-      FREEBUFF_PROJECTS_SUBAGENT_ID.replace(/-/g, '_'),
+      TURBOCODE_PROJECTS_SUBAGENT_ID.replace(/-/g, '_'),
       6,
       'underscore',
     )
     await drainMicrotasks()
-    expect(started).toBe(FREEBUFF_PROJECTS_MAX_LIVE_SUBAGENTS)
+    expect(started).toBe(TURBOCODE_PROJECTS_MAX_LIVE_SUBAGENTS)
     gate.resolve()
     await Promise.all(plain)
     const refused = JSON.stringify((await underscored).output)
     expect(
-      refused.split(`at most ${FREEBUFF_PROJECTS_MAX_LIVE_SUBAGENTS}`).length -
+      refused.split(`at most ${TURBOCODE_PROJECTS_MAX_LIVE_SUBAGENTS}`).length -
         1,
     ).toBe(6)
     expect(liveCappedAgentCountForTests()).toBe(0)
@@ -396,7 +396,7 @@ describe('the live subagent caps', () => {
         }
       },
     )
-    const root = template('root', [FREEBUFF_PROJECTS_SUBAGENT_ID])
+    const root = template('root', [TURBOCODE_PROJECTS_SUBAGENT_ID])
     const state = getInitialSessionState(mockFileContext).mainAgentState
     state.runId = 'host-slots'
     const released: string[] = []
@@ -433,17 +433,17 @@ describe('the live subagent caps', () => {
       agentState: state,
       agentTemplate: root,
       localAgentTemplates: {
-        [FREEBUFF_PROJECTS_SUBAGENT_ID]: template(FREEBUFF_PROJECTS_SUBAGENT_ID),
+        [TURBOCODE_PROJECTS_SUBAGENT_ID]: template(TURBOCODE_PROJECTS_SUBAGENT_ID),
       },
       toolCall: {
         toolName: 'spawn_agents' as const,
         toolCallId: 'host-slots',
         input: {
           agents: [
-            { agent_type: FREEBUFF_PROJECTS_SUBAGENT_ID, prompt: 'one' },
+            { agent_type: TURBOCODE_PROJECTS_SUBAGENT_ID, prompt: 'one' },
             { agent_type: 'not-spawnable', prompt: 'invalid' },
-            { agent_type: FREEBUFF_PROJECTS_SUBAGENT_ID, prompt: 'two' },
-            { agent_type: FREEBUFF_PROJECTS_SUBAGENT_ID, prompt: 'three' },
+            { agent_type: TURBOCODE_PROJECTS_SUBAGENT_ID, prompt: 'two' },
+            { agent_type: TURBOCODE_PROJECTS_SUBAGENT_ID, prompt: 'three' },
           ],
         },
       },
@@ -453,7 +453,7 @@ describe('the live subagent caps', () => {
     expect(acquireSubagentSlots).toHaveBeenCalledTimes(1)
     expect(
       acquireSubagentSlots.mock.calls[0][0].map((r) => r.agentType),
-    ).toEqual(Array(3).fill(FREEBUFF_PROJECTS_SUBAGENT_ID))
+    ).toEqual(Array(3).fill(TURBOCODE_PROJECTS_SUBAGENT_ID))
     expect(signals).toHaveLength(2)
     expect(released.sort()).toEqual(['completed', 'failed'])
     expect(JSON.stringify(output)).toContain('the account is full')

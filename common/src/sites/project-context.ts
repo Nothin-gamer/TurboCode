@@ -1,7 +1,7 @@
 /** These hints offer publishing; the Publish button's build (publish.ts) is the real check. */
 export const SITE_DETECTION_MAX_BYTES = 64 * 1024
 export const SITE_DEPLOY_MANIFEST_FILES = [
-  'freebuff-site.json',
+  'turbocode-site.json',
   'sites.manifest.json',
   'deploy.json',
 ] as const
@@ -68,7 +68,7 @@ export function detectSiteCompatibility(input: {
       )
     })
   )
-    return { compatible: true, reason: 'Freebuff Sites deployment manifest' }
+    return { compatible: true, reason: 'TurboCode Sites deployment manifest' }
 
   if (
     ['wrangler.json', 'wrangler.jsonc', 'wrangler.toml'].some((name) =>

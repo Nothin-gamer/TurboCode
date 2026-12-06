@@ -2,12 +2,12 @@ import { SitesClientError } from './errors'
 import { realtimeWorkerSource } from './realtime-worker'
 import { NEXT_WRANGLER_VERSION } from './versions'
 
-const RESULT_PREFIX = 'FREEBUFF_REALTIME_RESULT:'
-const ERROR_PREFIX = 'FREEBUFF_REALTIME_ERROR:'
-export const REALTIME_LOCAL_WORKER = 'freebuff-sites-realtime-local'
+const RESULT_PREFIX = 'TURBOCODE_REALTIME_RESULT:'
+const ERROR_PREFIX = 'TURBOCODE_REALTIME_ERROR:'
+export const REALTIME_LOCAL_WORKER = 'turbocode-sites-realtime-local'
 export const REALTIME_LOCAL_BINDING = {
   name: 'REALTIME',
-  class_name: 'FreebuffRealtime',
+  class_name: 'TurboCodeRealtime',
   script_name: REALTIME_LOCAL_WORKER,
 } as const
 
@@ -33,9 +33,9 @@ export function realtimePreparationFiles(): Record<string, string> {
           compatibility_date: '2026-10-01',
           dev: { ip: '127.0.0.1', port: 8788 },
           durable_objects: {
-            bindings: [{ name: 'REALTIME', class_name: 'FreebuffRealtime' }],
+            bindings: [{ name: 'REALTIME', class_name: 'TurboCodeRealtime' }],
           },
-          migrations: [{ tag: 'v1', new_sqlite_classes: ['FreebuffRealtime'] }],
+          migrations: [{ tag: 'v1', new_sqlite_classes: ['TurboCodeRealtime'] }],
         },
         null,
         2,
@@ -176,10 +176,10 @@ try {
   const project = await realpath(resolve(root, input.projectDirectory));
   const rel = relative(root, project);
   if (rel === '..' || rel.startsWith('..' + sep) || isAbsolute(rel)) throw safeError('Choose a project directory inside this workspace.');
-  const directory = join(project, 'freebuff-realtime');
+  const directory = join(project, 'turbocode-realtime');
   try { await mkdir(directory); } catch (error) { if (error.code !== 'EEXIST') throw error; }
   const info = await lstat(directory);
-  if (info.isSymbolicLink() || !info.isDirectory()) throw safeError('freebuff-realtime must be a regular directory, not a symlink.');
+  if (info.isSymbolicLink() || !info.isDirectory()) throw safeError('turbocode-realtime must be a regular directory, not a symlink.');
   const created = [], preserved = [];
   for (const [name, content] of Object.entries(input.files)) {
     const path = join(directory, name);
@@ -192,9 +192,9 @@ try {
     }
   }
   const path = (name) => relative(root, join(directory, name)).split(sep).join('/');
-  process.stdout.write('FREEBUFF_REALTIME_RESULT:' + JSON.stringify({ directory: path(''), localWranglerConfigPath: path('wrangler.jsonc'), serverModulePath: path('server.js'), browserModulePath: path('browser.js'), readmePath: path('README.md'), created, preserved }) + '\n');
+  process.stdout.write('TURBOCODE_REALTIME_RESULT:' + JSON.stringify({ directory: path(''), localWranglerConfigPath: path('wrangler.jsonc'), serverModulePath: path('server.js'), browserModulePath: path('browser.js'), readmePath: path('README.md'), created, preserved }) + '\n');
 } catch (error) {
-  process.stdout.write('FREEBUFF_REALTIME_ERROR:' + (error?.safe ? error.message : 'Could not prepare realtime files in this workspace.') + '\n');
+  process.stdout.write('TURBOCODE_REALTIME_ERROR:' + (error?.safe ? error.message : 'Could not prepare realtime files in this workspace.') + '\n');
   process.exitCode = 1;
 }
 `
@@ -304,7 +304,7 @@ export function connectRealtime({ ticketUrl = '/api/realtime/ticket', room, onMe
 }
 `
 
-const REALTIME_README = String.raw`# Freebuff Sites realtime
+const REALTIME_README = String.raw`# TurboCode Sites realtime
 
 Room broadcasts and presence use a platform-managed hibernating Cloudflare
 Durable Object. Add "realtime": true to your Sites deploy manifest. Each site
@@ -315,8 +315,8 @@ only. Do not upload that helper Worker as your site's Worker.
 
 ## Authorize tickets in an HTTP route
 
-Import createRealtimeTicket from ./freebuff-realtime/server.js on the server.
-Implement POST /api/realtime/ticket using @freebuff/auth's documented getUser
+Import createRealtimeTicket from ./turbocode-realtime/server.js on the server.
+Implement POST /api/realtime/ticket using @turbocode/auth's documented getUser
 and isSameOriginRequest helpers. Require JSON, authenticate the session, validate
 room, and query D1 to verify that user.sub is a member of that room. Reject
 unauthorized requests with 401/403. Never accept userId, origin, publish or
@@ -336,14 +336,14 @@ Sockets reconnect after 5 minutes, rechecking application access through this
 route. Sign-out should close the socket immediately. Membership removal takes
 effect on the next ticket request (at most the current socket lifetime).
 
-Next.js: implement a normal HTTP route with @freebuff/auth/next and
+Next.js: implement a normal HTTP route with @turbocode/auth/next and
 getCloudflareContext().env. There is no WebSocket upgrade inside a Next route;
-the Sites dispatcher owns /.well-known/freebuff/realtime. Call
+the Sites dispatcher owns /.well-known/turbocode/realtime. Call
 sites_prepare_next with realtime:true to include the manifest and local binding.
 
 ## Connect in the browser
 
-    import { connectRealtime } from './freebuff-realtime/browser.js';
+    import { connectRealtime } from './turbocode-realtime/browser.js';
     const connection = connectRealtime({ room: 'project:123', onMessage(message) {
       if (message.type === 'ready') reloadAuthoritativeSnapshot();
       if (message.type === 'broadcast') applyEvent(message);
@@ -386,13 +386,13 @@ wrangler@${NEXT_WRANGLER_VERSION}). Add this binding to your
 application's local Wrangler configuration, preserving its existing bindings:
 
     "durable_objects": { "bindings": [{
-      "name": "REALTIME", "class_name": "FreebuffRealtime",
-      "script_name": "freebuff-sites-realtime-local"
+      "name": "REALTIME", "class_name": "TurboCodeRealtime",
+      "script_name": "turbocode-sites-realtime-local"
     }] }
 
 Start the helper first in one terminal, then the app in a second terminal:
 
-    npx wrangler dev --local -c freebuff-realtime/wrangler.jsonc --inspector-port 9230
+    npx wrangler dev --local -c turbocode-realtime/wrangler.jsonc --inspector-port 9230
     npx wrangler dev --local -c wrangler.jsonc --inspector-port 9229
 
 The helper listens on 8788 and the app normally on 8787. Separate dev processes
@@ -400,7 +400,7 @@ connect through Wrangler's local registry on the same machine/user; the app
 should show REALTIME as connected. A single multi-config command only exposes
 the first Worker's HTTP port, so it cannot serve the helper WebSocket URL.
 Use distinct inspector ports as shown, and stop both servers after testing.
-For Next.js, replace the app config with freebuff.wrangler.jsonc after
+For Next.js, replace the app config with turbocode.wrangler.jsonc after
 sites_prepare_next({realtime:true}); use this Workers preview to test realtime.
 The ordinary next dev preview does not start the helper Worker automatically;
 neither preview mode needs an application route that proxies WebSocket upgrades.

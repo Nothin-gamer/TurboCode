@@ -46,7 +46,7 @@ import {
 export type DocOpResult = { ok: true; body: string } | { ok: false; error: string }
 
 /** Who an agent suggestion is from. */
-export const AGENT_SUGGESTION_AUTHOR = 'Freebuff'
+export const AGENT_SUGGESTION_AUTHOR = 'TurboCode'
 
 const MAX_MARKDOWN = 200_000
 
@@ -1050,7 +1050,7 @@ export function docAgentOutline(body: string): string {
     for (const item of suggestions.slice(0, 50)) {
       const author = suggestionAuthorLabel(item)
       lines.push(
-        `  ${item.id} ${item.kind === 'replace' ? (item.after ? 'replace' : 'delete') : 'insert'}${item.hint !== undefined ? ` near block ${item.hint}` : ''} by ${author.agent ? 'you (Freebuff)' : author.verified ? 'a collaborator' : 'an unattributed writer'}: "${preview(item.kind === 'replace' ? item.before ?? '' : item.after, 50)}"${item.kind === 'replace' && item.after ? ` → "${preview(item.after, 50)}"` : ''}`,
+        `  ${item.id} ${item.kind === 'replace' ? (item.after ? 'replace' : 'delete') : 'insert'}${item.hint !== undefined ? ` near block ${item.hint}` : ''} by ${author.agent ? 'you (TurboCode)' : author.verified ? 'a collaborator' : 'an unattributed writer'}: "${preview(item.kind === 'replace' ? item.before ?? '' : item.after, 50)}"${item.kind === 'replace' && item.after ? ` → "${preview(item.after, 50)}"` : ''}`,
       )
     }
   }

@@ -75,15 +75,15 @@ const PRIVILEGED_SECRET_PATTERNS: readonly RegExp[] = [
 ]
 
 /**
- * Files a run rewrites without the agent choosing to: Freebuff's dev-server
+ * Files a run rewrites without the agent choosing to: TurboCode's dev-server
  * log and state directory, and the incremental cache any `tsc` check writes.
  * `changes_within` does not count them as out-of-scope changes (every
  * advertiser's scope check failed on them). `no_privileged_secrets` still
  * scans them: a key printed into the dev log is still exposed.
  */
 const RUN_ARTIFACT_PATTERNS: readonly RegExp[] = [
-  '.freebuff-dev.log',
-  '.freebuff/**',
+  '.turbocode-dev.log',
+  '.turbocode/**',
   '**/*.tsbuildinfo',
 ].map(sponsoredSkillGlob)
 

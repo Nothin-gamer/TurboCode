@@ -2,7 +2,7 @@
  * How many times each template has been picked to start a project: the
  * remix count on its tile. A snapshot, not a live count. On 2026-11-23 it was
  * read from PostHog: the template step's `selected` events
- * (`freebuff.product_funnel_step`, `funnel_stage = 'template'`) since
+ * (`turbocode.product_funnel_step`, `funnel_stage = 'template'`) since
  * 2026-10-21, 54,576 in all over the 98 templates. Browsers that block
  * analytics are not in it, so it is low. Victor, 2026-11-23: "show like a
  * remix counter (estimate for now how much usage there is)".

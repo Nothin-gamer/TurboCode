@@ -1,8 +1,8 @@
 import fs from 'fs'
 import path from 'path'
 
-import { API_KEY_ENV_VAR } from '@codebuff/common/old-constants'
-import { CodebuffClient, loadLocalAgents } from '@codebuff/sdk'
+import { API_KEY_ENV_VAR } from '@turbocode/common/old-constants'
+import { TurboCodeClient, loadLocalAgents } from '@turbocode/sdk'
 
 import { logger } from '../logger'
 import { runAgentOnCommit } from './agent-runner'
@@ -20,7 +20,7 @@ const input: FreestyleTaskInput = JSON.parse(
 fs.rmSync(VM_INPUT_PATH)
 
 const result = await runAgentOnCommit({
-  client: new CodebuffClient({ logger, apiKey: process.env[API_KEY_ENV_VAR] }),
+  client: new TurboCodeClient({ logger, apiKey: process.env[API_KEY_ENV_VAR] }),
   agentId: input.agentId,
   commit: input.task,
   repoUrl: input.repoUrl,

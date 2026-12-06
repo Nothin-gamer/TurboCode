@@ -1,4 +1,4 @@
-import { AnalyticsEvent } from '@codebuff/common/constants/analytics-events'
+import { AnalyticsEvent } from '@turbocode/common/constants/analytics-events'
 import { randomUUID } from 'node:crypto'
 import { cyan, green, red, yellow, bold } from 'picocolors'
 
@@ -7,7 +7,7 @@ import { generateLoginUrl, pollLoginStatus } from './login-flow'
 import { flushAnalytics, identifyUser, trackEvent } from '../utils/analytics'
 import { captureCliFunnel } from '../utils/cli-product-funnel'
 import { saveUserCredentials } from '../utils/auth'
-import { IS_FREEBUFF } from '../utils/constants'
+import { IS_TURBOCODE } from '../utils/constants'
 import { getFingerprintId } from '../utils/fingerprint'
 import { logger } from '../utils/logger'
 
@@ -25,7 +25,7 @@ export async function runPlainLogin(): Promise<void> {
   const fingerprintId = await getFingerprintId()
 
   console.log()
-  console.log(bold(IS_FREEBUFF ? 'Freebuff Login' : 'Codebuff Login'))
+  console.log(bold(IS_TURBOCODE ? 'TurboCode Login' : 'TurboCode Login'))
   console.log()
   console.log('Generating login URL...')
 
@@ -38,7 +38,7 @@ export async function runPlainLogin(): Promise<void> {
         baseUrl: LOGIN_WEBSITE_URL,
         fingerprintId,
         via: 'plain_command',
-        cliFlowId: IS_FREEBUFF ? randomUUID() : undefined,
+        cliFlowId: IS_TURBOCODE ? randomUUID() : undefined,
       },
     )
   } catch (error) {
@@ -90,7 +90,7 @@ export async function runPlainLogin(): Promise<void> {
     // logins aren't missing from the funnel, then flush before exiting since
     // process.exit would otherwise drop the buffered PostHog events.
     if (user.id) {
-      identifyUser(user.id, { email: user.email, freebuff: IS_FREEBUFF })
+      identifyUser(user.id, { email: user.email, turbocode: IS_TURBOCODE })
       captureCliFunnel('login', 'succeeded', { restored: false })
       trackEvent(AnalyticsEvent.LOGIN, {
         userId: user.id,
@@ -110,7 +110,7 @@ export async function runPlainLogin(): Promise<void> {
       ),
     )
     console.log()
-    const cliName = IS_FREEBUFF ? 'freebuff' : 'codebuff'
+    const cliName = IS_TURBOCODE ? 'turbocode' : 'turbocode'
     console.log('You can now run ' + cyan(cliName) + ' to start.')
     process.exit(0)
   } else if (result.status === 'timeout') {

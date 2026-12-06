@@ -3,7 +3,7 @@ import { applyPatch } from 'diff'
 
 import { processStrReplace } from '../process-str-replace'
 
-import type { Logger } from '@codebuff/common/types/contracts/logger'
+import type { Logger } from '@turbocode/common/types/contracts/logger'
 
 const logger: Logger = {
   debug: () => {},
@@ -576,7 +576,7 @@ function test3() {
     expect(successResult.content).toBe('line 1\nhello $$world!\nline 2\n')
   })
 
-  // Freebuff Cloud report (2026-09-29): "str_replace treats oldString as a
+  // TurboCode Cloud report (2026-09-29): "str_replace treats oldString as a
   // regex (parens become groups)" and "only searches the first ~65K chars".
   // Neither is true of this function; the truncation was the hosted read
   // override (see the SDK's `fullContent`). Pin the literal semantics here.

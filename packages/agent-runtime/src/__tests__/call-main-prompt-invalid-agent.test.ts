@@ -1,14 +1,14 @@
-import * as analytics from '@codebuff/common/analytics'
-import { TEST_USER_ID } from '@codebuff/common/old-constants'
-import { createTestAgentRuntimeParams } from '@codebuff/common/testing/fixtures/agent-runtime'
-import { getInitialSessionState } from '@codebuff/common/types/session-state'
+import * as analytics from '@turbocode/common/analytics'
+import { TEST_USER_ID } from '@turbocode/common/old-constants'
+import { createTestAgentRuntimeParams } from '@turbocode/common/testing/fixtures/agent-runtime'
+import { getInitialSessionState } from '@turbocode/common/types/session-state'
 import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test'
 
 import { callMainPrompt } from '../main-prompt'
 import { createToolCallChunk } from './test-utils'
 
-import type { ServerAction } from '@codebuff/common/actions'
-import type { ProjectFileContext } from '@codebuff/common/util/file'
+import type { ServerAction } from '@turbocode/common/actions'
+import type { ProjectFileContext } from '@turbocode/common/util/file'
 
 const fileContext = (
   agentTemplates: ProjectFileContext['agentTemplates'],

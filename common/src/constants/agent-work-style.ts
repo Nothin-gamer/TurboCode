@@ -1,4 +1,4 @@
-/** Shared by the Freebuff root and the native provider harnesses. */
+/** Shared by the TurboCode root and the native provider harnesses. */
 export const AGENT_PROGRESS_GUIDANCE = `## Keep the user informed
 
 Keep the user oriented at meaningful checkpoints. For a task with several steps, start with a brief message about your approach. Work through related tool calls as a group, then update when a finding shapes the next step, you move to a new phase, change direction, or encounter a blocker.
@@ -22,7 +22,7 @@ Do not test every UI element, click through every interaction, run broad suites,
 Once the relevant check passes, finish. If you repair a failure, rerun only the affected check. Do not repeat passing checks on unchanged files or keep exploring new validation work. Report exactly what you checked and any failures or checks you could not run; do not claim behavior was tested when you only compiled it. A visual or UI change you did not look at is unverified: do not say it looks right or works; say it was not viewed and what the user should check.`
 
 /**
- * Shared by the Freebuff root and the native provider harnesses: the section
+ * Shared by the TurboCode root and the native provider harnesses: the section
  * above plus how the final message opens.
  *
  * Why the last paragraph: the daily trace report's A2 "claims success without
@@ -42,7 +42,7 @@ Start the final message with what you changed, not a verdict. Do not open with "
 export const WORKSPACE_QUESTION_GUIDANCE = `Ask the user a question only when you cannot safely or correctly continue without essential information that you cannot obtain from the conversation, project context, or available tools, or when the user explicitly asks you to ask questions. Gather the available context before asking. Otherwise, make a reasonable assumption, follow the project's conventions, and continue working. For open-ended requests, choose the smallest useful scope that meets the stated goal and briefly state material assumptions as you proceed. Do not pause for preferences, routine implementation choices, reversible details, or confirmation to start or continue work the user already authorized. When a question is necessary, ask only what is needed to unblock the work, then continue once answered.`
 
 /**
- * Freebuff Web and hosted Desktop only
+ * TurboCode Web and hosted Desktop only
  * (web/src/server/desktop-cloud/agent.ts). It is appended after the browser,
  * Sites and template sections, outside base3's core, so the CLI's prompt and
  * the core the server compares do not change.

@@ -20,16 +20,16 @@
  * It deliberately does NOT own how the row draws. `partner-ad-line.tsx` does,
  * and the advertiser console previews it from the same layout function.
  */
-import { getPartnerLineLayout } from '@codebuff/common/ads/inline-ad-layout'
+import { getPartnerLineLayout } from '@turbocode/common/ads/inline-ad-layout'
 import {
   CLI_COMPOSER_INTENT_PLACEMENT_ID,
   COMPOSER_INTENT_PLACEMENTS,
-} from '@codebuff/common/ads/partner-triggers'
-import { getAdUserAgent } from '@codebuff/common/util/ad-user-agent'
-import { createFirstPartyViewAckTelemetry } from '@codebuff/common/util/axiom-only-log'
-import { sanitizeTerminalStrings } from '@codebuff/common/util/terminal-safe-text'
-import { AnalyticsEvent } from '@codebuff/common/constants/analytics-events'
-import { WEBSITE_URL } from '@codebuff/sdk'
+} from '@turbocode/common/ads/partner-triggers'
+import { getAdUserAgent } from '@turbocode/common/util/ad-user-agent'
+import { createFirstPartyViewAckTelemetry } from '@turbocode/common/util/axiom-only-log'
+import { sanitizeTerminalStrings } from '@turbocode/common/util/terminal-safe-text'
+import { AnalyticsEvent } from '@turbocode/common/constants/analytics-events'
+import { WEBSITE_URL } from '@turbocode/sdk'
 
 import { isAdExpired, noteAdDrawn } from './ad-expiry-clock'
 import { buildAdAuctionRequest } from './ad-request'
@@ -176,7 +176,7 @@ export function partnerAuctionParams(
   return {
     surface: 'cli_chat',
     placementId,
-    // A partner id is not in the operator placement table Freebuff Web's
+    // A partner id is not in the operator placement table TurboCode Web's
     // route resolves against, and a partner slot has no sponsored proposal to
     // offer regardless.
     allowSponsoredRoute: false,
@@ -373,7 +373,7 @@ export async function getComposerIntentAd(
  *
  * Always the first-party transport, because a partner fill is always our own
  * inventory -- {@link getPartnerAd} refuses anything else -- and that is the
- * path with the retry and the render-delay header every other Freebuff ad
+ * path with the retry and the render-delay header every other TurboCode ad
  * measures itself with.
  */
 export function recordPartnerImpression(ad: AdResponse): void {

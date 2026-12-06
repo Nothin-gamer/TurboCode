@@ -74,9 +74,9 @@ export const TURN_REVIEW_EVENT_KIND = 'turn_review'
  * Sent with a run by a phone app that draws a review. A phone build without it
  * keeps its `suggest_prompts` instead; older servers ignore it.
  */
-export const CLOUD_TURN_REVIEW_HEADER = 'x-freebuff-cloud-turn-review'
+export const CLOUD_TURN_REVIEW_HEADER = 'x-turbocode-cloud-turn-review'
 
-/** `codebuff_metadata` key that marks a review request. */
+/** `turbocode_metadata` key that marks a review request. */
 export const TURN_REVIEW_METADATA_KEY = 'turn_review'
 
 /**
@@ -121,7 +121,7 @@ Reply with only this JSON, and no other text:
 {"verdict": "ready" | "needs_changes" | "not_promising" | null, "reason": "..." | null, "actions": [{"kind": "fix" | "review" | "challenge" | "next" | "brainstorm", "label": "...", "prompt": "..."}], "nextPrompt": "..." | null}`
 
 /**
- * A Chat-mode turn's review (docs/freebuff-workspace-modes.md): its user is not
+ * A Chat-mode turn's review (docs/turbocode-workspace-modes.md): its user is not
  * a developer and the turn rarely makes a change to judge, so it asks only for
  * follow-up buttons and the next message, with no verdict or fixes.
  */

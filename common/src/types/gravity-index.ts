@@ -104,23 +104,23 @@ const runtimeAttributionFields = {
     .string()
     .optional()
     .describe(
-      'Stable Codebuff session ID for Gravity API key attribution. Codebuff usually fills this automatically.',
+      'Stable TurboCode session ID for Gravity API key attribution. TurboCode usually fills this automatically.',
     ),
   // Raw, stable per-end-user identifier for Gravity attribution + payout
-  // matching. Surfaces that run under a shared service account (e.g. Freebuff
+  // matching. Surfaces that run under a shared service account (e.g. TurboCode
   // Web) set this to the real end user so conversions don't all collapse onto
   // the service account. The server hashes it before sending it to Gravity.
-  // Codebuff usually fills this automatically.
+  // TurboCode usually fills this automatically.
   external_user_id: z
     .string()
     .optional()
     .describe(
-      'Stable per-end-user identifier for Gravity attribution. Codebuff usually fills this automatically.',
+      'Stable per-end-user identifier for Gravity attribution. TurboCode usually fills this automatically.',
     ),
   metadata: jsonObjectSchema
     .optional()
     .describe(
-      'Non-sensitive API key metadata for Gravity attribution and debugging. Codebuff usually fills this automatically.',
+      'Non-sensitive API key metadata for Gravity attribution and debugging. TurboCode usually fills this automatically.',
     ),
 }
 
@@ -128,14 +128,14 @@ const runtimeAttributionFields = {
 // fields (user_ip, user_agent, session_id). Stamped by the agent runtime from
 // server-set run metadata on hosted runs, the CLI and Desktop; never offered to
 // the model. The server decides what to trust: `end_user_ip` only from the
-// Freebuff Web service account or a Cloud run's own token (our servers), the
+// TurboCode Web service account or a Cloud run's own token (our servers), the
 // user agent and ad session from any caller.
 const searchRuntimeFields = {
   end_user_ip: z.string().max(64).optional(),
   end_user_agent: z.string().max(1024).optional(),
   ad_session_id: z.string().max(256).optional(),
   // Our own account id for the person whose turn this is. Honoured only from
-  // the Freebuff Web service account, whose key names no person; never sent
+  // the TurboCode Web service account, whose key names no person; never sent
   // to Gravity.
   end_user_id: z.string().max(128).optional(),
 }
@@ -236,7 +236,7 @@ export type GravityIndexInput = z.infer<typeof gravityIndexApiInputSchema>
 /**
  * Run-metadata keys that carry the END USER's network identity and ad session
  * to the gravity_index tool (the hosted Cloud worker, the CLI, the legacy Web
- * runner set them on the SDK run's `extraCodebuffMetadata`). They are for the
+ * runner set them on the SDK run's `extraTurboCodeMetadata`). They are for the
  * Gravity Index search alone: completion requests must never carry them, or
  * the user's raw IP would reach LLM providers and our request audit logs. The
  * SDK strips them where completion metadata is built (sdk/src/impl/llm.ts) and

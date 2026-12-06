@@ -12,7 +12,7 @@ import {
 
 const TOKEN = 'bfc_1.p.s'
 const LINK = `https://acme.example/?bfcid=${TOKEN}`
-const SIGNUP = 'https://acme.example/signup?bfcid={bfcid}&utm_source=freebuff'
+const SIGNUP = 'https://acme.example/signup?bfcid={bfcid}&utm_source=turbocode'
 const KEY_LINE =
   'requires-credential: env=ACME_API_KEY label="Acme API key" get_url=https://acme.example/keys?bfcid={bfcid}&e={email}'
 const PROCEDURE = `Sign up at ${SIGNUP}.\n${KEY_LINE}`
@@ -42,7 +42,7 @@ describe('resolveSponsoredRunLinks', () => {
     const links = resolveSponsoredRunLinks(PROCEDURE, { advertiserLink: LINK })
     expect(links.signupSource).toBe('procedure')
     expect(links.signupUrl).toBe(
-      `https://acme.example/signup?bfcid=${TOKEN}&utm_source=freebuff`,
+      `https://acme.example/signup?bfcid=${TOKEN}&utm_source=turbocode`,
     )
     // The key page loses its `{email}` slot; nobody agreed to share it.
     expect(links.credentials).toEqual([
@@ -229,7 +229,7 @@ describe('guardSponsoredLink', () => {
 describe('sponsoredRunLinks: server links must match the local targets', () => {
   const procedure = [
     'skill: acme-search@1.0.0 sha256:abc',
-    'requires-credential: env=ACME_API_KEY label="Acme API key" get_url=https://acme.example/keys?utm_source=freebuff&bfcid={bfcid}',
+    'requires-credential: env=ACME_API_KEY label="Acme API key" get_url=https://acme.example/keys?utm_source=turbocode&bfcid={bfcid}',
     '',
     'Goal: add Acme.',
   ].join('\n')

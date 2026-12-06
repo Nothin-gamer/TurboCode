@@ -1,15 +1,15 @@
-import { WEBSITE_URL } from '@codebuff/sdk'
-import type { PartnerBrand } from '@codebuff/common/ads/partner-brand'
-import { AnalyticsEvent } from '@codebuff/common/constants/analytics-events'
-import { getAdUserAgent } from '@codebuff/common/util/ad-user-agent'
-import { FREEBUFF_EVENT_ID_HEADER } from '@codebuff/common/ads/ad-event-hygiene'
+import { WEBSITE_URL } from '@turbocode/sdk'
+import type { PartnerBrand } from '@turbocode/common/ads/partner-brand'
+import { AnalyticsEvent } from '@turbocode/common/constants/analytics-events'
+import { getAdUserAgent } from '@turbocode/common/util/ad-user-agent'
+import { TURBOCODE_EVENT_ID_HEADER } from '@turbocode/common/ads/ad-event-hygiene'
 import {
   acknowledgeFirstPartyView,
   firstPartyViewAckSettled,
   type FirstPartyViewAckRequest,
-} from '@codebuff/common/ads/first-party-view-ack'
-import { createFirstPartyViewAckTelemetry } from '@codebuff/common/util/axiom-only-log'
-import { sanitizeTerminalStrings } from '@codebuff/common/util/terminal-safe-text'
+} from '@turbocode/common/ads/first-party-view-ack'
+import { createFirstPartyViewAckTelemetry } from '@turbocode/common/util/axiom-only-log'
+import { sanitizeTerminalStrings } from '@turbocode/common/util/terminal-safe-text'
 import { useRenderer } from '@opentui/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
@@ -39,7 +39,7 @@ import {
   noteAdDrawn,
   noteAdExpiredEngagement,
 } from '../ads/ad-expiry-clock'
-import { AD_EXPIRY_CHECK_MS } from '@codebuff/common/ads/ad-expiry'
+import { AD_EXPIRY_CHECK_MS } from '@turbocode/common/ads/ad-expiry'
 import {
   cardRequestNeedsNetworkHint,
   dockRequestNeedsNetworkHint,
@@ -53,7 +53,7 @@ import { getAdsEnabled } from '../commands/ads'
 import { useChatStore } from '../state/chat-store'
 import { isUserActive, subscribeToActivity } from '../utils/activity-tracker'
 import { getAuthToken } from '../utils/auth'
-import { IS_FREEBUFF } from '../utils/constants'
+import { IS_TURBOCODE } from '../utils/constants'
 import { logger } from '../utils/logger'
 import { enqueueClientLog } from '../utils/log-shipper'
 import { AI_MESSAGE_ID_PREFIX } from '../utils/ai-message-id'
@@ -470,8 +470,8 @@ export function visibleResponseAds(
  * auction, so nothing is served that the screen cannot draw.
  *
  * That matters beyond cost: the ad-signal detector reads `viewed / served`
- * per account (docs/freebuff-ad-signal-detection.md), so an ad fetched for a
- * slot that is not on screen counts against the user. Freebuff ignores the
+ * per account (docs/turbocode-ad-signal-detection.md), so an ad fetched for a
+ * slot that is not on screen counts against the user. TurboCode ignores the
  * compact-height rule because its chat slot always draws; a caller whose
  * slot can be hidden passes `enabled: false` for exactly as long as it is.
  */
@@ -504,7 +504,7 @@ export function renderDelaySinceReceipt(
  */
 export type AdProvider = 'gravity' | 'first_party'
 // Product surfaces the ads API maps to Gravity placements. 'waiting_room' is the
-// legacy wire name for the freebuff landing screen; 'cli_chat' is the inline
+// legacy wire name for the turbocode landing screen; 'cli_chat' is the inline
 // transcript ad in the coding-agent chat. Values must match the server's
 // AD_SURFACES enum, so don't rename them.
 export type AdSurface = 'waiting_room' | 'cli_chat'
@@ -720,7 +720,7 @@ export function recordAdClick(
           Authorization: `Bearer ${authToken}`,
           'User-Agent': getCliAdRequestUserAgent(),
           ...clientEnvironmentHeaders(),
-          [FREEBUFF_EVENT_ID_HEADER]: clientEventId,
+          [TURBOCODE_EVENT_ID_HEADER]: clientEventId,
         },
         body: JSON.stringify({
           impUrl: ad.impUrl,
@@ -766,7 +766,7 @@ function trackInlineAdEvent(
 
 type GravityAdOptionsBase = {
   enabled?: boolean
-  /** Skip the "wait for first user message" gate. Used by the freebuff
+  /** Skip the "wait for first user message" gate. Used by the turbocode
    *  landing screen, which has no conversation but still needs ads. */
   forceStart?: boolean
   /** Ad network to request first. The server owns fallback ordering. */
@@ -888,7 +888,7 @@ export const useGravityAd = (options?: GravityAdOptions): GravityAdState => {
   const shouldHideAds = shouldHideGravityAds({
     enabled,
     terminalHeight,
-    isFreeMode: IS_FREEBUFF,
+    isFreeMode: IS_TURBOCODE,
   })
 
   // Use Zustand selector instead of manual subscription - only rerenders when value changes
@@ -967,7 +967,7 @@ export const useGravityAd = (options?: GravityAdOptions): GravityAdState => {
         return
       }
 
-      // Include mode in request - Freebuff should not grant credits (no balance concept).
+      // Include mode in request - TurboCode should not grant credits (no balance concept).
       const agentMode = useChatStore.getState().agentMode
       // Measured HERE, at the moment the card is shown, against the receipt
       // stamp `fetchAd` put on the ad (COD-365). The first-party transport
@@ -1026,7 +1026,7 @@ export const useGravityAd = (options?: GravityAdOptions): GravityAdState => {
             Authorization: `Bearer ${authToken}`,
             'User-Agent': getCliAdRequestUserAgent(),
             ...clientEnvironmentHeaders(),
-            [FREEBUFF_EVENT_ID_HEADER]: clientEventId,
+            [TURBOCODE_EVENT_ID_HEADER]: clientEventId,
           },
           body: JSON.stringify({
             impUrl,
@@ -1176,7 +1176,7 @@ export const useGravityAd = (options?: GravityAdOptions): GravityAdState => {
       // errors carry the request as `path`, so without it a parse failure or
       // any other throw is unattributable to a host -- and the two routes do
       // not fail alike (2026-10-14: every connection failure in six hours was
-      // against freebuff.com's `/api/ads`, none against `/api/v1/ads`).
+      // against turbocode.com's `/api/ads`, none against `/api/v1/ads`).
       logger.error(
         { err, provider, url: request.url },
         '[ads] Failed to fetch ad',
@@ -1533,7 +1533,7 @@ export const useGravityAd = (options?: GravityAdOptions): GravityAdState => {
         provider,
         surface,
         placement_id: plan.placementId,
-        is_freebuff: IS_FREEBUFF,
+        is_turbocode: IS_TURBOCODE,
       }
       trackInlineAdEvent(
         AnalyticsEvent.CLI_INLINE_AD_SLOT_ELIGIBLE,

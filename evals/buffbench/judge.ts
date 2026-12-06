@@ -2,11 +2,11 @@ import { createHash } from 'node:crypto'
 import fs from 'fs'
 import path from 'path'
 
-import { withTimeout } from '@codebuff/common/util/promise'
+import { withTimeout } from '@turbocode/common/util/promise'
 import { z } from 'zod/v4'
 
 import type { EvalCommitV2, FileDiff } from './types'
-import type { AgentDefinition, CodebuffClient } from '@codebuff/sdk'
+import type { AgentDefinition, TurboCodeClient } from '@turbocode/sdk'
 
 const DEBUG_ERROR = true
 
@@ -419,7 +419,7 @@ const judgeAgents: Record<string, AgentDefinition> = {
 const ACTIVE_JUDGE_IDS = ['judge-gpt-6-1-sol'] as const
 
 interface JudgeCommitResultInput {
-  client: CodebuffClient
+  client: TurboCodeClient
   commit: EvalCommitV2
   contextFiles: Record<string, string>
   agentDiff: string

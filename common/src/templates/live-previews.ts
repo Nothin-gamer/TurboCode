@@ -19,7 +19,7 @@ export function templateLivePreview(templateId: string): string | undefined {
 }
 
 /** Hosts that let another page frame them; a live copy elsewhere opens in a tab only. */
-const FRAMEABLE_HOST = /\.freebuff\.(site|page)$/
+const FRAMEABLE_HOST = /\.turbocode\.(site|page)$/
 
 /**
  * The live copy a client may show inside itself (the workspace's Template
