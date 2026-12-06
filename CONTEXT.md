@@ -1,0 +1,413 @@
+# CONTEXT
+
+Working memory for the TurboCode Desktop build. Every milestone, finding, decision and
+trap lives here so work can resume in any session without re-deriving the repo.
+
+Update this file at the end of every milestone. Record what was *verified*, not what was
+assumed.
+
+---
+
+## 1. Non-negotiable rules
+
+These come from the account owner and override convenience:
+
+1. **No attribution anywhere in committed content.** No co-author trailers, no
+   "generated with" footers, no tool names in commit messages, file contents, docs, release
+   notes or code comments. Commit messages describe the change and nothing else.
+2. **Single contributor.** Only the owner's GitHub account appears as an author.
+3. **Never force-push `main`** (repo convention, `AGENTS.md`).
+4. **Product shape:** bring-your-own-API-key. No wallet, no hours, no credits, no
+   subscription, no account requirement for inference.
+5. **Same harness, same behaviour.** The agent runtime is reused, never reimplemented.
+
+**One documented exception to rule 1:** `LICENSE` and `NOTICE` carry the upstream origin's
+copyright and attribution, which the Apache-2.0 license requires to be retained in
+redistributed derivative works (§4(c)). These two files stay exactly as they are. Do not
+"scrub" them, do not delete them, do not rename the copyright holder. See §8.1.
+
+---
+
+## 2. Product definition
+
+**TurboCode Desktop** — a Windows desktop coding agent where the user supplies their own
+model provider key (or a local model endpoint) and works without an account.
+
+What it is:
+
+- The existing TurboCode agent harness, running entirely on the user's machine.
+- A chat interface with streaming replies, tool-call cards, inline diffs, a file tree and a
+  terminal view.
+- A provider setting screen: provider, endpoint, key, model, context window, output cap.
+
+What it is not:
+
+- No sign-in, no session tokens, no hosted run ledger, no credit metering.
+- No telemetry sent anywhere.
+- No backend service to deploy or pay for.
+
+Target: Windows first. Providers: OpenAI, Anthropic, OpenRouter, and any OpenAI-compatible
+endpoint including Ollama / LM Studio for local models.
+
+---
+
+## 3. M0 — Recon (STATUS: COMPLETE)
+
+Performed against the working tree on 2026-12-06. Everything below was read from source.
+
+### 3.1 The harness is fully client-side ✅
+
+This was the biggest open question — whether the agent loop lives in this repo or only on a
+remote host. It lives here.
+
+| Concern | Location |
+| --- | --- |
+| Agent loop / step driver | `packages/agent-runtime/src/run-agent-step.ts` (2,928 lines) |
+| Streamed model call | `packages/agent-runtime/src/prompt-agent-stream.ts` |
+| Tool-call stream parsing | `packages/agent-runtime/src/tool-stream-parser.ts`, `src/tools/tool-input-stream.ts` |
+| Tool execution | `packages/agent-runtime/src/tools/tool-executor.ts`, `src/tools/handlers/` |
+| Context compaction | `compaction.ts`, `compact-history.ts`, `compaction-working-set.ts`, `compaction-followup.ts`, `conversation-summary.ts` |
+| MCP support | `packages/agent-runtime/src/mcp.ts`, `mcp-constants.ts` |
+| Turn review / self-check | `packages/agent-runtime/src/turn-review.ts` |
+| Provider clients | `packages/agent-runtime/src/llm-api/{claude,gemini-with-fallbacks,context7-api,parallel-api}.ts` |
+| Public entry point | `sdk/src/run.ts` → `run()` at line 685 (file is 1,975 lines) |
+
+Consequence: "same harness" is achievable by **importing**, not rewriting. This is the
+single most important finding and it removes the largest risk from the project.
+
+### 3.2 BYOK is already implemented — and already auth-free ✅
+
+The upstream repo already ships a complete bring-your-own-key subsystem. M1's original
+"build a provider layer" task is **mostly done**.
+
+- `sdk/src/byok.ts` (1,364 lines) — `ByokConnectionStore`: `create`, `addModel`, `list`,
+  `update`, `remove`, `resolve`, `validate`. Zod-validated, revision-pinned, strict.
+- Providers supported today: `openrouter`, `openai-compatible`, and `chatgpt`
+  (plan sign-in rather than a key).
+- `sdk/src/impl/byok-request.ts` — request shaping per dialect
+  (`openrouter` / `anthropic` / `openai`), reasoning-effort mapping.
+- `sdk/src/chatgpt.ts`, `sdk/src/impl/chatgpt-responses.ts` — plan sign-in flow.
+- `common/src/constants/reasoning-effort.ts` — `byokReasoningEfforts`.
+- `common/src/constants/byok.ts` — `BYOK_OPENROUTER_HEADER` (`x-openrouter-api-key`),
+  `BYOK_LOCAL_USER_ID = 'byok-local'`, `BYOK_RUN_ID_PREFIX = 'byok-'`.
+- Existing test coverage: `byok-provider-compatibility.test.ts`, `byok-lock.test.ts`,
+  `byok-reasoning-effort.test.ts`, `byok-run.test.ts`, `byok-compaction.test.ts`,
+  plus six CLI command tests under `cli/src/commands/__tests__/byok-*.test.ts`.
+
+**The decisive part** — `sdk/src/run.ts` (~line 1259) documents it directly:
+
+> BYOK is intentionally auth-free: no identity, run ledger, token-count, analytics, or
+> helper request is necessary for inference.
+
+and `sdk/src/impl/agent-runtime.ts` (~lines 100–179) swaps every backend dependency when
+`byok` is true:
+
+| Runtime concern | BYOK behaviour |
+| --- | --- |
+| `getUserInfoFromApiKey` | returns `{ id: 'byok-local' }` |
+| `fetchAgentFromDatabase` | returns `null` — never fetches remote agent definitions |
+| `startAgentRun` / `addAgentStep` / `finishAgentRun` | local UUIDs / no-op |
+| `consumeCreditsWithFallback` | succeeds, charges nothing |
+| `trackEvent` | no-op |
+| `promptAiSdk*` | routed to the user's own provider |
+| `databaseAgentCache` | per-process `Map` |
+
+Consequence: **there is no billing or account code to strip.** The hosted paths simply are
+not taken. The desktop app is a host for an already-decentralised code path.
+
+### 3.3 Keys are already OS-protected, and the store is injectable ✅
+
+- `sdk/src/byok.ts`: `BYOK_SECRET_SERVICE = 'com.turbocode.byok.v1'`.
+- `createBunByokConnectionStore({ directory, environment, secretStore, fetch })` — line 1329.
+  - Default secret store uses the runtime's native secrets API.
+  - **`secretStore` is an injectable `ByokSecretStore`** (`get` / `set` / `delete`).
+- Metadata (`connections.json`-style) is written with `node:fs` to a directory, with a
+  cross-process lock file (`connections.lock`, PID-based, 5s timeout, crash recovery via
+  `impl/byok-lock.ts`).
+- Keys are never returned from `list()`; only `resolve()` yields an in-memory `apiKey`, and
+  the resolver makes it non-enumerable.
+
+Consequence: Electron supplies one adapter object (`safeStorage`-backed) and passes it in.
+**No SDK fork, no patch to `byok.ts`.** The metadata layer is already plain Node and works
+unchanged in the Electron main process.
+
+### 3.4 The harness is Node-compatible ✅
+
+Electron's main process is Node, not Bun, so this mattered. Non-test source that touches
+Bun-specific APIs:
+
+- `packages/agent-runtime/src` — **none** (one hit, inside a test).
+- `common/src` — only `setup-import/mcp-secrets.ts`, where the native vault is a *default
+  parameter* (`vault: Vault = ...`), i.e. overridable.
+- `sdk/src` — **none** in source (hits are all tests).
+
+Consequence: the harness runs in the Electron main process directly. **No Bun sidecar, no
+extra process, no IPC to a runtime daemon.** The two native-secret defaults must be
+overridden, which they are designed to allow.
+
+### 3.5 There is no web UI to reuse ❌
+
+Workspaces in the root `package.json`: `agents`, `cli`, `common`, `evals`, `turbocode`,
+`packages/agent-runtime`, `packages/code-map`, `packages/llm-providers`, `scripts/tmux`,
+`sdk`.
+
+No renderer, no web app, no DOM UI package. The only UI is `cli/`, a React-via-OpenTUI
+terminal interface — different renderer, so its components do not transfer to a DOM tree.
+
+Consequence: the renderer is **new code**. This is the largest remaining work item.
+Confirmed with the owner: build an equivalent interface (same layout and interactions), not
+a pixel copy.
+
+### 3.6 Current desktop state
+
+`desktop/` holds a placeholder shell:
+
+- `main.cjs` — loads `https://turbocode.com/app` in a `BrowserWindow`; offline fallback page;
+  `--smoke-test` flag; single-instance lock; external-link handler.
+- `before-build.cjs` — returns `false` so the packer skips collecting root `node_modules`
+  (this fixed a hang caused by packing monorepo root deps).
+- `package.json` — Electron + `electron-builder`, targets `nsis` and `portable`,
+  `extraResources` icon, `build:desktop` root script.
+- `bun.lock`, `node_modules/`, `release/` (build output, git-ignored).
+
+The domain it points at is parked and does not serve the app, so this shell currently shows
+its offline page. It is replaced by a real app in M1–M3, not extended.
+
+---
+
+## 4. Target architecture
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│ Electron main process (Node)                                 │
+│                                                              │
+│  sdk/src/run.ts  run({ ... byok connection ... })            │
+│    └─ packages/agent-runtime   agent loop, tools, MCP,        │
+│       compaction, subagents                                  │
+│         └─ user's provider endpoint (OpenAI / Anthropic /     │
+│            OpenRouter / local)                               │
+│                                                              │
+│  ByokConnectionStore                                         │
+│    ├─ metadata  → userData dir (JSON + lock file)             │
+│    └─ secrets   → safeStorage adapter  (OS keychain)          │
+│                                                              │
+│  Session store (SQLite) — threads, messages, token usage      │
+└───────────────┬──────────────────────────────────────────────┘
+                │ typed IPC (contextIsolation on,
+                │ nodeIntegration off, sandbox on)
+┌───────────────▼──────────────────────────────────────────────┐
+│ Renderer (React + Vite)                                      │
+│  chat stream · tool-call cards · diffs · file tree ·         │
+│  terminal pane · settings · session history                  │
+└──────────────────────────────────────────────────────────────┘
+```
+
+Invariants:
+
+- **No network egress except to the provider endpoint the user configured.** No telemetry,
+  no update ping that identifies the user, no hosted API.
+- **The renderer never holds a key.** It receives provider metadata only; keys are entered
+  through a main-process call and never read back.
+- **All filesystem and shell access happens in main**, mediated by the existing tool
+  executor.
+- **Tool-call events cross IPC as data**, never as evaluable code.
+
+---
+
+## 5. Milestones
+
+### M0 — Recon ✅ COMPLETE
+Deliverable: this file. Findings in §3.
+
+### M1 — Electron host for the real harness (NEXT)
+Replace the URL-loading shell with a process that actually runs the agent.
+
+Tasks:
+- [ ] Add `sdk` + `packages/agent-runtime` as workspace deps of `desktop/`.
+- [ ] Bundle the harness into the Electron main process (esbuild/Bun build step; externals
+      for native modules only).
+- [ ] Wire `run()` with a resolved BYOK connection; no account, no API key for the host.
+- [ ] Build the event bridge: harness callbacks → IPC → renderer, covering text deltas,
+      tool-call start/input/result, step boundaries, compaction notices, errors, abort.
+- [ ] Session store (SQLite via `better-sqlite3` or `node:sqlite`) for threads, message
+      history and local token accounting.
+- [ ] Abort/cancel path that kills in-flight provider requests and child processes.
+
+Acceptance: from a terminal harness or a stub renderer, a prompt against a real provider
+produces streamed text plus at least one executed tool call (read a file, edit a file), with
+the edit visible on disk.
+
+Risk to watch: the harness is large; bundling may pull Node-only or native deps
+(`canvas`, `gif-encoder-2` are root deps — must stay out of the main bundle; the existing
+`before-build.cjs` normally handles the packing side).
+
+### M2 — Key vault and provider settings
+- [ ] `safeStorage`-backed `ByokSecretStore` (`get`/`set`/`delete`), service string
+      `com.turbocode.byok.v1` to stay compatible with the CLI's connections.
+- [ ] Pass it into `createBunByokConnectionStore({ secretStore })` from main.
+- [ ] Settings IPC: list / create / update / remove / validate connections.
+- [ ] Reuse built-in validation (`validate()`) — endpoint probe, `modelListed` warning for
+      OpenAI-compatible endpoints, `availableModels` suggestions.
+- [ ] Model picker populated from validation results where the endpoint lists models, with a
+      free-text fallback.
+- [ ] Decide on the ChatGPT plan sign-in flow: keep or hide (see §11).
+
+Acceptance: create a connection, restart the app, run without re-entering the key; key
+material is absent from the settings/metadata files and from renderer memory.
+
+### M3 — Renderer UI
+The largest item. Build in this order so the app is usable early:
+- [ ] Shell: window chrome, sidebar, composer, message list.
+- [ ] Streaming message rendering with markdown and code blocks.
+- [ ] Tool-call cards: name, collapsible input, status, result summary; file edits render as
+      diffs with accept/reject where the harness supports it.
+- [ ] File tree + file viewer, read-only first.
+- [ ] Terminal pane bound to the harness's command execution.
+- [ ] Session history: list, resume, rename, delete.
+- [ ] Settings screen: providers, model, context window, output cap, reasoning effort.
+- [ ] Local usage display: tokens and estimated cost per session from provider responses —
+      local-only, no wallet.
+
+Acceptance: a full task (read → edit → run a command → explain) is doable without touching
+the terminal.
+
+### M4 — Packaging and updates
+- [ ] `electron-builder` nsis + portable with the existing turbo icon.
+- [ ] Sign or accept SmartScreen warnings; document the warning in the release notes.
+- [ ] Auto-update channel (optional; must not phone home with identifying data).
+- [ ] Release assets + checksums.
+
+### M5 — Hardening
+- [ ] Provider compatibility matrix: OpenAI, Anthropic, OpenRouter, Ollama, LM Studio.
+- [ ] Error surfaces: bad key, wrong model id, endpoint unreachable, context overflow,
+      rate limit, abort mid-stream.
+- [ ] Compaction behaviour on a long session (the harness already implements it; verify it
+      fires).
+- [ ] MCP server add/remove end-to-end.
+- [ ] Crash recovery: mid-run restart leaves a resumable session.
+
+### M6 — Cleanup (optional, only if requested)
+- [ ] Remove account-gated paths from the desktop bundle entirely.
+- [ ] Remove parked-domain references and dead host constants.
+
+---
+
+## 6. Decision log
+
+| # | Decision | Why |
+| --- | --- | --- |
+| D1 | Electron + TypeScript harness, not Kotlin | A Kotlin port means rewriting ~3k lines of loop plus tools, compaction and MCP — "same harness" would be lost by definition. |
+| D2 | Renderer built fresh (React) | No web UI exists in the repo; the CLI is terminal-only. Confirmed with owner. |
+| D3 | Stay in this monorepo, upgrade `desktop/` | Harness and host version together; packaging pipeline and icon already exist. |
+| D4 | Windows first; OpenAI, Anthropic, OpenRouter, local | Smallest useful scope with a working no-cost path (Ollama). |
+| D5 | Keep the TurboCode name | Reuses icon, release pipeline and existing branding. |
+| D6 | Harness runs in the Electron main process | Verified Node-compatible (§3.4); avoids a second runtime and a daemon. |
+| D7 | Inject a secret store rather than patch the SDK | The store is designed for injection; keeps the fork surface at zero. |
+
+---
+
+## 7. Repo map (relevant paths)
+
+```
+packages/agent-runtime/src/
+  run-agent-step.ts          agent loop (2,928 lines) — read-only reference
+  prompt-agent-stream.ts     streamed model call
+  tool-stream-parser.ts      tool-call parsing
+  tools/tool-executor.ts     tool dispatch
+  tools/handlers/            individual tools
+  compaction*.ts             context management
+  mcp.ts                     MCP client wiring
+  llm-api/                   provider clients
+sdk/src/
+  run.ts                     run() — public entry, line 685
+  byok.ts                    connection store + validation (1,364 lines)
+  chatgpt.ts                 plan sign-in
+  impl/agent-runtime.ts      backend-vs-BYOK swap (the auth-free switch)
+  impl/byok-request.ts       per-dialect request shaping
+  impl/byok-lock.ts          cross-process lock recovery
+common/src/
+  constants/byok.ts          BYOK constants
+  constants/reasoning-effort.ts
+  types/turbocode-byok.ts    account-level BYOK wire types (hosted path)
+  util/messages.ts           message constructors used by the loop
+desktop/                     Electron host — to be rebuilt into the real app
+```
+
+---
+
+## 8. Constraints and traps
+
+### 8.1 License attribution must stay
+`LICENSE` is Apache-2.0 and carries the upstream copyright line; `NOTICE` carries the
+attribution text. Apache-2.0 §4(c) requires derivative works to retain attribution notices,
+and §4(b) requires modified files to carry notices that they were changed. Stripping these
+would be a license violation, not a rebrand. Leave both files untouched and do not name the
+upstream project in new material. If a legal review is wanted, it is the owner's call — but
+this file should keep the constraint visible either way.
+
+### 8.2 Two runtimes, one name
+`createBunByokConnectionStore` is named for Bun but its metadata layer is plain Node; only
+the *default* secret backend is runtime-specific. Always pass `secretStore` when hosting it
+outside Bun. Do not rename the export — the CLI depends on it.
+
+### 8.3 Do not touch the hosted path
+`common/src/types/turbocode-byok.ts` and `common/src/desktop-cloud/` describe the hosted,
+server-side flow. Account connections are write-only server-side by design. The desktop app
+uses the **account-free** store from `sdk/src/byok.ts`. These are two different systems that
+share a name — do not wire the desktop to the account one.
+
+### 8.4 Packing trap (already solved once)
+Packing root `node_modules` into the app archive made the app hang on launch. `beforeBuild`
+returning `false` fixes it. Keep that behaviour; if a build hangs, check the archive contents
+first.
+
+### 8.5 Scan false positives
+Some runtime symbols contain the brand-ish substrings and will match naive text scans. Verify
+scan hits against actual code before "cleaning" them.
+
+### 8.6 Parked domain
+`turbocode.com` is parked (no HTTPS). Any code path that assumes it serves the app is dead.
+The desktop app must not depend on it.
+
+### 8.7 Unsigned builds
+Installers are unsigned; SmartScreen will warn on first run. Not a bug.
+
+### 8.8 Build times
+A full `electron-builder` run takes roughly 8–10 minutes. Run it in the background and poll
+its exit status rather than blocking a short-lived command.
+
+---
+
+## 9. Commands
+
+```
+bun install                                  # workspace install
+bun run dev                                  # CLI dev
+bun run build:sdk                            # build the SDK
+bun run build:desktop                        # electron-builder (desktop/)
+cd desktop && bun x electron-builder --win nsis portable
+```
+
+Typecheck before finishing any code change; the SDK build is the strictest gate in the repo.
+
+---
+
+## 10. Verification log
+
+- 2026-12-06 — M0 recon: harness located, BYOK confirmed auth-free, secret store confirmed
+  injectable, Node-compatibility confirmed, renderer absence confirmed. No source files were
+  modified in this milestone apart from adding this document.
+
+---
+
+## 11. Open questions
+
+1. **ChatGPT plan sign-in** — supported by the SDK but it is arguably not "bring your own
+   key". Keep it as a third provider, or hide it to keep the product story clean?
+2. **Auto-update** — ship an updater (needs a host for release metadata) or stay manual
+   downloads only?
+3. **Local-model defaults** — preconfigure Ollama at `http://127.0.0.1:11434/v1`, or require
+   the user to type the endpoint?
+4. **`.exe` flavour** — installer only, or installer plus portable, as the current shell does?
+5. **Session storage location** — `%APPDATA%` via Electron `userData`, or alongside the
+   project being worked on?
