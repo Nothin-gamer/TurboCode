@@ -49,6 +49,18 @@ export type ConnectionView = {
   updatedAt: string
 }
 
+export type FileEntry = {
+  path: string
+  type: 'file' | 'dir'
+  depth: number
+}
+
+export type WorkspaceFile = {
+  path: string
+  text: string
+  truncated: boolean
+}
+
 export type ThreadView = {
   id: string
   title: string
@@ -117,6 +129,10 @@ export type DesktopBridge = {
     id: string
     revision: number
   }): Promise<ValidateConnectionResult>
+  /** Read-only view of the working folder, for the file panel. */
+  listFiles(input: { cwd: string }): Promise<FileEntry[]>
+  readFile(input: { cwd: string; path: string }): Promise<WorkspaceFile>
+
   listThreads(): Promise<ThreadView[]>
   loadThread(input: { threadId: string }): Promise<RunState | null>
   renameThread(input: { threadId: string; title: string }): Promise<void>

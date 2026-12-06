@@ -65,6 +65,20 @@
       availableModels: ['qwen2.5-coder:32b', 'llama3.1:8b'],
     }),
 
+    listFiles: async () => [
+      { path: 'src', type: 'dir', depth: 0 },
+      { path: 'src/server.ts', type: 'file', depth: 1 },
+      { path: 'src/db.ts', type: 'file', depth: 1 },
+      { path: 'package.json', type: 'file', depth: 0 },
+      { path: 'tsconfig.json', type: 'file', depth: 0 },
+    ],
+
+    readFile: async ({ path }) => ({
+      path,
+      text: `// preview of ${path}\n`,
+      truncated: false,
+    }),
+
     listThreads: async () => threads,
 
     loadThread: async () => null,
@@ -122,6 +136,20 @@
             type: 'tool_result',
             toolCallId: 'call-1',
             output: [{ type: 'json', value: { files: 1, lines: 84 } }],
+          },
+        })
+        emit({
+          type: 'event',
+          event: {
+            type: 'tool_call',
+            toolCallId: 'call-2',
+            toolName: 'edit_file',
+            input: {
+              path: 'src/server.ts',
+              old_string: 'const user = await loadUser(request)\n\nreturn json(user)',
+              new_string:
+                'const user = await loadUser(request)\nif (!user) return new Response("Unauthorized", { status: 401 })\n\nreturn json(user)',
+            },
           },
         })
         emit({ type: 'usage', usage: { totalTokens: 4831 } })

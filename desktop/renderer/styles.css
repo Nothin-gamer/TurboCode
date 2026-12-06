@@ -900,3 +900,188 @@ kbd {
 .connection-list li {
   flex-wrap: wrap;
 }
+
+/* Project files */
+
+.app.exploring {
+  grid-template-columns: 264px 1fr 300px;
+  grid-template-areas: "title title title" "side main explore";
+}
+
+.icon-button.active {
+  color: var(--text);
+  background: var(--panel-2);
+}
+
+.explorer {
+  grid-area: explore;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--line-soft);
+  background: var(--panel);
+}
+
+.explorer[hidden] {
+  display: none;
+}
+
+.explorer-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px 6px 12px;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.explorer-head #explorer-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-list {
+  flex: 1;
+  margin: 0;
+  padding: 6px 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.file-row {
+  padding: 3px 12px;
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.file-row.dir {
+  color: var(--text);
+  opacity: 0.72;
+}
+
+.file-row:not(.dir):hover {
+  background: var(--panel-2);
+  color: var(--text);
+  cursor: pointer;
+}
+
+/* File diffs inside tool cards */
+
+.tool-body.diff {
+  padding: 4px 0;
+  white-space: normal;
+}
+
+.diff-row {
+  display: flex;
+  gap: 8px;
+  padding: 0 10px;
+  font: 12px/1.5 var(--mono);
+  white-space: pre;
+}
+
+.diff-number {
+  flex: none;
+  width: 34px;
+  text-align: right;
+  color: var(--faint);
+  user-select: none;
+}
+
+.diff-sign {
+  flex: none;
+  width: 8px;
+  color: var(--faint);
+}
+
+.diff-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.diff-row.add {
+  background: rgba(64, 176, 106, 0.1);
+}
+
+.diff-row.add .diff-sign {
+  color: #59c07f;
+}
+
+.diff-row.remove {
+  background: rgba(226, 90, 90, 0.1);
+}
+
+.diff-row.remove .diff-sign {
+  color: #ef8486;
+}
+
+.diff-more {
+  padding: 4px 10px;
+  font-size: 11.5px;
+  color: var(--faint);
+}
+
+.tool-head .diff-counts {
+  margin-left: auto;
+  font: 11px var(--mono);
+  color: var(--faint);
+}
+
+.tool-result {
+  margin: 0;
+  padding: 8px 12px 10px;
+  border-top: 1px dashed var(--line-soft);
+  background: #0b0e13;
+  font: 11.5px/1.5 var(--mono);
+  color: var(--faint);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.tool-result[hidden] {
+  display: none;
+}
+
+/* File viewer */
+
+.viewer {
+  width: min(1000px, 92vw);
+  max-height: 84vh;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+}
+
+.viewer::backdrop {
+  background: rgba(4, 6, 9, 0.66);
+}
+
+.viewer-note {
+  margin: 10px 18px 0;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.viewer-body {
+  margin: 0;
+  padding: 14px 18px 18px;
+  max-height: 70vh;
+  overflow: auto;
+  font: 12.5px/1.55 var(--mono);
+  white-space: pre;
+  tab-size: 2;
+}

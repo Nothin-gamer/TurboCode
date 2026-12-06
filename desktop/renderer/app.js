@@ -140,6 +140,41 @@ const targetFor = (input) => {
   )
 }
 
+/**
+ * File-writing tools carry enough information to show the change itself, which
+ * is far more useful than the raw arguments.
+ */
+const fileChange = (toolName, input) => {
+  if (!input || typeof input !== 'object') return null
+  const target = input.path ?? input.file_path ?? input.file ?? ''
+
+  const before =
+    typeof input.old_string === 'string'
+      ? input.old_string
+      : typeof input.oldString === 'string'
+        ? input.oldString
+        : null
+  const after =
+    typeof input.new_string === 'string'
+      ? input.new_string
+      : typeof input.newString === 'string'
+        ? input.newString
+        : null
+  if (before !== null || after !== null) {
+    return { target, before: before ?? '', after: after ?? '' }
+  }
+
+  if (/^(write|create)/.test(toolName) && typeof input.content === 'string') {
+    return {
+      target,
+      before: typeof input.old_content === 'string' ? input.old_content : '',
+      after: input.content,
+    }
+  }
+
+  return null
+}
+
 const addToolCard = (toolName, input) => {
   const live = ensureLive()
   endTextBlock()
@@ -171,6 +206,32 @@ const addToolCard = (toolName, input) => {
 
   head.append(icon, name, target, dot, chevron)
   head.onclick = () => card.classList.toggle('open')
+
+  const change = fileChange(toolName, input)
+  const diff = change ? window.renderDiff?.(change.before, change.after) : null
+
+  if (diff) {
+    const counts = document.createElement('span')
+    counts.className = 'diff-counts'
+    counts.textContent = `+${diff.added} −${diff.removed}`
+    counts.title = 'Lines added and removed'
+    head.insertBefore(counts, dot)
+
+    const body = document.createElement('div')
+    body.className = 'tool-body diff'
+    body.append(diff.fragment)
+
+    // The tool's own result lands here so it never replaces the diff.
+    const result = document.createElement('pre')
+    result.className = 'tool-result'
+    result.hidden = true
+
+    card.append(head, body, result)
+    card.classList.add('open', 'edit')
+    live.body.append(card)
+    scrollToEnd()
+    return card
+  }
 
   const body = document.createElement('pre')
   body.className = 'tool-body'
@@ -637,7 +698,11 @@ const handleHarnessEvent = (event) => {
           part.type === 'json' ? JSON.stringify(part.value, null, 2) : String(part.value ?? ''),
         )
         .join('\n')
-      if (text) card.querySelector('.tool-body').textContent = text.slice(0, 6000)
+      const body = card.querySelector('.tool-result, .tool-body')
+      if (text && body) {
+        body.textContent = text.slice(0, 6000)
+        body.hidden = false
+      }
       break
     }
     case 'text':
@@ -706,6 +771,8 @@ api.onEvent((event) => {
       finishTurn()
       setRunning(false)
       setStatus('Ready')
+      // The turn may have created or edited files.
+      if (!el('explorer').hidden) void refreshFiles()
       break
     case 'event':
       handleHarnessEvent(event.event)
@@ -714,6 +781,82 @@ api.onEvent((event) => {
       break
   }
 })
+
+/* ---------------------------------------------------------------- explorer */
+
+let explorerFiles = []
+
+const openFile = async (relative) => {
+  if (!state.cwd) return
+  try {
+    const file = await api.readFile({ cwd: state.cwd, path: relative })
+    el('viewer-title').textContent = relative
+    el('viewer-body').textContent = file.text
+    const note = el('viewer-note')
+    note.hidden = !file.truncated
+    note.textContent = file.truncated ? 'Showing the first 512 KB of this file.' : ''
+    el('viewer').showModal()
+  } catch (error) {
+    notice(String(error?.message ?? error))
+  }
+}
+
+const renderFiles = () => {
+  const list = el('file-list')
+  list.innerHTML = ''
+
+  if (!state.cwd) {
+    const empty = document.createElement('li')
+    empty.className = 'notice'
+    empty.textContent = 'Choose a folder to see its files.'
+    list.append(empty)
+    return
+  }
+
+  if (!explorerFiles.length) {
+    const empty = document.createElement('li')
+    empty.className = 'notice'
+    empty.textContent = 'Nothing to show in this folder.'
+    list.append(empty)
+    return
+  }
+
+  for (const entry of explorerFiles) {
+    const item = document.createElement('li')
+    item.className = entry.type === 'dir' ? 'file-row dir' : 'file-row'
+    item.style.paddingLeft = `${10 + entry.depth * 12}px`
+    const name = entry.path.split('/').pop()
+    item.textContent = entry.type === 'dir' ? `▸ ${name}` : name
+    item.title = entry.path
+    if (entry.type === 'file') item.onclick = () => void openFile(entry.path)
+    list.append(item)
+  }
+}
+
+const refreshFiles = async () => {
+  if (!state.cwd) {
+    explorerFiles = []
+    renderFiles()
+    return
+  }
+  try {
+    explorerFiles = await api.listFiles({ cwd: state.cwd })
+  } catch (error) {
+    explorerFiles = []
+    notice(String(error?.message ?? error))
+  }
+  el('explorer-title').textContent = el('project-name').textContent
+  renderFiles()
+}
+
+const toggleExplorer = async (force) => {
+  const panel = el('explorer')
+  const open = typeof force === 'boolean' ? force : panel.hidden
+  panel.hidden = !open
+  document.querySelector('.app').classList.toggle('exploring', open)
+  el('toggle-files').classList.toggle('active', open)
+  if (open) await refreshFiles()
+}
 
 /* ------------------------------------------------------------------ wire */
 
@@ -755,6 +898,18 @@ el('stop').onclick = async () => {
 
 el('open-settings').onclick = openSettings
 
+el('toggle-files').onclick = () => void toggleExplorer()
+
+el('close-files').onclick = () => void toggleExplorer(false)
+
+el('refresh-files').onclick = () => void refreshFiles()
+
+el('close-viewer').onclick = () => el('viewer').close()
+
+el('viewer').addEventListener('click', (event) => {
+  if (event.target === el('viewer')) el('viewer').close()
+})
+
 el('close-settings').onclick = () => el('settings').close()
 
 el('settings').addEventListener('click', (event) => {
@@ -768,6 +923,7 @@ el('project-chip').onclick = async () => {
   localStorage.setItem('turbocode.cwd', selected)
   renderProject()
   if (transcript().querySelector('.empty')) startThread()
+  if (!el('explorer').hidden) void refreshFiles()
 }
 
 document.addEventListener('keydown', (event) => {

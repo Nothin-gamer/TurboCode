@@ -126,6 +126,17 @@ const registerHandlers = () => {
     }),
   )
 
+  ipcMain.handle('files:list', (_event, raw: { cwd: string }) =>
+    host.listFiles({ cwd: requireString(raw?.cwd, 'A working folder') }),
+  )
+
+  ipcMain.handle('files:read', (_event, raw: { cwd: string; path: string }) =>
+    host.readFile({
+      cwd: requireString(raw?.cwd, 'A working folder'),
+      path: requireString(raw?.path, 'A file'),
+    }),
+  )
+
   ipcMain.handle('threads:list', () => host.listThreads())
   ipcMain.handle('threads:load', (_event, raw: { threadId: string }) =>
     host.loadThread({ threadId: requireString(raw?.threadId, 'A conversation') }),
@@ -224,7 +235,7 @@ if (!isSmokeTest && !app.requestSingleInstanceLock()) {
           const ok =
             result.bridge === true &&
             result.drawn === true &&
-            result.scripts === 3 &&
+            result.scripts === 4 &&
             parser
           console.log('[smoke]', JSON.stringify(result))
           app.exit(ok ? 0 : 1)
