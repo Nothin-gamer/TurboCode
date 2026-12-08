@@ -433,6 +433,25 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
 
 ## 10. Verification log
 
+- 2026-12-08 — Local disk cleanup (worktree only, nothing removed from GitHub): deleted the
+  ignored build leftovers that were only duplicating remote artifacts or rebuildable in
+  minutes — `desktop/release/win-unpacked` (363 MB, electron-builder staging tree),
+  `desktop/release/TurboCode-1.0.1-{Setup,Portable}.exe` plus its `.blockmap`,
+  `builder-debug.yml` and `SHA256SUMS.txt` (223 MB; both `.exe` files and the checksum file
+  are already published as release `v1.0.1`, and `bun run release` regenerates them), and
+  `cli/bin/` (104 MB: the day-one compiled `turbocode.exe` plus `tree-sitter.wasm`; the
+  released CLI is on the same GitHub release and `cli` rebuild restores it). ~690 MB freed;
+  the disk had 11 GB free of 358 GB. Deliberately kept: `desktop/dist` (the smoke test and
+  `electron .` load it), `sdk/dist` (the CLI and packages resolve the SDK package `main` to
+  it), every `node_modules` (~730 MB; reinstalling would need another network download and
+  would block work until it finished), and `.cloud-attachments` (0.1 MB). All deleted paths
+  were confirmed ignored with `git check-ignore` before removal, so `git status` is still
+  clean and no history changed. Verified after the cleanup: `desktop` smoke test printed
+  `{"bridge":true,"drawn":true,"scripts":4}` and exited 0. One earlier attempt reported
+  failure only because this machine was heavily loaded (several `du`/`tasklist` calls timed
+  out) and the smoke run hit its own 20 s fail timer; a rerun on a quieter machine passed
+  with an unmodified build.
+
 - 2026-12-06 — M2/M3/M4/M5 sweep: settings can now edit a saved provider in place, probe for
   model ids and expose the provider's reasoning rungs; edits render as diffs; a file panel and
   a terminal pane were added; MCP servers can be saved and are merged into every run; failures
