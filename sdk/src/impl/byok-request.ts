@@ -4,6 +4,7 @@ import { byokCompletionUrl } from '../byok'
 
 import type { ResolvedByokConnection } from '../byok'
 import { isByokReasoningEffort } from '@turbocode/common/constants/reasoning-effort'
+import { withoutUnicodePropertyPatterns } from '@turbocode/common/util/json-schema-unicode-patterns'
 import type {
   ByokReasoningEffort,
   ReasoningEffort,
@@ -299,6 +300,12 @@ export function byokRequestTransform(connection: ResolvedByokConnection) {
   const geminiSignatures = new URL(endpoint).hostname === GEMINI_API_HOST
 
   return (body: Record<string, unknown>): Record<string, unknown> => {
+    // A provider that validates `pattern` as Python or RE2 refuses every turn
+    // that offers a tool schema with a Unicode property escape.
+    if (Array.isArray(body.tools)) {
+      const tools = withoutUnicodePropertyPatterns(body.tools)
+      if (tools !== body.tools) body = { ...body, tools }
+    }
     if (Array.isArray(body.messages)) {
       if (replayRefused || replayRejected.has(rejectionKey(connection))) {
         body = { ...body, messages: stripReasoningReplay(body.messages) }

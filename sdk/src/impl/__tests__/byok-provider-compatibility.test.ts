@@ -628,6 +628,30 @@ describe('OpenAI reasoning models on Azure OpenAI', () => {
   })
 })
 
+describe('tool schema patterns', () => {
+  test('drops Unicode property patterns before the request is sent', async () => {
+    const { body } = await request('stream', {}, {
+      tools: [
+        {
+          type: 'function',
+          name: 'propose_hook',
+          inputSchema: {
+            type: 'object',
+            properties: {
+              reason: { type: 'string', pattern: '^[^\\p{Cc}]+$' },
+              glob: { type: 'string', pattern: '^[a-z*./]+$' },
+            },
+          },
+        },
+      ],
+    })
+    const bodyText = JSON.stringify(body)
+    expect(bodyText).not.toContain('\\p{')
+    expect(bodyText).toContain('^[a-z*./]+$')
+    expect(JSON.stringify(body.tools)).toContain('"reason":{"type":"string"}')
+  })
+})
+
 describe('isOpenAIReasoningModel', () => {
   test('names GPT-5 and later and the o-series, not GPT-4 models', async () => {
     const { isOpenAIReasoningModel } = await import('../byok-request')
