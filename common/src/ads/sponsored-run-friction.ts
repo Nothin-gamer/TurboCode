@@ -26,6 +26,8 @@
 
 import { z } from 'zod'
 
+import { maskEmails } from '../util/mask-emails'
+
 export const SPONSORED_FRICTION_TOOL_NAME = 'report_friction'
 
 /**
@@ -127,10 +129,12 @@ export function scrubSponsoredFrictionDetail(
 ): string | null {
   if (!raw) return null
   let text = raw.split(/\r?\n\s*\r?\n/, 1)[0] ?? ''
-  text = text
-    .replace(/[\u0000-\u001f\u007f]/g, ' ')
-    .replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+/gi, '<url>')
-    .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '<email>')
+  text = maskEmails(
+    text
+      .replace(/[\u0000-\u001f\u007f]/g, ' ')
+      .replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+/gi, '<url>'),
+    '<email>',
+  )
     .replace(/\b[a-z]:[\\/][^\s;,)]*/gi, '<path>')
     .replace(/\\\\[^\s;,)]+/g, '<path>')
     // A sentence's closing full stop is not part of the path.

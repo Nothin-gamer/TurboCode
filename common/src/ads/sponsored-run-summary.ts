@@ -1,3 +1,5 @@
+import { maskEmails } from '../util/mask-emails'
+
 /** Advertiser-facing closing explanation, never a transcript or a result override. */
 export const SPONSORED_RUN_SUMMARY_MAX = 800
 export const SPONSORED_RUN_SUMMARY_INSTRUCTION =
@@ -18,7 +20,8 @@ export function scrubSponsoredRunSummary(raw: unknown): string | null {
       '[credential omitted]',
     )
     .replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+/gi, '[url omitted]')
-    .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '[email omitted]')
+  const masked = maskEmails(text, '[email omitted]')
+  const scrubbed = masked
     .replace(/\b[a-z]:[\\/][^\s;,)]*/gi, '[path omitted]')
     .replace(
       /(^|[\s(=:`'"])~?\/(?!dev\/null\b)[^\s;,)`'"]+/g,
@@ -29,5 +32,5 @@ export function scrubSponsoredRunSummary(raw: unknown): string | null {
     .replace(/[\u0000-\u001f\u007f]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-  return text ? text.slice(0, SPONSORED_RUN_SUMMARY_MAX) : null
+  return scrubbed ? scrubbed.slice(0, SPONSORED_RUN_SUMMARY_MAX) : null
 }

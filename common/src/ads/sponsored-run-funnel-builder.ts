@@ -48,6 +48,7 @@ import { SPONSORED_CLIENT_VERSION_PATTERN } from './sponsored-client-version'
 import { SPONSORED_PARTIAL_EDITS_MARKER } from './sponsored-in-place'
 
 import type { SponsoredRunFunnelMetadata } from './sponsored-run-funnel-metadata'
+import { maskEmails } from '../util/mask-emails'
 
 /** Where the run executed. */
 export const SPONSORED_RUN_EXECUTION_MODES = [
@@ -415,10 +416,12 @@ export function scrubSponsoredDiagnostic(
   let text = raw.split(/\r?\n/, 1)[0] ?? ''
   // Control characters (C0 + DEL), as a scan-free replace.
   text = text.replace(/[\u0000-\u001f\u007f]/g, ' ')
-  text = text
-    // URLs of any scheme, before paths, so `https://x/y` is one placeholder.
-    .replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+/gi, '<url>')
-    .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '<email>')
+  text = maskEmails(
+    text
+      // URLs of any scheme, before paths, so `https://x/y` is one placeholder.
+      .replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+/gi, '<url>'),
+    '<email>',
+  )
     // Quoted spans are where an error echoes its input (a file name, a
     // command, a model's words). The run state in backticks is ours, but it
     // costs nothing to lose: `from_state` carries it.

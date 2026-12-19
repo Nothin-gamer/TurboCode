@@ -12,6 +12,8 @@
  * what tells one failure from another.
  */
 
+import { maskEmails } from './mask-emails'
+
 export const ERROR_MESSAGE_MAX_CHARS = 200
 export const ERROR_CHAIN_MAX_DEPTH = 4
 
@@ -37,10 +39,12 @@ export function normalizeErrorMessage(
   max = ERROR_MESSAGE_MAX_CHARS,
 ): string | undefined {
   if (typeof raw !== 'string') return undefined
-  const text = (raw.split(/\r?\n/, 1)[0] ?? '')
-    .replace(/[\u0000-\u001f\u007f]/g, ' ')
-    .replace(/\b[a-z][a-z0-9+.-]*:\/\/[^\s'"`<>]+/gi, '<url>')
-    .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '<email>')
+  const text = maskEmails(
+    (raw.split(/\r?\n/, 1)[0] ?? '')
+      .replace(/[\u0000-\u001f\u007f]/g, ' ')
+      .replace(/\b[a-z][a-z0-9+.-]*:\/\/[^\s'"`<>]+/gi, '<url>'),
+    '<email>',
+  )
     // A straight single quote opens and closes on a word boundary, so "can't" is not one.
     .replace(/(^|[^\w])'([^'\n]*)'(?!\w)/g, (_, before: string, inner: string) => before + quoted(inner))
     .replace(/"([^"\n]*)"|`([^`\n]*)`|‘([^’\n]*)’|“([^”\n]*)”/g,

@@ -469,6 +469,7 @@ test('telemetry only: the modules import nothing that can bill', () => {
     "from './sponsored-client-version'",
     "from './sponsored-in-place'",
     "from './sponsored-run-funnel-metadata'",
+    "from '../util/mask-emails'",
   ])
   // Evidence imports only the pure summary scrubber plus erased types.
   const evidence = readFileSync(
@@ -478,11 +479,14 @@ test('telemetry only: the modules import nothing that can bill', () => {
   expect(evidence.match(/^import (?!type )[\s\S]*?from ['"][^'"]+['"]/gm)).toEqual([
     expect.stringContaining("from './sponsored-run-summary'"),
   ])
-  // The surface list, the in-place verdict contract and the client-version
-  // string handling import nothing, so admitting them widens nothing this
-  // test guards.
+  // The summary scrubber imports only the pure email masker, which imports
+  // nothing; the surface list, the in-place verdict contract and the
+  // client-version string handling import nothing either, so admitting them
+  // widens nothing this test guards.
+  expect(importsOf('sponsored-run-summary.ts')).toEqual([
+    "from '../util/mask-emails'",
+  ])
   for (const leaf of [
-    'sponsored-run-summary.ts',
     'sponsored-execution-surface.ts',
     'sponsored-in-place.ts',
     'sponsored-client-version.ts',
