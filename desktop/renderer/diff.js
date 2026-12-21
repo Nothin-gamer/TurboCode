@@ -12,10 +12,11 @@
   const CONTEXT = 2
   const MAX_MIDDLE = 220
 
-  const splitLines = (text) =>
-    String(text ?? '')
-      .replace(/\r\n/g, '\n')
-      .split('\n')
+  const splitLines = (text) => {
+    const value = String(text ?? '')
+    if (value === '') return []
+    return value.replace(/\r\n/g, '\n').split('\n')
+  }
 
   const row = (kind, sign, text, number) => {
     const line = document.createElement('div')

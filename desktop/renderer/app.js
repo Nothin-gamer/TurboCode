@@ -279,6 +279,34 @@ const fileChange = (toolName, input) => {
     return { target, before: before ?? '', after: after ?? '' }
   }
 
+  if (Array.isArray(input.replacements)) {
+    const pairs = input.replacements
+      .map((replacement) => {
+        if (!replacement || typeof replacement !== 'object') return null
+        const from =
+          typeof replacement.oldString === 'string'
+            ? replacement.oldString
+            : typeof replacement.old_string === 'string'
+              ? replacement.old_string
+              : null
+        const to =
+          typeof replacement.newString === 'string'
+            ? replacement.newString
+            : typeof replacement.new_string === 'string'
+              ? replacement.new_string
+              : null
+        return from !== null && to !== null ? { from, to } : null
+      })
+      .filter(Boolean)
+    if (pairs.length) {
+      return {
+        target,
+        before: pairs.map((pair) => pair.from).join('\n'),
+        after: pairs.map((pair) => pair.to).join('\n'),
+      }
+    }
+  }
+
   if (/^(write|create)/.test(toolName) && typeof input.content === 'string') {
     return {
       target,
@@ -806,7 +834,13 @@ const clearCompactionPending = () => {
 }
 
 const finishTurn = () => {
-  if (state.live) endTextBlock()
+  if (state.live) {
+    if (state.live.textNode) {
+      paintText(state.live)
+      state.live.cursor?.remove()
+    }
+    endTextBlock()
+  }
   state.live = null
   state.reasoningBody = null
   clearCompactionPending()
@@ -1143,7 +1177,8 @@ const handleHarnessEvent = (event) => {
           part.type === 'json' ? JSON.stringify(part.value, null, 2) : String(part.value ?? ''),
         )
         .join('\n')
-      const body = card.querySelector('.tool-result, .tool-body')
+      const body =
+        card.querySelector('.tool-result') ?? card.querySelector('.tool-body')
       if (text && body) {
         body.textContent = text.slice(0, 6000)
         body.hidden = false

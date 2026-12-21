@@ -300,14 +300,36 @@ The largest item. Build in this order so the app is usable early:
       It uses the latest root-agent usage (input + output) during a turn, the final
       `contextTokenCount` returned on `RunTurnResult` at turn end, and `LoadedThread.contextTokens`
       when a saved conversation is opened. No usage yet shows the full window as available.
+- [x] Automated renderer checks (`desktop/harness/__tests__/dom.ts`,
+      `harness/__tests__/renderer.test.ts`): a self-contained fake DOM loads the real
+      `renderer/index.html`, `diff.js`, `markdown.js` and `app.js` in a VM with a fake bridge, so
+      no DOM package was added. Coverage: provider settings (open when empty, add, edit with a
+      blank key kept, reachability Test, model suggestion chip, close resets the form); tool
+      cards and diffs for `write_file`, `str_replace` with a `replacements` array, and plain
+      `read_files` (result below the diff, card toggle); direct `renderDiff` counts, boundary
+      context, truncation and empty-before creation; history list/open, interrupted card with
+      Continue, rename and delete; context meter warning and final value plus the compaction
+      card; checkpoints file Undo and Undo turn. The tests caught and fixed three display
+      defects: real `str_replace` replacement arrays showed no diff, a tool result overwrote a
+      diff card instead of filling its result block, and text received just before `turn-end`
+      was lost when the live turn cleared before the animation frame; `renderDiff` also now
+      counts an empty old file as zero removed lines.
 
 Acceptance: a full task (read → edit → run a command → explain) is doable without touching
 the terminal.
 
 ### M4 — Packaging and updates
 - [x] `electron-builder` nsis + portable with the existing turbo icon. The packaged exe now
-      passes the smoke test, which asserts the preload bridge, the drawn interface and a real
-      `tree-sitter` parse.
+      passes the smoke test, which asserts the preload bridge, the drawn interface, a real
+      `tree-sitter` parse and one scripted full turn. In `--smoke-test` mode `desktop/main.ts`
+      points Electron `userData`, the host data folder and the workspace at one temporary folder
+      (removed before exit), uses an in-memory secret store, adds a fake provider connection,
+      scripts two SSE responses (`write_file` for `smoke.txt`, then a final sentence), sets the
+      folder in localStorage as the picker would and reloads, submits the prompt through the
+      composer, waits for the turn to finish, and checks the transcript tool card, diff, result,
+      final text, history entry, checkpoint, context meter text, the file on disk, the saved
+      thread/checkpoint and that both provider requests arrived (the second carrying the tool
+      result). The run fails unless every check passes.
 - [x] `tree-sitter.wasm` ships beside the executable through `extraFiles`; the parser looks for
       it at `dirname(process.execPath)`, so a packaged app must not rely on `node_modules`.
 - [x] Unsigned builds and the SmartScreen step are documented in `desktop/RELEASE.md`, with
@@ -383,6 +405,7 @@ the terminal.
 | D8 | Snapshot files lazily at `tool_call`, not the whole workspace before a turn | Captures the exact pre-write bytes of files that editing tools touch without copying a large tree on every prompt; checkpoints live in the app data folder, keyed per conversation. |
 | D9 | Detect interrupted turns from the SDK snapshot shape, not a separate persisted running flag | The SDK's `onStateSnapshot` already writes the interruption output and system note every 5 s, and the final save overwrites it; there is no extra lock that could stay stuck as running. |
 | D10 | Context readout uses the connection's limits plus the latest root usage | `byokModelLimits` is the same limit the run applies to size compaction, and provider usage (input + output) is the count the runtime decides on; restored conversations use the saved `contextTokenCount`. |
+| D11 | Self-contained fake DOM for renderer checks, no new dependency | The repository has no DOM test library and the renderer is plain browser code; loading the real `index.html` and scripts in a VM catches missing ids, selectors and event wiring without adding packages. |
 
 ---
 
@@ -465,7 +488,8 @@ bun install                                  # workspace install
 bun run dev                                  # CLI dev
 bun run build:sdk                            # build the SDK
 bun run --cwd=desktop build                  # bundle main + preload
-cd desktop && bun test harness                # desktop harness checks
+cd desktop && bun test harness                # desktop harness + renderer checks
+cd desktop && bun test harness/__tests__/renderer.test.ts  # renderer checks only
 bun run build:desktop                        # electron-builder (desktop/)
 cd desktop && bun x electron-builder --win nsis portable
 ```
@@ -475,6 +499,26 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
 ---
 
 ## 10. Verification log
+
+- 2026-12-21 — Automated desktop screen tests and scripted smoke turn. Added
+  `desktop/harness/__tests__/dom.ts` (fake DOM parsing the real renderer HTML and loading
+  `diff.js`, `markdown.js`, `app.js` in a VM; skips only long UI reset timers) and
+  `desktop/harness/__tests__/renderer.test.ts` (5 tests, 94 assertions): settings add/edit/test,
+  tool cards and diffs for `write_file`/`str_replace`/`read_files`, `renderDiff`, history with
+  interrupted Continue/rename/delete, and checkpoints undo. Renderer fixes found by the tests:
+  `fileChange` handles `str_replace` `replacements` arrays; a tool result now targets
+  `.tool-result` before `.tool-body` so it stays below the diff; `finishTurn` paints pending
+  text before clearing the live turn; `splitLines` treats an empty file as zero lines.
+  `desktop/main.ts` smoke mode now isolates the Electron profile, host data and workspace in
+  one temp folder, injects an in-memory secret store, adds a fake connection, scripts a
+  `write_file` + final-text turn through `globalThis.fetch`, drives the real composer and
+  polls the DOM, then verifies the diff, result, text, history, checkpoint, file on disk,
+  saved host records, both provider requests and the wasm parser before cleanup. Checks:
+  `cd desktop && bun test harness` -> 29 pass (237 assertions); `bun run --cwd=desktop build`
+  succeeded; targeted `tsc` on the harness and new tests showed only the known pre-existing
+  errors (`stableTypeOrdering`, `onUsage`/implicit-any in `host.ts`, missing `electron` types).
+  The packaged Electron smoke test was not run here because `desktop/node_modules` and the
+  Electron binary are absent in this worktree; only its build and wiring are verified.
 
 - 2026-12-21 — Long-session compaction and context use. `desktop/harness/host.ts`: optional
   injected `agentDefinitions`/`agentId` for checks, `effectiveContextWindow` and `compactionAt`

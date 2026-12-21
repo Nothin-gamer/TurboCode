@@ -1,0 +1,830 @@
+import { expect, test } from 'bun:test'
+
+import { createRenderer, ElementNode } from './dom'
+
+type Connection = {
+  id: string
+  revision: number
+  name: string
+  provider: string
+  model: string
+  baseUrl?: string
+  contextWindow?: number
+  maxOutputTokens?: number
+  effectiveContextWindow?: number
+  compactionAt?: number
+  updatedAt: string
+}
+
+type Thread = {
+  id: string
+  title: string
+  createdAt: string
+  updatedAt: string
+  messageCount: number
+  interrupted?: boolean
+}
+
+const now = '2026-12-21T10:00:00.000Z'
+
+const connection = (overrides: Partial<Connection> = {}): Connection => {
+  const contextWindow = overrides.contextWindow ?? 6000
+  const maxOutput = overrides.maxOutputTokens ?? 1000
+  const budget = Math.floor(
+    (contextWindow - Math.min(maxOutput, Math.floor(contextWindow / 2))) * 0.9,
+  )
+  return {
+    id: 'c1',
+    revision: 1,
+    name: 'Mock',
+    provider: 'openai-compatible',
+    model: 'mock',
+    baseUrl: 'http://127.0.0.1:9/v1',
+    effectiveContextWindow: contextWindow,
+    compactionAt: Math.floor(budget * 0.8),
+    updatedAt: now,
+    ...overrides,
+  }
+}
+
+const makeBridge = (
+  options: {
+    connections?: Connection[]
+    threads?: Thread[]
+    loaded?: Record<string, any>
+    checkpoints?: Record<string, any[]>
+    validation?: any
+    runTurn?: (
+      input: any,
+      emit: (event: any) => void,
+    ) => Promise<any>
+    chooseDirectory?: string
+  } = {},
+) => {
+  const connections = [...(options.connections ?? [])]
+  const threads = [...(options.threads ?? [])]
+  const checkpoints = options.checkpoints ?? {}
+  const listeners = new Set<(event: any) => void>()
+  const calls: Record<string, any[]> = {}
+  const record = (name: string, value?: any) => {
+    ;(calls[name] ??= []).push(value)
+  }
+
+  const emit = (event: any) => {
+    for (const listener of [...listeners]) listener(event)
+  }
+
+  const bridge: Record<string, any> = {
+    platform: 'win32',
+    calls,
+    emit,
+    onEvent(listener: (event: any) => void) {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    async listConnections() {
+      record('listConnections')
+      return connections.map((item) => ({ ...item }))
+    },
+    async addConnection(input: any) {
+      record('addConnection', input)
+      const created = connection({
+        ...input,
+        id: `c${connections.length + 1}`,
+        revision: 1,
+        updatedAt: now,
+      })
+      connections.push(created)
+      return { ...created }
+    },
+    async removeConnection(input: any) {
+      record('removeConnection', input)
+      const index = connections.findIndex((item) => item.id === input.id)
+      if (index >= 0) connections.splice(index, 1)
+    },
+    async updateConnection(input: any) {
+      record('updateConnection', input)
+      const target = connections.find((item) => item.id === input.id)
+      if (!target) throw new Error('No such provider')
+      Object.assign(target, input.patch, {
+        revision: target.revision + 1,
+        updatedAt: now,
+      })
+      return { ...target }
+    },
+    async reasoningEfforts() {
+      record('reasoningEfforts')
+      return ['low', 'medium', 'high']
+    },
+    async validateConnection(input: any) {
+      record('validateConnection', input)
+      return (
+        options.validation ?? {
+          ok: true,
+          modelListed: false,
+          message: 'Reachable (preview) · the model id is not listed',
+          availableModels: ['qwen2.5-coder:32b', 'llama3.1:8b'],
+        }
+      )
+    },
+    async listMcpServers() {
+      record('listMcpServers')
+      return []
+    },
+    async addMcpServer(input: any) {
+      record('addMcpServer', input)
+      return []
+    },
+    async removeMcpServer() {
+      return []
+    },
+    async listFiles() {
+      record('listFiles')
+      return []
+    },
+    async readFile(input: any) {
+      return { path: input.path, text: 'preview\n', truncated: false }
+    },
+    async listThreads() {
+      record('listThreads')
+      return threads.map((item) => ({ ...item }))
+    },
+    async loadThread(input: any) {
+      record('loadThread', input)
+      return (
+        options.loaded?.[input.threadId] ?? {
+          runState: null,
+          interrupted: false,
+        }
+      )
+    },
+    async renameThread(input: any) {
+      record('renameThread', input)
+      const target = threads.find((item) => item.id === input.threadId)
+      if (target) target.title = input.title
+    },
+    async removeThread(input: any) {
+      record('removeThread', input)
+      const index = threads.findIndex((item) => item.id === input.threadId)
+      if (index >= 0) threads.splice(index, 1)
+    },
+    async listCheckpoints(input: any) {
+      record('listCheckpoints', input)
+      return (checkpoints[input.threadId] ?? []).map((item) => ({
+        ...item,
+        files: item.files.map((file: any) => ({ ...file })),
+      }))
+    },
+    async revertCheckpointFile(input: any) {
+      record('revertCheckpointFile', input)
+      let threadId: string | undefined
+      for (const [id, list] of Object.entries(checkpoints)) {
+        const checkpoint = list.find((item: any) => item.id === input.checkpointId)
+        if (!checkpoint) continue
+        threadId = id
+        checkpoint.files = checkpoint.files.filter(
+          (file: any) => file.path !== input.path,
+        )
+        if (!checkpoint.files.length) {
+          checkpoints[id] = list.filter(
+            (item: any) => item.id !== input.checkpointId,
+          )
+        }
+        break
+      }
+      return (threadId ? checkpoints[threadId] ?? [] : []).map((item) => ({
+        ...item,
+      }))
+    },
+    async revertCheckpoint(input: any) {
+      record('revertCheckpoint', input)
+      let threadId: string | undefined
+      for (const [id, list] of Object.entries(checkpoints)) {
+        if (!list.some((item: any) => item.id === input.checkpointId)) continue
+        threadId = id
+        checkpoints[id] = list.filter(
+          (item: any) => item.id !== input.checkpointId,
+        )
+        break
+      }
+      return (threadId ? checkpoints[threadId] ?? [] : []).map((item) => ({
+        ...item,
+      }))
+    },
+    async runTurn(input: any) {
+      record('runTurn', input)
+      if (options.runTurn) return options.runTurn(input, emit)
+      emit({ type: 'turn-start', threadId: 't_new', agentId: 'base3' })
+      emit({ type: 'text-delta', text: 'Finished.' })
+      emit({
+        type: 'turn-end',
+        threadId: 't_new',
+        output: { type: 'lastMessage', value: [] },
+      })
+      return {
+        threadId: 't_new',
+        output: { type: 'lastMessage', value: [] },
+        contextTokens: 1000,
+      }
+    },
+    async abort() {},
+    async runCommand() {
+      return { started: true }
+    },
+    async killCommand() {},
+    async chooseDirectory() {
+      return options.chooseDirectory ?? 'C:/workspace'
+    },
+  }
+  return bridge
+}
+
+const norm = (node: { textContent?: unknown } | null | undefined): string =>
+  String(node?.textContent ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+const findButton = (root: ElementNode, label: string): ElementNode => {
+  const button = root
+    .querySelectorAll('button')
+    .find((item) => norm(item) === label)
+  if (!button) throw new Error(`Button not found: ${label}`)
+  return button
+}
+
+test('settings adds, edits and tests a provider', async () => {
+  const bridge = makeBridge()
+  const renderer = createRenderer({ bridge })
+  await renderer.flush()
+  const doc = renderer.document
+
+  const settings = doc.getElementById('settings')!
+  expect(settings.open).toBe(true)
+  expect(norm(doc.getElementById('connection-list'))).toContain(
+    'No providers yet',
+  )
+
+  doc.getElementById('field-name')!.value = 'Local'
+  doc.getElementById('field-model')!.value = 'qwen'
+  doc.getElementById('field-base-url')!.value = 'http://127.0.0.1:11434/v1'
+  doc.getElementById('field-key')!.value = 'secret-key'
+  doc.getElementById('field-context')!.value = '8192'
+  await doc.getElementById('connection-form')!.requestSubmit()
+  await renderer.flush()
+
+  expect(settings.open).toBe(false)
+  expect(bridge.calls.addConnection?.[0]).toMatchObject({
+    name: 'Local',
+    provider: 'openai-compatible',
+    model: 'qwen',
+    baseUrl: 'http://127.0.0.1:11434/v1',
+    apiKey: 'secret-key',
+    contextWindow: 8192,
+  })
+  expect(norm(doc.getElementById('connection-list'))).toContain('Local')
+  expect(norm(doc.getElementById('connection-list'))).toContain(
+    'openai-compatible · qwen',
+  )
+  expect(doc.getElementById('connection-select')!.value).toBe('c1')
+
+  const list = doc.getElementById('connection-list')!
+  await findButton(list, 'Edit').click()
+  await renderer.flush()
+  expect(doc.getElementById('field-name')!.value).toBe('Local')
+  expect(doc.getElementById('field-key')!.value).toBe('')
+  expect(doc.getElementById('connection-submit')!.textContent).toBe(
+    'Save changes',
+  )
+  expect(doc.getElementById('cancel-edit')!.hidden).toBe(false)
+  expect(doc.getElementById('field-provider')!.disabled).toBe(true)
+
+  doc.getElementById('field-name')!.value = 'Local edited'
+  await doc.getElementById('connection-form')!.requestSubmit()
+  await renderer.flush()
+  expect(bridge.calls.updateConnection?.[0]).toMatchObject({
+    id: 'c1',
+    revision: 1,
+  })
+  const patch = bridge.calls.updateConnection?.[0].patch
+  expect(patch.name).toBe('Local edited')
+  expect(patch.apiKey).toBeUndefined()
+  expect(norm(doc.getElementById('connection-list'))).toContain('Local edited')
+
+  const testButton = findButton(doc.getElementById('connection-list')!, 'Test')
+  await testButton.click()
+  expect(bridge.calls.validateConnection?.[0]).toEqual({
+    id: 'c1',
+    revision: 2,
+  })
+  expect(testButton.textContent).toBe('Reachable')
+  expect(norm(doc.getElementById('connection-list'))).toContain(
+    'Reachable (preview)',
+  )
+  const chip = doc.getElementById('connection-list')!.querySelector('.chip-small')
+  expect(chip).not.toBeNull()
+  await chip!.click()
+  await renderer.flush()
+  expect(bridge.calls.updateConnection?.[1]?.patch?.model).toBe(
+    'qwen2.5-coder:32b',
+  )
+})
+
+test('renders tool cards and diffs and keeps the diff after a result', async () => {
+  const seen: Record<string, any> = {}
+  let doc!: ReturnType<typeof createRenderer>['document']
+  const bridge = makeBridge({
+    connections: [connection()],
+    runTurn: async (input, emit) => {
+      emit({ type: 'turn-start', threadId: 't_new', agentId: 'base3' })
+      emit({
+        type: 'event',
+        event: {
+          type: 'tool_call',
+          toolCallId: 'call-1',
+          toolName: 'write_file',
+          input: {
+            path: 'src/app.ts',
+            instructions: 'Create the file.',
+            content: 'export const value = 2\n',
+          },
+        },
+      })
+      emit({
+        type: 'event',
+        event: {
+          type: 'tool_result',
+          toolCallId: 'call-1',
+          toolName: 'write_file',
+          output: [
+            {
+              type: 'json',
+              value: { file: 'src/app.ts', message: 'Created file successfully.' },
+            },
+          ],
+        },
+      })
+      emit({
+        type: 'event',
+        event: {
+          type: 'tool_call',
+          toolCallId: 'call-2',
+          toolName: 'str_replace',
+          input: {
+            path: 'src/app.ts',
+            replacements: [
+              {
+                oldString: 'const a = 1\nconst b = 2\nconst c = 3',
+                newString: 'const a = 1\nconst B = 2\nconst c = 3',
+              },
+            ],
+          },
+        },
+      })
+      emit({
+        type: 'event',
+        event: {
+          type: 'tool_result',
+          toolCallId: 'call-2',
+          toolName: 'str_replace',
+          output: [
+            {
+              type: 'json',
+              value: {
+                file: 'src/app.ts',
+                message: 'String replace applied successfully.',
+              },
+            },
+          ],
+        },
+      })
+      emit({
+        type: 'event',
+        event: {
+          type: 'tool_call',
+          toolCallId: 'call-3',
+          toolName: 'read_files',
+          input: { paths: ['src/app.ts'] },
+        },
+      })
+      emit({
+        type: 'event',
+        event: {
+          type: 'tool_result',
+          toolCallId: 'call-3',
+          toolName: 'read_files',
+          output: [{ type: 'json', value: { files: 1 } }],
+        },
+      })
+      emit({
+        type: 'usage',
+        usage: {
+          inputTokens: 3700,
+          outputTokens: 200,
+          totalTokens: 3900,
+          isRoot: true,
+        },
+      })
+      seen.meterAtUsage = {
+        left: doc.getElementById('context-left')!.textContent,
+        fill: doc.getElementById('context-fill')!.className,
+        detail: doc.getElementById('context-detail')!.textContent,
+      }
+      emit({ type: 'compaction-start', trigger: 'context_limit' })
+      seen.pending = norm(doc.getElementById('transcript'))
+      emit({
+        type: 'compaction',
+        data: { trigger: 'context_limit', thresholdTokens: 3600, preTokens: 3700 },
+      })
+      seen.pendingAfterReceipt = doc
+        .getElementById('transcript')!
+        .querySelectorAll('.system-note')
+        .map((node) => norm(node))
+      emit({ type: 'compaction-end' })
+      emit({ type: 'text-delta', text: 'Changed the file.' })
+      emit({
+        type: 'turn-end',
+        threadId: 't_new',
+        output: { type: 'lastMessage', value: [] },
+      })
+      return {
+        threadId: 't_new',
+        output: { type: 'lastMessage', value: [] },
+        contextTokens: 1500,
+      }
+    },
+  })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  doc = renderer.document
+  await renderer.flush()
+
+  doc.getElementById('prompt')!.value = 'Update the file'
+  await doc.getElementById('composer')!.requestSubmit()
+  await renderer.flush(40)
+
+  const transcript = doc.getElementById('transcript')!
+  expect(norm(transcript.querySelector('.turn.user .bubble'))).toBe(
+    'Update the file',
+  )
+  expect(bridge.calls.runTurn?.[0]).toMatchObject({
+    prompt: 'Update the file',
+    cwd: 'C:/workspace',
+    connectionId: 'c1',
+  })
+
+  const cards = transcript.querySelectorAll('.tool')
+  expect(cards).toHaveLength(3)
+  const cardFor = (name: string) => {
+    const found = cards.find(
+      (card) => norm(card.querySelector('.tool-name')) === name,
+    )
+    if (!found) throw new Error(`Missing tool card: ${name}`)
+    return found
+  }
+
+  const writeCard = cardFor('write_file')
+  expect(norm(writeCard.querySelector('.tool-target'))).toBe('src/app.ts')
+  expect(writeCard.classList.contains('edit')).toBe(true)
+  expect(writeCard.classList.contains('ok')).toBe(true)
+  expect(norm(writeCard.querySelector('.diff-counts'))).toBe('+1 −0')
+  expect(
+    writeCard.querySelectorAll('.diff-row.add').some((row) =>
+      norm(row).includes('export const value = 2'),
+    ),
+  ).toBe(true)
+  const writeResult = writeCard.querySelector('.tool-result')!
+  expect(writeResult.hidden).toBe(false)
+  expect(norm(writeResult)).toContain('Created file successfully.')
+  expect(writeCard.querySelectorAll('.diff-row').length).toBeGreaterThan(0)
+
+  const replaceCard = cardFor('str_replace')
+  expect(replaceCard.classList.contains('ok')).toBe(true)
+  expect(norm(replaceCard.querySelector('.diff-counts'))).toBe('+1 −1')
+  expect(
+    replaceCard.querySelectorAll('.diff-row.remove').some((row) =>
+      norm(row).includes('const b = 2'),
+    ),
+  ).toBe(true)
+  expect(
+    replaceCard.querySelectorAll('.diff-row.add').some((row) =>
+      norm(row).includes('const B = 2'),
+    ),
+  ).toBe(true)
+  const replaceResult = replaceCard.querySelector('.tool-result')!
+  expect(replaceResult.hidden).toBe(false)
+  expect(norm(replaceResult)).toContain('String replace applied successfully.')
+  expect(replaceCard.querySelectorAll('.diff-row').length).toBeGreaterThan(0)
+
+  const readCard = cardFor('read_files')
+  expect(readCard.classList.contains('ok')).toBe(true)
+  expect(norm(readCard.querySelector('.tool-body'))).toContain('"files": 1')
+  expect(readCard.classList.contains('open')).toBe(false)
+  await readCard.querySelector('.tool-head')!.click()
+  expect(readCard.classList.contains('open')).toBe(true)
+
+  expect(norm(transcript)).toContain('Changed the file.')
+  expect(transcript.querySelector('.agent-text')).not.toBeNull()
+
+  const contextCard = transcript.querySelector('.context-card')!
+  expect(norm(contextCard.querySelector('.context-card-title'))).toBe(
+    'Older history shortened',
+  )
+  expect(norm(contextCard.querySelector('.context-card-detail'))).toContain(
+    'reached the context limit',
+  )
+  expect(norm(contextCard.querySelector('.context-card-detail'))).toContain(
+    'About 3.7k tokens were in use before.',
+  )
+  expect(seen.pending).toContain(
+    'Shortening older history to stay inside the context window',
+  )
+  expect(seen.pendingAfterReceipt).toHaveLength(0)
+  expect(seen.meterAtUsage).toEqual({
+    left: '2.1k left',
+    fill: 'context-fill warn',
+    detail: '3.9k of 6k used (65%)',
+  })
+  expect(doc.getElementById('context-left')!.textContent).toBe('4.5k left')
+  expect(doc.getElementById('context-detail')!.textContent).toBe(
+    '1.5k of 6k used (25%)',
+  )
+  expect(doc.getElementById('context-fill')!.className).toBe('context-fill')
+})
+
+test('renderDiff compares changed lines with context and counts', () => {
+  const renderer = createRenderer({ bridge: makeBridge() })
+  const window = renderer.window
+  expect(window.renderDiff('same\nlines', 'same\nlines')).toBeNull()
+  expect(window.renderDiff('same\nlines\n', 'same\nlines')).toBeNull()
+
+  const diff = window.renderDiff(
+    'one\ntwo\nthree\nfour\nfive',
+    'one\ntwo\nTHREE\nfour\nfive',
+  )
+  expect(diff.added).toBe(1)
+  expect(diff.removed).toBe(1)
+  const rows = diff.fragment.children.map((row: ElementNode) => ({
+    kind: row.className,
+    number: norm(row.querySelector('.diff-number')),
+    sign: norm(row.querySelector('.diff-sign')),
+    text: norm(row.querySelector('.diff-text')),
+  }))
+  expect(rows).toEqual([
+    { kind: 'diff-row context', number: '1', sign: '', text: 'one' },
+    { kind: 'diff-row context', number: '2', sign: '', text: 'two' },
+    { kind: 'diff-row remove', number: '3', sign: '−', text: 'three' },
+    { kind: 'diff-row add', number: '3', sign: '+', text: 'THREE' },
+    { kind: 'diff-row context', number: '4', sign: '', text: 'four' },
+    { kind: 'diff-row context', number: '5', sign: '', text: 'five' },
+  ])
+  const created = window.renderDiff('', 'new line\n')
+  expect(created).not.toBeNull()
+  expect(created.added).toBe(1)
+  expect(created.removed).toBe(0)
+  const fragment = window.renderDiff(
+    Array.from({ length: 240 }, (_, i) => `line ${i}`).join('\n'),
+    Array.from({ length: 240 }, (_, i) => `changed ${i}`).join('\n'),
+  )
+  expect(fragment.added).toBe(240)
+  expect(fragment.removed).toBe(240)
+  const more = fragment.fragment.children.find(
+    (child: unknown) =>
+      child instanceof ElementNode && child.className.includes('diff-more'),
+  )
+  expect(norm(more)).toContain('20 more changed lines not shown')
+})
+
+test('history lists saved conversations, reopens one, and shows an interrupted turn', async () => {
+  const threads: Thread[] = [
+    {
+      id: 't1',
+      title: 'First task',
+      createdAt: now,
+      updatedAt: now,
+      messageCount: 3,
+      interrupted: false,
+    },
+    {
+      id: 't2',
+      title: 'Stuck task',
+      createdAt: now,
+      updatedAt: now,
+      messageCount: 3,
+      interrupted: true,
+    },
+  ]
+  const bridge = makeBridge({
+    connections: [connection()],
+    threads,
+    loaded: {
+      t1: {
+        interrupted: false,
+        contextTokens: 1000,
+        runState: {
+          traceSessionId: 'trace-1',
+          output: { type: 'lastMessage', value: [] },
+          sessionState: {
+            mainAgentState: {
+              messageHistory: [
+                {
+                  role: 'user',
+                  content: [{ type: 'text', text: 'Hello there' }],
+                },
+                {
+                  role: 'assistant',
+                  content: [{ type: 'text', text: 'Hi back' }],
+                },
+                {
+                  role: 'assistant',
+                  content: [
+                    {
+                      type: 'tool-call',
+                      toolName: 'read_files',
+                      input: { paths: ['a.ts'] },
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        },
+      },
+      t2: {
+        interrupted: true,
+        contextTokens: 2000,
+        runState: {
+          traceSessionId: 'trace-2',
+          output: {
+            type: 'error',
+            message:
+              'The session ended before this response completed. Partial progress has been preserved.',
+          },
+          sessionState: {
+            mainAgentState: {
+              messageHistory: [
+                {
+                  role: 'user',
+                  content: [{ type: 'text', text: 'Fix checkout' }],
+                },
+                {
+                  role: 'assistant',
+                  content: [{ type: 'text', text: 'Found the guard.' }],
+                },
+                {
+                  role: 'user',
+                  content: [
+                    {
+                      type: 'text',
+                      text: '<system>The session ended before this response completed. Partial progress has been preserved.</system>',
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        },
+      },
+    },
+  })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  await renderer.flush()
+  const doc = renderer.document
+  const list = doc.getElementById('thread-list')!
+  let items = list.querySelectorAll('li')
+  expect(items).toHaveLength(2)
+  const first = items.find((item) => norm(item).includes('First task'))!
+  const second = items.find((item) => norm(item).includes('Stuck task'))!
+  expect(norm(first.querySelector('.thread-flag'))).toBe('')
+  expect(norm(second.querySelector('.thread-flag'))).toBe('Interrupted')
+
+  await first.querySelector('.thread-title')!.click()
+  await renderer.flush()
+  items = list.querySelectorAll('li')
+  expect(
+    items.find((item) => norm(item).includes('First task'))!.className,
+  ).toContain('active')
+  let transcript = doc.getElementById('transcript')!
+  expect(norm(transcript.querySelector('.turn.user .bubble'))).toBe('Hello there')
+  expect(norm(transcript)).toContain('Hi back')
+  expect(norm(transcript.querySelector('.tool-name'))).toBe('read_files')
+  expect(doc.getElementById('context-left')!.textContent).toBe('5k left')
+  expect(doc.getElementById('context-detail')!.textContent).toBe(
+    '1k of 6k used (17%)',
+  )
+
+  await second.querySelector('.thread-title')!.click()
+  await renderer.flush()
+  transcript = doc.getElementById('transcript')!
+  expect(norm(transcript.querySelector('.turn.user .bubble'))).toBe('Fix checkout')
+  expect(norm(transcript)).toContain('Found the guard.')
+  const interrupted = transcript.querySelector('.interrupted-card')!
+  expect(norm(interrupted.querySelector('.interrupted-title'))).toBe(
+    'Turn interrupted',
+  )
+  expect(norm(transcript)).not.toContain('<system>')
+  const continueButton = transcript.querySelector('.continue-button')!
+  await continueButton.click()
+  expect(doc.getElementById('prompt')!.value).toBe(
+    'Continue from where you left off.',
+  )
+  expect(doc.activeElement).toBe(doc.getElementById('prompt'))
+  expect(doc.getElementById('context-left')!.textContent).toBe('4k left')
+
+  renderer.window.prompt = () => 'Renamed'
+  renderer.window.confirm = () => true
+  const rename = second.querySelectorAll('.thread-actions button')[0]!
+  await rename.click()
+  await renderer.flush()
+  expect(bridge.calls.renameThread?.[0]).toEqual({
+    threadId: 't2',
+    title: 'Renamed',
+  })
+  const deleteButton = list.querySelectorAll('li')[1]!.querySelectorAll(
+    '.thread-actions button',
+  )[1]!
+  await deleteButton.click()
+  await renderer.flush()
+  expect(bridge.calls.removeThread?.[0]).toEqual({ threadId: 't2' })
+})
+
+test('checkpoints list shows changed files and undo calls the bridge', async () => {
+  const bridge = makeBridge({
+    connections: [connection()],
+    threads: [
+      {
+        id: 't1',
+        title: 'Checkpoint thread',
+        createdAt: now,
+        updatedAt: now,
+        messageCount: 2,
+      },
+    ],
+    loaded: {
+      t1: {
+        interrupted: false,
+        runState: {
+          output: { type: 'lastMessage', value: [] },
+          sessionState: { mainAgentState: { messageHistory: [] } },
+        },
+      },
+    },
+    checkpoints: {
+      t1: [
+        {
+          id: 'cp1',
+          threadId: 't1',
+          createdAt: now,
+          prompt: 'Edit app.ts',
+          files: [
+            { path: 'src/app.ts', change: 'modified' },
+            { path: 'src/new.ts', change: 'created' },
+          ],
+        },
+      ],
+    },
+  })
+  const renderer = createRenderer({ bridge })
+  await renderer.flush()
+  const doc = renderer.document
+  await doc
+    .getElementById('thread-list')!
+    .querySelector('.thread-title')!
+    .click()
+  await renderer.flush()
+
+  const section = doc.getElementById('checkpoints-section')!
+  expect(section.hidden).toBe(false)
+  const items = doc.getElementById('checkpoint-list')!.querySelectorAll('.checkpoint')
+  expect(items).toHaveLength(1)
+  expect(norm(items[0])).toContain('Edit app.ts')
+  expect(norm(items[0])).toContain('src/app.ts')
+  expect(norm(items[0])).toContain('src/new.ts')
+  expect(
+    items[0].querySelectorAll('.checkpoint-change').map((node) => norm(node)),
+  ).toEqual(['edited', 'new'])
+
+  const fileUndo = items[0]!
+    .querySelectorAll('.checkpoint-file')[0]!
+    .querySelector('.checkpoint-action')!
+  await fileUndo.click()
+  await renderer.flush()
+  expect(bridge.calls.revertCheckpointFile?.[0]).toEqual({
+    checkpointId: 'cp1',
+    path: 'src/app.ts',
+  })
+  expect(norm(doc.getElementById('checkpoint-list'))).toContain('src/new.ts')
+  expect(norm(doc.getElementById('checkpoint-list'))).not.toContain('src/app.ts')
+
+  const turnUndo = doc
+    .getElementById('checkpoint-list')!
+    .querySelector('.checkpoint-head .checkpoint-action')!
+  await turnUndo.click()
+  await renderer.flush()
+  expect(bridge.calls.revertCheckpoint?.[0]).toEqual({ checkpointId: 'cp1' })
+  expect(doc.getElementById('checkpoints-section')!.hidden).toBe(true)
+})

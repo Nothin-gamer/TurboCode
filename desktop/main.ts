@@ -1,3 +1,11 @@
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
@@ -22,8 +30,42 @@ import type {
 
 const isSmokeTest = process.argv.includes('--smoke-test')
 
+// A smoke run must never touch the real profile, provider list or saved
+// conversations. Everything it writes lives under one temporary folder that is
+// removed before the process exits.
+const smokeRoot = isSmokeTest
+  ? mkdtempSync(path.join(tmpdir(), 'turbocode-smoke-'))
+  : null
+const smokeWorkspace = smokeRoot ? path.join(smokeRoot, 'workspace') : null
+const smokeUserData = smokeRoot ? path.join(smokeRoot, 'user-data') : null
+const smokeHostData = smokeRoot ? path.join(smokeRoot, 'host-data') : null
+if (smokeRoot && smokeWorkspace && smokeUserData) {
+  mkdirSync(smokeWorkspace, { recursive: true })
+  mkdirSync(smokeUserData, { recursive: true })
+  app.setPath('userData', smokeUserData)
+}
+
 let mainWindow: BrowserWindow | null = null
 let host: HarnessHost
+let smokeFinishing = false
+
+const memorySecrets = () => {
+  const values = new Map<string, string>()
+  return {
+    get: async (reference: string) => values.get(reference),
+    set: async (reference: string, value: string) => {
+      values.set(reference, value)
+    },
+    delete: async (reference: string) => {
+      values.delete(reference)
+    },
+  }
+}
+
+const smokeSse = (body: unknown) =>
+  new Response('data: ' + JSON.stringify(body) + '\n\ndata: [DONE]\n\n', {
+    headers: { 'content-type': 'text/event-stream' },
+  })
 
 const emitToWindow = (event: HarnessEvent) => {
   if (!mainWindow || mainWindow.isDestroyed()) return
@@ -239,11 +281,85 @@ if (!isSmokeTest && !app.requestSingleInstanceLock()) {
     mainWindow.focus()
   })
 
-  void app.whenReady().then(() => {
+  void app.whenReady().then(async () => {
     host = new HarnessHost({
-      dataDir: app.getPath('userData'),
+      dataDir: smokeHostData ?? app.getPath('userData'),
       emit: emitToWindow,
+      ...(isSmokeTest ? { secretStore: memorySecrets() } : {}),
     })
+
+    const smokePrompt = 'Create smoke.txt with the smoke test content.'
+    const smokeRequests: string[] = []
+    let smokeModelCalls = 0
+    let smokeConnectionId = ''
+
+    if (isSmokeTest) {
+      // The whole turn runs against a scripted endpoint: a file write followed
+      // by a final sentence, so the packaged app is checked end to end without
+      // any network request leaving this computer.
+      const connection = await host.addConnection({
+        name: 'Smoke provider',
+        provider: 'openai-compatible',
+        model: 'mock',
+        baseUrl: 'http://127.0.0.1:9/v1',
+        apiKey: 'smoke-key',
+        contextWindow: 8192,
+        maxOutputTokens: 1024,
+      })
+      smokeConnectionId = connection.id
+      globalThis.fetch = (async (_input: unknown, init?: RequestInit) => {
+        smokeModelCalls += 1
+        smokeRequests.push(String(init?.body ?? '{}'))
+        if (smokeModelCalls === 1) {
+          return smokeSse({
+            id: 'smoke-1',
+            object: 'chat.completion.chunk',
+            created: 1,
+            model: 'mock',
+            usage: { prompt_tokens: 700, completion_tokens: 30, total_tokens: 730 },
+            choices: [
+              {
+                index: 0,
+                delta: {
+                  role: 'assistant',
+                  tool_calls: [
+                    {
+                      index: 0,
+                      id: 'smoke-call-1',
+                      type: 'function',
+                      function: {
+                        name: 'write_file',
+                        arguments: JSON.stringify({
+                          path: 'smoke.txt',
+                          instructions: 'Create the smoke test file.',
+                          content: 'Smoke test file.\n',
+                        }),
+                      },
+                    },
+                  ],
+                },
+                finish_reason: 'tool_calls',
+              },
+            ],
+          })
+        }
+        return smokeSse({
+          id: 'smoke-2',
+          object: 'chat.completion.chunk',
+          created: 2,
+          model: 'mock',
+          usage: { prompt_tokens: 900, completion_tokens: 20, total_tokens: 920 },
+          choices: [
+            {
+              index: 0,
+              delta: { role: 'assistant', content: 'Created smoke.txt.' },
+              finish_reason: 'stop',
+            },
+          ],
+        })
+      }) as unknown as typeof fetch
+    }
+
     registerHandlers()
 
     mainWindow = createWindow()
@@ -256,47 +372,214 @@ if (!isSmokeTest && !app.requestSingleInstanceLock()) {
     })
 
     if (isSmokeTest) {
-      const fail = setTimeout(() => app.exit(1), 20_000)
       const window = mainWindow
-      window.webContents.once('did-finish-load', () => {
+      let stage = 0
+      let finished = false
+      const finish = (code: number, result?: unknown) => {
+        if (finished) return
+        finished = true
+        smokeFinishing = true
         clearTimeout(fail)
-        // A pass means the window, the preload bridge AND the interface came
-        // up: the page has to have drawn a turn or the empty state, which only
-        // happens once the renderer scripts have run.
-        setTimeout(async () => {
-          const probe = await window.webContents
+        if (result !== undefined) console.log('[smoke]', JSON.stringify(result))
+        try {
+          if (!window.isDestroyed()) window.destroy()
+        } catch {}
+        try {
+          host?.dispose()
+        } catch {}
+        if (smokeRoot) {
+          try {
+            rmSync(smokeRoot, {
+              recursive: true,
+              force: true,
+              maxRetries: 3,
+              retryDelay: 100,
+            })
+          } catch {
+            // Chromium can still hold its profile files for a moment.
+          }
+        }
+        app.exit(code)
+      }
+      const fail = setTimeout(() => {
+        console.error('[smoke] timed out')
+        finish(1)
+      }, 45_000)
+
+      window.webContents.on('did-finish-load', () => {
+        if (stage === 0) {
+          // Set the folder the same way the folder picker does, then reload so
+          // the renderer boots with it exactly as it would for a real user.
+          stage = 1
+          void window.webContents
             .executeJavaScript(
-              `JSON.stringify({
+              `localStorage.setItem('turbocode.cwd', ${JSON.stringify(smokeWorkspace)}); location.reload();`,
+            )
+            .catch((error: Error) => {
+              console.error('[smoke] reload failed:', error?.message ?? error)
+              finish(1)
+            })
+          return
+        }
+        if (stage !== 1) return
+        stage = 2
+        void (async () => {
+          try {
+            const outcome = await window.webContents.executeJavaScript(`(async () => {
+              const waitFor = async (check, label, timeout = 15000) => {
+                const started = Date.now()
+                while (Date.now() - started < timeout) {
+                  if (check()) return true
+                  await new Promise((resolve) => setTimeout(resolve, 50))
+                }
+                throw new Error('Timed out waiting for ' + label)
+              }
+              await waitFor(
+                () =>
+                  document.getElementById('connection-select')?.value &&
+                  document.getElementById('prompt') &&
+                  !document.getElementById('settings')?.open,
+                'boot',
+              )
+              document.getElementById('prompt').value = ${JSON.stringify(smokePrompt)}
+              document.getElementById('composer').requestSubmit()
+              await waitFor(
+                () =>
+                  document.querySelector('#transcript .turn.user') &&
+                  document.querySelectorAll('#transcript .tool').length > 0 &&
+                  document.querySelector('#transcript .agent-text') &&
+                  !document.getElementById('send').disabled &&
+                  document.querySelectorAll('#thread-list .thread-title').length > 0,
+                'turn completion',
+              )
+              await new Promise((resolve) => setTimeout(resolve, 150))
+              const texts = (selector) =>
+                [...document.querySelectorAll(selector)].map((node) => node.textContent)
+              return JSON.stringify({
                 bridge: typeof window.turbocode?.runTurn === 'function',
                 drawn: Boolean(document.querySelector('.empty, .turn')),
                 scripts: document.scripts.length,
-              })`,
-            )
-            .catch(() => '{}')
-          const result = JSON.parse(probe || '{}')
-          // The parser ships as a wasm file beside the executable, which is the
-          // part of packaging that is easiest to get wrong, so the smoke test
-          // loads it for real instead of trusting the file list.
-          const parser = await import('@turbocode/code-map/init-node')
-            .then((module) => module.initTreeSitterForNode())
-            .then(() => true)
-            .catch((error: Error) => {
-              console.error('[smoke] parser failed:', error?.message ?? error)
-              return false
+                connectionSelected: document.getElementById('connection-select')?.value ?? '',
+                settingsOpen: Boolean(document.getElementById('settings')?.open),
+                projectName: document.getElementById('project-name')?.textContent ?? '',
+                status: document.getElementById('status')?.textContent ?? '',
+                sendDisabled: Boolean(document.getElementById('send')?.disabled),
+                user: document.querySelector('#transcript .turn.user .bubble')?.textContent ?? '',
+                toolNames: texts('#transcript .tool-name'),
+                toolTargets: texts('#transcript .tool-target'),
+                toolOk: [...document.querySelectorAll('#transcript .tool')].map((node) =>
+                  node.classList.contains('ok'),
+                ),
+                diffCounts: texts('#transcript .diff-counts'),
+                diffAdds: texts('#transcript .diff-row.add .diff-text'),
+                resultTexts: [...document.querySelectorAll('#transcript .tool-result')].map((node) => ({
+                  hidden: node.hidden,
+                  text: node.textContent,
+                })),
+                agentTexts: texts('#transcript .agent-text'),
+                threads: texts('#thread-list .thread-title'),
+                checkpointsHidden: document.getElementById('checkpoints-section')?.hidden ?? true,
+                checkpointCount: document.querySelectorAll('#checkpoint-list .checkpoint').length,
+                contextLeft: document.getElementById('context-left')?.textContent ?? '',
+              })
+            })()`)
+            const result = JSON.parse(outcome || '{}') as Record<string, any>
+            const smokeFile = smokeWorkspace ? path.join(smokeWorkspace, 'smoke.txt') : ''
+            const fileText =
+              smokeFile && existsSync(smokeFile)
+                ? readFileSync(smokeFile, 'utf8')
+                : null
+            const threads = await host.listThreads()
+            const checkpoints = threads[0]
+              ? await host.listCheckpoints({ threadId: threads[0].id })
+              : []
+            // The parser ships as a wasm file beside the executable, which is
+            // the part of packaging that is easiest to get wrong, so the smoke
+            // test loads it for real instead of trusting the file list.
+            const parser = await import('@turbocode/code-map/init-node')
+              .then((module) => module.initTreeSitterForNode())
+              .then(() => true)
+              .catch((error: Error) => {
+                console.error('[smoke] parser failed:', error?.message ?? error)
+                return false
+              })
+            const toolNames: string[] = Array.isArray(result.toolNames)
+              ? result.toolNames
+              : []
+            const toolTargets: string[] = Array.isArray(result.toolTargets)
+              ? result.toolTargets
+              : []
+            const toolOk: boolean[] = Array.isArray(result.toolOk)
+              ? result.toolOk
+              : []
+            const diffAdds: string[] = Array.isArray(result.diffAdds)
+              ? result.diffAdds
+              : []
+            const resultTexts: any[] = Array.isArray(result.resultTexts)
+              ? result.resultTexts
+              : []
+            const agentTexts: string[] = Array.isArray(result.agentTexts)
+              ? result.agentTexts
+              : []
+            const renderedThreads: string[] = Array.isArray(result.threads)
+              ? result.threads
+              : []
+            const ok =
+              result.bridge === true &&
+              result.drawn === true &&
+              result.scripts === 4 &&
+              result.connectionSelected === smokeConnectionId &&
+              result.settingsOpen === false &&
+              result.projectName === 'workspace' &&
+              result.status === 'Ready' &&
+              result.sendDisabled === false &&
+              result.user === smokePrompt &&
+              toolNames.includes('write_file') &&
+              toolTargets.includes('smoke.txt') &&
+              toolOk.length > 0 &&
+              toolOk.every(Boolean) &&
+              diffAdds.some((line) => line.includes('Smoke test file.')) &&
+              resultTexts.some(
+                (entry) =>
+                  entry &&
+                  entry.hidden === false &&
+                  String(entry.text ?? '').includes('Created file successfully.'),
+              ) &&
+              agentTexts.some((line) => line.includes('Created smoke.txt.')) &&
+              renderedThreads.length === 1 &&
+              result.checkpointsHidden === false &&
+              result.checkpointCount === 1 &&
+              fileText === 'Smoke test file.\n' &&
+              threads.length === 1 &&
+              checkpoints.length === 1 &&
+              smokeModelCalls === 2 &&
+              smokeRequests.length === 2 &&
+              smokeRequests[0]!.includes(smokePrompt) &&
+              smokeRequests[1]!.includes('Created file successfully.') &&
+              parser
+            finish(ok ? 0 : 1, {
+              ...result,
+              modelCalls: smokeModelCalls,
+              fileText,
+              savedThreads: threads.length,
+              savedCheckpoints: checkpoints.length,
+              parser,
+              ok,
             })
-          const ok =
-            result.bridge === true &&
-            result.drawn === true &&
-            result.scripts === 4 &&
-            parser
-          console.log('[smoke]', JSON.stringify(result))
-          app.exit(ok ? 0 : 1)
-        }, 800)
+          } catch (error) {
+            console.error(
+              '[smoke] turn failed:',
+              String((error as Error)?.message ?? error),
+            )
+            finish(1)
+          }
+        })()
       })
     }
   })
 
   app.on('window-all-closed', () => {
+    if (smokeFinishing) return
     if (process.platform !== 'darwin') app.quit()
   })
 
