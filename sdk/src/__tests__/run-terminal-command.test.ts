@@ -215,6 +215,30 @@ describe('terminal command process diagnostics', () => {
     }
   })
 
+  test('sets UTF-8 Python output encoding on Windows unless the user set one', async () => {
+    if (process.platform !== 'win32') return
+    const encoding = async (overrides: {
+      env?: NodeJS.ProcessEnv
+      scrubEnvironmentKeys?: string[]
+    }) => {
+      const result = await runTerminalCommand({
+        command: 'printf "enc=%s" "$PYTHONIOENCODING"',
+        process_type: 'SYNC',
+        cwd: process.cwd(),
+        timeout_seconds: 10,
+        ...overrides,
+      })
+      return JSON.stringify(result)
+    }
+    // The test host may already export one; the command must still get it.
+    expect(
+      await encoding({ scrubEnvironmentKeys: ['PYTHONIOENCODING'] }),
+    ).toContain('enc=utf-8')
+    expect(
+      await encoding({ env: { PYTHONIOENCODING: 'latin-1' } }),
+    ).toContain('enc=latin-1')
+  })
+
   test('uses broker output and completion without spawning directly', async () => {
     const stdout = new PassThrough()
     const stderr = new PassThrough()
