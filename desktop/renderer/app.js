@@ -254,6 +254,15 @@ const addImageFiles = async (files) => {
   renderImagePreviews()
 }
 
+const imagesFromPicker = (picker) => {
+  const files =
+    picker?.files && typeof picker.files.length === 'number'
+      ? Array.from(picker.files)
+      : []
+  if (picker) picker.value = ''
+  return files
+}
+
 const imagesFromClipboard = (clipboardData) => {
   if (!clipboardData) return []
   const files = []
@@ -1729,6 +1738,16 @@ el('prompt').addEventListener('paste', (event) => {
   const files = imagesFromClipboard(event.clipboardData)
   if (!files.length) return
   event.preventDefault()
+  return addImageFiles(files)
+})
+
+el('attach-image').onclick = () => {
+  el('image-picker').click()
+}
+
+el('image-picker').addEventListener('change', () => {
+  const files = imagesFromPicker(el('image-picker'))
+  if (!files.length) return
   return addImageFiles(files)
 })
 

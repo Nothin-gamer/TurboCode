@@ -206,6 +206,7 @@ export class ElementNode {
   hidden = false
   disabled = false
   open = false
+  files: unknown[] = []
   scrollTop = 0
   scrollHeight = 0
   clientHeight = 0

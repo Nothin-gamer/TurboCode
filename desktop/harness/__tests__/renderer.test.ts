@@ -882,6 +882,97 @@ test('pastes an image into the composer, previews it and sends an image-only tur
   expect(norm(transcript)).toContain('Finished.')
 })
 
+test('attaches image files from the composer button through the preview and limit path', async () => {
+  const bridge = makeBridge({ connections: [connection()] })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  await renderer.flush()
+  const doc = renderer.document
+  const bar = doc.querySelector('.composer-bar')!
+  const attach = doc.getElementById('attach-image')!
+  const picker = doc.getElementById('image-picker')!
+  const previews = doc.getElementById('image-previews')!
+  expect(attach).not.toBeNull()
+  expect(attach.type).toBe('button')
+  expect(attach.title).toBe('Attach images')
+  expect(attach.getAttribute('aria-label')).toBe('Attach images')
+  expect(picker.tagName).toBe('INPUT')
+  expect(picker.type).toBe('file')
+  expect(picker.getAttribute('accept')).toBe(
+    'image/png,image/jpeg,image/gif,image/webp',
+  )
+  expect(picker.hasAttribute('multiple')).toBe(true)
+  const ids = bar.querySelectorAll('button').map((button) => button.id)
+  expect(ids.indexOf('attach-image')).toBe(ids.indexOf('send') - 1)
+
+  let opened = 0
+  ;(picker as any).click = async () => {
+    opened += 1
+  }
+  await attach.click()
+  expect(opened).toBe(1)
+
+  const textFile = fakeFile('notes.txt', 'text/plain')
+  picker.value = 'notes.txt'
+  picker.files = [textFile]
+  await fire(picker, { type: 'change' })
+  await renderer.flush()
+  expect(picker.value).toBe('')
+  expect(norm(doc.getElementById('transcript'))).toContain(
+    'Only PNG, JPEG, GIF and WebP images can be attached.',
+  )
+  expect(previews.hidden).toBe(true)
+
+  const png = fakeFile('picked.png', 'image/png')
+  picker.value = 'picked.png'
+  picker.files = [png]
+  await fire(picker, { type: 'change' })
+  await renderer.flush()
+  expect(picker.value).toBe('')
+  expect(previews.hidden).toBe(false)
+  expect(previews.querySelectorAll('.image-preview')).toHaveLength(1)
+  expect(previews.querySelector('.image-thumb')!.src).toBe(
+    `data:image/png;base64,${pngBase64}`,
+  )
+  expect(previews.querySelector('.image-thumb')!.alt).toBe('picked.png')
+  expect(previews.querySelector('.image-remove')!.title).toBe('Remove picked.png')
+
+  picker.value = 'picked.png'
+  picker.files = [png]
+  await fire(picker, { type: 'change' })
+  await renderer.flush()
+  expect(previews.querySelectorAll('.image-preview')).toHaveLength(2)
+
+  const extras = Array.from({ length: 9 }, (_, index) =>
+    fakeFile(`extra-${index}.png`, 'image/png'),
+  )
+  picker.value = 'extras'
+  picker.files = extras
+  await fire(picker, { type: 'change' })
+  await renderer.flush()
+  expect(previews.querySelectorAll('.image-preview')).toHaveLength(10)
+  expect(norm(doc.getElementById('transcript'))).toContain(
+    'A message can include at most 10 images.',
+  )
+
+  await doc.getElementById('composer')!.requestSubmit()
+  await renderer.flush(40)
+  expect(bridge.calls.runTurn?.[0]).toMatchObject({
+    prompt: 'See attached image(s)',
+    cwd: 'C:/workspace',
+    connectionId: 'c1',
+  })
+  expect(bridge.calls.runTurn?.[0]?.images).toHaveLength(10)
+  expect(bridge.calls.runTurn?.[0]?.images[0]).toEqual({
+    data: pngBase64,
+    mediaType: 'image/png',
+    name: 'picked.png',
+  })
+  expect(previews.hidden).toBe(true)
+})
+
 test('drops images onto the window with an overlay and keeps them on a failed send', async () => {
   const bridge = makeBridge({ connections: [connection()] })
   const renderer = createRenderer({

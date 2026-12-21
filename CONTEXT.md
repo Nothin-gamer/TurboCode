@@ -314,10 +314,15 @@ The largest item. Build in this order so the app is usable early:
       diff card instead of filling its result block, and text received just before `turn-end`
       was lost when the live turn cleared before the animation frame; `renderDiff` also now
       counts an empty old file as zero removed lines.
-- [x] Image input in the composer: users can paste a screenshot (Ctrl V in the prompt box)
-      or drop image files anywhere over the window. Accepted types are PNG, JPEG, GIF and
-      WebP; a dropped or pasted image is read in the renderer as bytes, base64-encoded, and
-      shown as a small thumbnail strip above the textarea with a remove button. A drag shows
+- [x] Image input in the composer: users can paste a screenshot (Ctrl V in the prompt box),
+      drop image files anywhere over the window, or click the attach-image button (`#attach-image`)
+      next to Send to pick one or more image files. The button opens the hidden multiple
+      `#image-picker` file input (accepting PNG, JPEG, GIF and WebP); its change handler resets
+      the picker value so the same file can be chosen again and passes the files to the same
+      `addImageFiles` path as paste and drop, so previews, limits, compression and validation
+      stay identical. Accepted types are PNG, JPEG, GIF and WebP; a dropped, pasted or picked
+      image is read in the renderer as bytes, base64-encoded, and shown as a small thumbnail
+      strip above the textarea with a remove button. A drag shows
       a full-window `Drop images to attach` overlay; a drop with only non-image files shows
       `Only PNG, JPEG, GIF and WebP images can be attached.` Pasting plain text is untouched.
       Limits mirror `common/src/constants/images.ts`: source file up to 10 MB, base64 up to
@@ -542,6 +547,19 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
 ---
 
 ## 10. Verification log
+
+- 2026-12-21 — Attach-image button in the desktop composer. `index.html` adds `#attach-image`
+  next to Send and a hidden multiple `#image-picker` accepting PNG, JPEG, GIF and WebP.
+  `app.js` opens the picker from the button, reads its files through `imagesFromPicker` (which
+  resets the input value so the same file can be chosen again) and sends them to the existing
+  `addImageFiles` path, reusing the preview strip, count/size limits, compression and
+  validation. `styles.css` styles the attach button with the existing `.icon-button` base.
+  Fake DOM (`dom.ts`) gained `files`; `renderer.test.ts` grew to 8 tests (158 assertions),
+  adding a test that opens the picker, rejects a non-image through the same notice, attaches
+  and reattaches a PNG, stops at 10 images with the limit notice, and sends a 10-image turn.
+  Checks: `cd desktop && bun test harness` -> 35 pass (320 assertions);
+  `bun run --cwd=desktop build` succeeded. Not run in a real Electron window or through the
+  native file dialog; the new button's appearance was not visually checked.
 
 - 2026-12-21 — Paste, drop and preview images in the desktop composer. Added `RunImage` and
   `RunTurnInput.images` in `desktop/harness/protocol.ts`; `desktop/harness/images.ts` with

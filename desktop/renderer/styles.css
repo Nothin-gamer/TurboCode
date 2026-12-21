@@ -789,6 +789,18 @@ kbd {
   font-size: 13px;
 }
 
+.attach-image {
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  font-size: 17px;
+  line-height: 1;
+}
+
+.attach-image:hover {
+  border-color: #2b3446;
+}
+
 /* ------------------------------------------------------------- empty state */
 
 .empty {

@@ -45,12 +45,14 @@
         <div id="transcript" class="transcript" aria-live="polite"></div>
         <form id="composer" class="composer">
           <div id="image-previews" class="image-previews" hidden></div>
+          <input id="image-picker" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden />
           <textarea id="prompt" rows="1" placeholder="Ask for a change, a fix, or an explanation…" spellcheck="false"></textarea>
           <div class="composer-bar">
             <select id="connection-select" class="model-select" title="Provider connection"></select>
             <select id="effort-select" class="effort-select" title="Reasoning effort"></select>
             <div class="composer-hint"><kbd>Enter</kbd> to send · <kbd>Shift Enter</kbd> for a new line</div>
             <button id="stop" type="button" class="stop" hidden>Stop</button>
+            <button id="attach-image" type="button" class="icon-button attach-image" title="Attach images" aria-label="Attach images">＋</button>
             <button id="send" type="submit" class="send">Send</button>
           </div>
         </form>
