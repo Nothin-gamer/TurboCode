@@ -1,7 +1,12 @@
 import type { RunState } from '../../sdk/src/run-state'
 import type { PrintModeEvent } from '../../common/src/types/print-mode'
 
-export type { McpServerInput, McpServerView } from './mcp'
+export type {
+  McpServerInput,
+  McpServerStatus,
+  McpServerView,
+  McpToolView,
+} from './mcp'
 export type { LocalModelServer } from './local-models'
 export type { ExportFormat, ThreadSearchResult } from './session-tools'
 
@@ -201,6 +206,8 @@ export type DesktopBridge = {
   listMcpServers(): Promise<import('./mcp').McpServerView[]>
   addMcpServer(input: import('./mcp').McpServerInput): Promise<import('./mcp').McpServerView[]>
   removeMcpServer(input: { name: string }): Promise<import('./mcp').McpServerView[]>
+  /** Connect to one saved server and return the list with its fresh status and tools. */
+  checkMcpServer(input: { name: string }): Promise<import('./mcp').McpServerView[]>
 
   /** Read-only view of the working folder, for the file panel. */
   listFiles(input: { cwd: string }): Promise<FileEntry[]>

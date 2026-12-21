@@ -179,11 +179,23 @@ const registerHandlers = () => {
       command: raw?.command,
       args: Array.isArray(raw?.args) ? raw.args : undefined,
       url: raw?.url,
+      env:
+        raw?.env && typeof raw.env === 'object' && !Array.isArray(raw.env)
+          ? raw.env
+          : undefined,
+      headers:
+        raw?.headers && typeof raw.headers === 'object' && !Array.isArray(raw.headers)
+          ? raw.headers
+          : undefined,
     }),
   )
 
   ipcMain.handle('mcp:remove', (_event, raw: { name: string }) =>
     host.removeMcpServer(requireString(raw?.name, 'A server')),
+  )
+
+  ipcMain.handle('mcp:check', (_event, raw: { name: string }) =>
+    host.checkMcpServer({ name: requireString(raw?.name, 'A server') }),
   )
 
   ipcMain.handle(

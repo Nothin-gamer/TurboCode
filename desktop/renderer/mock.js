@@ -101,15 +101,36 @@
         type: input.type,
         command: input.command,
         args: input.args ?? [],
+        env: input.env ?? {},
         url: input.url,
+        headers: input.headers ?? {},
+        status: 'unknown',
+        tools: [],
       })
-      return [...mcpServers]
+      return mcpServers.map((server) => ({ ...server }))
     },
 
     removeMcpServer: async ({ name }) => {
       const index = mcpServers.findIndex((entry) => entry.name === name)
       if (index >= 0) mcpServers.splice(index, 1)
-      return [...mcpServers]
+      return mcpServers.map((server) => ({ ...server }))
+    },
+
+    checkMcpServer: async ({ name }) => {
+      return mcpServers.map((server) =>
+        server.name === name
+          ? {
+              ...server,
+              status: 'ready',
+              tools: [
+                { name: 'search_notes', description: 'Find notes that match a phrase' },
+                { name: 'add_note', description: 'Save a new note' },
+              ],
+              checkedAt: new Date().toISOString(),
+              durationMs: 24,
+            }
+          : { ...server },
+      )
     },
 
     listFiles: async () => [

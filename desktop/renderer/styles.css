@@ -1064,17 +1064,25 @@ kbd {
 }
 
 .connection-form input,
-.connection-form select {
+.connection-form select,
+.connection-form textarea {
   padding: 8px 10px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--panel-2);
   outline: none;
   font-size: 13px;
+  font-family: inherit;
+}
+
+.connection-form textarea {
+  resize: vertical;
+  min-height: 46px;
 }
 
 .connection-form input:focus,
-.connection-form select:focus {
+.connection-form select:focus,
+.connection-form textarea:focus {
   border-color: #33405a;
 }
 
@@ -1614,6 +1622,81 @@ kbd {
 .mcp .connection-form {
   padding: 8px 0 0;
   border-top: none;
+}
+
+.mcp .connection-form label[hidden] {
+  display: none;
+}
+
+.mcp-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mcp-env-summary {
+  font-family: var(--mono);
+}
+
+.mcp-status {
+  white-space: normal;
+  line-height: 1.4;
+}
+
+.mcp-status-ready {
+  color: #7fd6a4;
+}
+
+.mcp-status-error {
+  color: #ffb4ab;
+}
+
+.mcp-status-checking,
+.mcp-status-unknown {
+  color: var(--faint);
+}
+
+.mcp-tools {
+  flex-basis: 100%;
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mcp-tool {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: 6px;
+  background: var(--panel-2);
+  font-size: 11.5px;
+  min-width: 0;
+}
+
+.mcp-tool code {
+  font-family: var(--mono);
+  color: var(--text);
+  flex-shrink: 0;
+}
+
+.mcp-tool span {
+  color: var(--faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.mcp-no-tools,
+.mcp-tool-more {
+  flex-basis: 100%;
+  color: var(--faint);
+  font-size: 11.5px;
 }
 
 /* Checkpoints in the sidebar */

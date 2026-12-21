@@ -1046,6 +1046,19 @@ const renderConnections = () => {
 
 /* ------------------------------------------------------------------- mcp */
 
+const mcpStatusText = (server) => {
+  if (server.checking) return 'Checking…'
+  if (server.status === 'ready') {
+    const count = Array.isArray(server.tools) ? server.tools.length : 0
+    const took = typeof server.durationMs === 'number' ? ` · ${server.durationMs} ms` : ''
+    return `Ready · ${count} tool${count === 1 ? '' : 's'}${took}`
+  }
+  if (server.status === 'error') {
+    return `Failed${server.error ? `: ${server.error}` : ''}`
+  }
+  return 'Not checked'
+}
+
 const renderMcp = () => {
   const list = el('mcp-list')
   list.innerHTML = ''
@@ -1072,7 +1085,35 @@ const renderMcp = () => {
         : `${server.type.toUpperCase()} ${server.url ?? ''}`
     meta.append(name, detail)
 
+    const keys = Object.keys(
+      (server.type === 'stdio' ? server.env : server.headers) ?? {},
+    )
+    if (keys.length) {
+      const values = document.createElement('small')
+      values.className = 'mcp-env-summary'
+      values.textContent = `${server.type === 'stdio' ? 'Env' : 'Headers'}: ${keys.join(', ')}`
+      meta.append(values)
+    }
+
+    const status = document.createElement('small')
+    const statusKind = server.checking ? 'checking' : server.status || 'unknown'
+    status.className = `mcp-status mcp-status-${statusKind}`
+    status.textContent = mcpStatusText(server)
+    if (server.error) status.title = server.error
+    meta.append(status)
+
+    const actions = document.createElement('div')
+    actions.className = 'mcp-actions'
+
+    const check = document.createElement('button')
+    check.type = 'button'
+    check.className = 'ghost'
+    check.textContent = 'Check'
+    check.title = `Connect to ${server.name} and list its tools`
+    check.onclick = () => void checkMcpServer(server.name)
+
     const remove = document.createElement('button')
+    remove.type = 'button'
     remove.className = 'ghost'
     remove.textContent = 'Remove'
     remove.onclick = async () => {
@@ -1080,14 +1121,86 @@ const renderMcp = () => {
       renderMcp()
     }
 
-    item.append(meta, remove)
+    actions.append(check, remove)
+    item.append(meta, actions)
+
+    if (server.status === 'ready') {
+      const tools = Array.isArray(server.tools) ? server.tools : []
+      if (tools.length) {
+        const toolList = document.createElement('ul')
+        toolList.className = 'mcp-tools'
+        for (const tool of tools.slice(0, 50)) {
+          const entry = document.createElement('li')
+          entry.className = 'mcp-tool'
+          const toolName = document.createElement('code')
+          toolName.textContent = tool.name
+          entry.append(toolName)
+          if (tool.description) {
+            const description = document.createElement('span')
+            description.textContent = tool.description
+            entry.title = tool.description
+            entry.append(description)
+          }
+          toolList.append(entry)
+        }
+        if (tools.length > 50) {
+          const more = document.createElement('li')
+          more.className = 'notice mcp-tool-more'
+          more.textContent = `and ${tools.length - 50} more`
+          toolList.append(more)
+        }
+        item.append(toolList)
+      } else {
+        const empty = document.createElement('small')
+        empty.className = 'mcp-no-tools'
+        empty.textContent = 'The server is reachable but offers no tools.'
+        item.append(empty)
+      }
+    }
+
     list.append(item)
+  }
+}
+
+const checkMcpServer = async (serverName) => {
+  if (!state.mcp.some((server) => server.name === serverName && !server.checking)) return
+  state.mcp = state.mcp.map((server) =>
+    server.name === serverName ? { ...server, checking: true } : server,
+  )
+  renderMcp()
+  try {
+    const updated = await api.checkMcpServer({ name: serverName })
+    if (Array.isArray(updated)) state.mcp = updated
+  } catch (error) {
+    state.mcp = state.mcp.map((server) =>
+      server.name === serverName
+        ? {
+            ...server,
+            checking: false,
+            status: 'error',
+            error: String(error?.message ?? error),
+            tools: [],
+          }
+        : server,
+    )
+  }
+  renderMcp()
+}
+
+const checkUncheckedMcp = async () => {
+  const pending = state.mcp
+    .filter((server) => !server.status || server.status === 'unknown')
+    .map((server) => server.name)
+  for (const serverName of pending) {
+    if (!state.mcp.some((server) => server.name === serverName)) continue
+    await checkMcpServer(serverName)
   }
 }
 
 const refreshMcp = async () => {
   state.mcp = await api.listMcpServers().catch(() => [])
   renderMcp()
+  void checkUncheckedMcp()
 }
 
 /* ---------------------------------------------------------------- threads */
@@ -2434,6 +2547,20 @@ el('connection-form').addEventListener('submit', async (event) => {
   }
 })
 
+const parseKeyValueLines = (text) => {
+  const values = {}
+  for (const rawLine of String(text ?? '').split(/\r?\n/)) {
+    const line = rawLine.trim()
+    if (!line) continue
+    const match = /^([^=:]+)[=:](.*)$/.exec(line)
+    if (!match) throw new Error(`Each line needs NAME=value: ${line}`)
+    const key = match[1].trim()
+    if (!key) throw new Error('Each line needs a name before = or :.')
+    values[key] = match[2].trim()
+  }
+  return values
+}
+
 el('mcp-form').addEventListener('submit', async (event) => {
   event.preventDefault()
   const errorLine = el('mcp-error')
@@ -2449,15 +2576,22 @@ el('mcp-form').addEventListener('submit', async (event) => {
       if (!parts.length) throw new Error('A local server needs a command to run.')
       input.command = parts[0]
       input.args = parts.slice(1)
+      const env = parseKeyValueLines(el('mcp-env').value)
+      if (Object.keys(env).length) input.env = env
     } else {
       input.url = el('mcp-url').value.trim()
+      const headers = parseKeyValueLines(el('mcp-headers').value)
+      if (Object.keys(headers).length) input.headers = headers
     }
 
     state.mcp = await api.addMcpServer(input)
     renderMcp()
     el('mcp-name').value = ''
     el('mcp-command').value = ''
+    el('mcp-env').value = ''
     el('mcp-url').value = ''
+    el('mcp-headers').value = ''
+    void checkUncheckedMcp()
   } catch (error) {
     errorLine.textContent = String(error?.message ?? error)
     errorLine.hidden = false
@@ -2467,7 +2601,9 @@ el('mcp-form').addEventListener('submit', async (event) => {
 el('mcp-type').addEventListener('change', () => {
   const stdio = el('mcp-type').value === 'stdio'
   el('mcp-command-field').hidden = !stdio
+  el('mcp-env-field').hidden = !stdio
   el('mcp-url-field').hidden = stdio
+  el('mcp-headers-field').hidden = stdio
 })
 
 el('field-provider').addEventListener('change', syncProviderFields)

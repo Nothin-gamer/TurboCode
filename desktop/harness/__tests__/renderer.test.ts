@@ -97,12 +97,21 @@ const makeBridge = (
     exportThread?: (input: any) => Promise<any>
     branchThread?: (input: any) => Promise<any>
     listFiles?: (input: any) => Promise<any[]>
+    mcpServers?: any[]
+    checkMcpServer?: (input: any) => Promise<any[]>
     chooseDirectory?: string
   } = {},
 ) => {
   const connections = [...(options.connections ?? [])]
   const threads = [...(options.threads ?? [])]
   const checkpoints = options.checkpoints ?? {}
+  const mcpServers = (options.mcpServers ?? []).map((server) => ({
+    env: server.type === 'stdio' ? (server.env ?? {}) : undefined,
+    headers: server.type === 'stdio' ? undefined : (server.headers ?? {}),
+    status: 'unknown',
+    tools: [],
+    ...server,
+  }))
   const listeners = new Set<(event: any) => void>()
   const calls: Record<string, any[]> = {}
   const record = (name: string, value?: any) => {
@@ -189,14 +198,45 @@ const makeBridge = (
     },
     async listMcpServers() {
       record('listMcpServers')
-      return []
+      return mcpServers.map((server) => ({ ...server }))
     },
     async addMcpServer(input: any) {
       record('addMcpServer', input)
-      return []
+      mcpServers.push({
+        name: input.name,
+        type: input.type,
+        command: input.command,
+        args: input.args ?? [],
+        env: input.type === 'stdio' ? (input.env ?? {}) : undefined,
+        url: input.url,
+        headers: input.type === 'stdio' ? undefined : (input.headers ?? {}),
+        status: 'unknown',
+        tools: [],
+      })
+      return mcpServers.map((server) => ({ ...server }))
     },
-    async removeMcpServer() {
-      return []
+    async removeMcpServer(input: any) {
+      record('removeMcpServer', input)
+      const index = mcpServers.findIndex((entry) => entry.name === input?.name)
+      if (index >= 0) mcpServers.splice(index, 1)
+      return mcpServers.map((server) => ({ ...server }))
+    },
+    async checkMcpServer(input: any) {
+      record('checkMcpServer', input)
+      if (options.checkMcpServer) return options.checkMcpServer(input)
+      const updated = mcpServers.map((server) =>
+        server.name === input.name
+          ? {
+              ...server,
+              status: 'ready',
+              tools: [{ name: 'preview_tool' }],
+              checkedAt: now,
+              durationMs: 5,
+            }
+          : server,
+      )
+      mcpServers.splice(0, mcpServers.length, ...updated)
+      return updated.map((server) => ({ ...server }))
     },
     async listFiles(input: any) {
       record('listFiles', input)
@@ -1676,4 +1716,122 @@ test('refreshes the file tree for external changes and opens a file in the syste
   await doc.getElementById('close-files')!.click()
   await renderer.flush()
   expect(bridge.calls.watchFiles?.at(-1)).toEqual({ cwd: null })
+})
+
+test('saves MCP env values and headers, checks servers and shows status and tools', async () => {
+  const base = [
+    {
+      name: 'notes',
+      type: 'stdio',
+      command: 'bun',
+      args: ['notes-server.ts'],
+      env: { NOTES_TOKEN: 'saved-token' },
+      status: 'unknown',
+      tools: [],
+    },
+    {
+      name: 'broken',
+      type: 'http',
+      url: 'https://example.com/mcp',
+      headers: { Authorization: 'Bearer old' },
+      status: 'error',
+      error: 'Connection refused',
+      tools: [],
+    },
+  ]
+  const bridge = makeBridge({
+    connections: [connection()],
+    mcpServers: base,
+    checkMcpServer: async (input) => [
+      {
+        ...base[0],
+        status: 'ready',
+        tools: [
+          { name: 'search_notes', description: 'Search saved notes' },
+          { name: 'add_note', description: 'Save a note' },
+        ],
+        checkedAt: now,
+        durationMs: 32,
+      },
+      {
+        ...base[1],
+        ...(input.name === 'broken' ? { error: 'Still unreachable' } : {}),
+      },
+    ],
+  })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  await renderer.flush(40)
+  const doc = renderer.document
+
+  // Only the untested server is checked automatically at startup.
+  expect(bridge.calls.checkMcpServer).toHaveLength(1)
+  expect(bridge.calls.checkMcpServer?.[0]).toEqual({ name: 'notes' })
+
+  const list = doc.getElementById('mcp-list')!
+  const shown = norm(list)
+  expect(shown).toContain('Ready · 2 tools · 32 ms')
+  expect(shown).toContain('search_notes')
+  expect(shown).toContain('Search saved notes')
+  expect(shown).toContain('Env: NOTES_TOKEN')
+  expect(shown).toContain('Headers: Authorization')
+  expect(shown).toContain('Failed: Connection refused')
+  expect(shown).not.toContain('saved-token')
+  expect(shown).not.toContain('Bearer old')
+
+  const brokenRow = list
+    .querySelectorAll('li')
+    .find((item) => norm(item).includes('broken'))!
+  await findButton(brokenRow, 'Check').click()
+  await renderer.flush(40)
+  expect(bridge.calls.checkMcpServer).toHaveLength(2)
+  expect(bridge.calls.checkMcpServer?.[1]).toEqual({ name: 'broken' })
+  expect(norm(list)).toContain('Still unreachable')
+
+  doc.getElementById('mcp-name')!.value = 'local'
+  doc.getElementById('mcp-type')!.value = 'stdio'
+  doc.getElementById('mcp-command')!.value = 'bun local-server.ts'
+  doc.getElementById('mcp-env')!.value = 'API_TOKEN=abc=def\nMODE=fast'
+  await doc.getElementById('mcp-form')!.requestSubmit()
+  await renderer.flush(40)
+  expect(bridge.calls.addMcpServer?.at(-1)).toEqual({
+    name: 'local',
+    type: 'stdio',
+    command: 'bun',
+    args: ['local-server.ts'],
+    env: { API_TOKEN: 'abc=def', MODE: 'fast' },
+  })
+  expect(doc.getElementById('mcp-env')!.value).toBe('')
+  expect(doc.getElementById('mcp-env-field')!.hidden).toBe(false)
+
+  doc.getElementById('mcp-name')!.value = 'remote'
+  doc.getElementById('mcp-type')!.value = 'http'
+  await fire(doc.getElementById('mcp-type')!, { type: 'change' })
+  expect(doc.getElementById('mcp-command-field')!.hidden).toBe(true)
+  expect(doc.getElementById('mcp-env-field')!.hidden).toBe(true)
+  expect(doc.getElementById('mcp-headers-field')!.hidden).toBe(false)
+  doc.getElementById('mcp-url')!.value = 'https://example.com/mcp'
+  doc.getElementById('mcp-headers')!.value = 'Authorization: Bearer token\nX-Test=1'
+  await doc.getElementById('mcp-form')!.requestSubmit()
+  await renderer.flush(40)
+  expect(bridge.calls.addMcpServer?.at(-1)).toEqual({
+    name: 'remote',
+    type: 'http',
+    url: 'https://example.com/mcp',
+    headers: { Authorization: 'Bearer token', 'X-Test': '1' },
+  })
+
+  doc.getElementById('mcp-type')!.value = 'stdio'
+  await fire(doc.getElementById('mcp-type')!, { type: 'change' })
+  doc.getElementById('mcp-env')!.value = 'not a pair'
+  doc.getElementById('mcp-name')!.value = 'typo'
+  doc.getElementById('mcp-command')!.value = 'bun server.ts'
+  const before = bridge.calls.addMcpServer?.length ?? 0
+  await doc.getElementById('mcp-form')!.requestSubmit()
+  await renderer.flush(40)
+  expect(bridge.calls.addMcpServer?.length ?? 0).toBe(before)
+  expect(doc.getElementById('mcp-error')!.hidden).toBe(false)
+  expect(doc.getElementById('mcp-error')!.textContent).toContain('Each line needs NAME=value')
 })

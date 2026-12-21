@@ -139,7 +139,7 @@
 
       <section class="mcp">
         <h3>MCP servers</h3>
-        <p class="settings-note">Each server here joins every run and adds its tools to the agent. Two columns: the command and its arguments.</p>
+        <p class="settings-note">Each server here joins every run and adds its tools to the agent. Use Check to test a server and see its tools. Environment values and headers can use $NAME from your environment.</p>
         <ul id="mcp-list" class="connection-list"></ul>
         <form id="mcp-form" class="connection-form">
           <label>Name<input id="mcp-name" placeholder="notes" /></label>
@@ -151,7 +151,9 @@
             </select>
           </label>
           <label id="mcp-command-field">Command<input id="mcp-command" placeholder="npx.cmd -y some-mcp-server" /></label>
+          <label id="mcp-env-field">Environment (one NAME=value per line)<textarea id="mcp-env" rows="2" placeholder="API_KEY=your-key"></textarea></label>
           <label id="mcp-url-field" hidden>URL<input id="mcp-url" placeholder="https://example.com/mcp" /></label>
+          <label id="mcp-headers-field" hidden>Headers (one Name: value per line)<textarea id="mcp-headers" rows="2" placeholder="Authorization: Bearer your-key"></textarea></label>
           <div id="mcp-error" class="form-error" hidden></div>
           <button type="submit" class="send">Add server</button>
         </form>

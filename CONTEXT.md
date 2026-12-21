@@ -440,10 +440,27 @@ the terminal.
       a persistent `Older history shortened` card from the receipt with the reason and tokens
       before; the sidebar meter updates from usage events and the final result. Verified only
       against a scripted provider, not a live one.
-- [x] MCP add/remove: servers saved in `mcp.json` beside this app's data, validated with the
-      runtime's own schema, and merged into the root agent's `mcpServers` on every run — so a
-      saved server's tools are available in the next turn and a bad one fails that turn loudly
-      instead of silently. Untested against a real MCP server.
+- [x] MCP servers: saved in `mcp.json` beside this app's data, validated with the runtime's own
+      schema, and merged into the root agent's `mcpServers` on every run — so a saved server's
+      tools are available in the next turn and a bad one fails that turn loudly instead of
+      silently. Local entries keep `env` values and remote entries keep `headers` (both accept
+      `$NAME` references that the runtime substitutes from the process environment). Names are
+      checked before saving (environment names use letters, numbers and underscores; header
+      names use letters, numbers and dashes). `desktop/harness/mcp-probe.ts`
+      (`probeMcpServer`) opens a short-lived SDK client per check, so checking never touches the
+      runtime's shared client cache. It supports stdio, Streamable HTTP and SSE transports,
+      passes env/headers, captures local stderr, follows paginated `tools/list` with the shared
+      `listAllMcpTools` cap (200 tools, 20 pages), closes the client on success, failure or
+      timeout, and uses a 15 s default timeout (clamped 0.1–120 s; `HarnessHost` accepts
+      `mcpCheckTimeoutMs` or a per-call `timeoutMs` for checks). `McpServerView` now carries
+      `env`, `headers`, `status` (`unknown` | `ready` | `error`), `tools` (`{ name,
+      description? }[]`), `error`, `checkedAt` and `durationMs`. `host.checkMcpServer` stores
+      the latest result per server, drops it on add/remove, and ignores results that finish
+      after the server was removed or replaced. Settings adds an Environment textarea for local
+      servers and a Headers textarea for remote servers (one `NAME=value` or `Name: value` per
+      line), a Check button per server, auto-checks untouched servers after the list loads, and
+      shows the status, key names (values are not painted in the list), tool names with
+      descriptions, and failures.
 - [x] Crash recovery: the host snapshots the run state immediately at turn start and every
       5 s while it runs (`onStateSnapshot`) and saves the final state when the turn ends. A
       relaunch detects a saved mid-turn snapshot through `harness/recovery.ts`
@@ -476,6 +493,15 @@ the terminal.
       external-change refresh and the open-in-editor button. Verified with fake bridges and a
       temp folder only; not tried in a live Electron window, through the native save dialog, with
       a real external editor or from a packaged build.
+- [x] Real MCP checks: `harness/__tests__/mcp-real.test.ts` starts a real stdio MCP server
+      (`__tests__/fixtures/mcp-stdio-server.ts`) and a real Streamable HTTP MCP server on
+      127.0.0.1. It checks env pass-through and `$VAR` substitution, tool names/descriptions, a
+      missing/wrong env value (stderr included in the error), a tool-list error, a slow start
+      that times out, a header key with `$VAR` substitution, and a wrong header key being
+      refused. A manual live probe against `https://mcp.deepwiki.com/mcp` returned 3 tools and
+      `https://docs.mcp.cloudflare.com/mcp` returned 2 tools. Test files that replace
+      `globalThis.fetch` now restore it in `afterAll`, because Bun shares one global between
+      test files and the HTTP probe needs the real fetch.
 
 ### M6 — Cleanup (optional, only if requested)
 - [ ] Remove account-gated paths from the desktop bundle entirely.
@@ -503,6 +529,8 @@ the terminal.
 | D14 | Local model scan is loopback-only, user-triggered and fills the existing compatible form | No arbitrary host or port crosses the bridge, there is no background network traffic, and a missing server is a normal result. Model chips reuse the existing `openai-compatible` provider path instead of adding another provider branch. |
 | D15 | Session search, export and branch read saved state only and never call a provider | These tools work on history the app already has, so they cannot spend tokens or change a conversation behind the user's back; branching writes a new thread and leaves the source untouched. |
 | D16 | The folder watcher is main-process only, debounced and keyed by the open folder | A single watcher per open folder catches external edits without a poll loop; the renderer ignores events for another folder and compares normalized paths before refreshing the tree. |
+| D17 | MCP checks use a separate short-lived client with a timeout, not the runtime's shared client | Checking from settings must not close or disturb a server connection a running turn is using; closing after each check also stops slow local processes and keeps later checks fresh. |
+| D18 | MCP env values and headers are saved in `mcp.json` and returned in the view, but the settings list paints only key names | The config file is user-owned and the form needs values to round-trip; the list keeps secrets off screen while still showing which values exist. |
 
 ---
 
@@ -531,6 +559,9 @@ common/src/
   types/turbocode-byok.ts    account-level BYOK wire types (hosted path)
   util/messages.ts           message constructors used by the loop
 desktop/                     Electron host — to be rebuilt into the real app
+desktop/harness/
+  mcp.ts                     saved MCP servers, env/headers, view types
+  mcp-probe.ts               short-lived live MCP check (stdio/HTTP/SSE)
 ```
 
 ---
@@ -616,6 +647,27 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
 ---
 
 ## 10. Verification log
+
+- 2026-12-21 — MCP setup and real server checks. `harness/mcp.ts` now saves and shows `env`
+  (local) and `headers` (remote), validates their names, and adds `status`, `tools`, `error`,
+  `checkedAt` and `durationMs` to server views. New `harness/mcp-probe.ts` checks a server
+  with a short-lived SDK client (stdio, Streamable HTTP, SSE), substitutes `$NAME` values,
+  captures local stderr, follows paginated tool lists, closes on every path and times out
+  after 15 s by default. `host.ts` stores per-server check results, clears them on add/remove
+  and ignores stale results. `protocol.ts`, `preload.ts` and `main.ts` add
+  `checkMcpServer`/`mcp:check` and pass `env`/`headers` through `mcp:add`. Settings
+  (`index.html`, `app.js`, `styles.css`, `mock.js`) adds Environment and Headers textareas,
+  Check buttons, auto-check for unknown servers, status lines, key-name summaries and tool
+  lists with descriptions. Tests: new `harness/__tests__/mcp-real.test.ts` (3 tests, real
+  stdio fixture and real loopback Streamable HTTP server), `mcp.test.ts` grew to 4,
+  `renderer.test.ts` grew to 17; existing fetch-mocking test files now restore
+  `globalThis.fetch` in `afterAll`. Checks: `cd desktop && bun test harness` -> 65 pass
+  (575 assertions); `bun run --cwd=desktop build` succeeded. A temporary live probe returned
+  3 tools from `https://mcp.deepwiki.com/mcp` (ask_wiki_question, read_wiki_contents,
+  read_wiki_structure) and 2 tools from `https://docs.mcp.cloudflare.com/mcp`
+  (search_cloudflare_documentation, migrate_pages_to_workers_guide). Not viewed in a live
+  Electron window or through the IPC bridge; the new textareas/status/tool visuals were not
+  checked visually. MCP tool calls through a full agent turn were not run.
 
 - 2026-12-21 — Session tools and file work. Added `desktop/harness/session-tools.ts`
   (`matchThread`, `buildThreadExport`, `buildBranchState`) and

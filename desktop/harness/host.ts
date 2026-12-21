@@ -38,9 +38,11 @@ import {
   loadMcpServers,
   removeMcpServer as eraseMcpServer,
   toView as toMcpView,
+  type McpServerCheck,
   type McpServerInput,
   type McpServerView,
 } from './mcp'
+import { MCP_CHECK_TIMEOUT_MS, probeMcpServer } from './mcp-probe'
 import { createConnectionStore } from './connections'
 import {
   CheckpointStore,
@@ -147,7 +149,9 @@ export class HarnessHost {
   private watchedCwd: string | null = null
   private filesChangedTimer: ReturnType<typeof setTimeout> | null = null
   private readonly terminal: TerminalRunner
+  private readonly mcpCheckTimeoutMs: number
   private mcpServers: Record<string, MCPConfig> = {}
+  private readonly mcpChecks = new Map<string, McpServerCheck>()
   private readonly mcpReady: Promise<void>
 
   constructor(options: {
@@ -167,6 +171,8 @@ export class HarnessHost {
     createClient?: (
       options: ConstructorParameters<typeof TurboCodeClient>[0],
     ) => Pick<TurboCodeClient, 'run'>
+    /** Overridden by checks so a slow server does not add a long wait. */
+    mcpCheckTimeoutMs?: number
   }) {
     this.emit = options.emit
     this.dataDir = options.dataDir
@@ -187,6 +193,7 @@ export class HarnessHost {
     this.checkpoints = new CheckpointStore(options.dataDir)
     this.retryDelaysMs = options.retry?.delaysMs ?? AUTO_RETRY_DELAYS_MS
     this.waitForRetry = options.retry?.wait ?? waitForRetry
+    this.mcpCheckTimeoutMs = options.mcpCheckTimeoutMs ?? MCP_CHECK_TIMEOUT_MS
     this.createClient = options.createClient ?? ((clientOptions) => new TurboCodeClient(clientOptions))
     this.terminal = new TerminalRunner((event) => this.emit(event))
     // A broken or missing file means "no servers", never a failed start.
@@ -199,18 +206,46 @@ export class HarnessHost {
 
   async listMcpServers(): Promise<McpServerView[]> {
     await this.mcpReady
-    return Object.entries(this.mcpServers).map(([name, config]) => toMcpView(name, config))
+    return Object.entries(this.mcpServers).map(([name, config]) =>
+      toMcpView(name, config, this.mcpChecks.get(name)),
+    )
   }
 
   async addMcpServer(input: McpServerInput): Promise<McpServerView[]> {
     await this.mcpReady
     this.mcpServers = await writeMcpServer(this.dataDir, input)
+    this.mcpChecks.delete(input.name.trim())
     return this.listMcpServers()
   }
 
   async removeMcpServer(name: string): Promise<McpServerView[]> {
     await this.mcpReady
     this.mcpServers = await eraseMcpServer(this.dataDir, name)
+    this.mcpChecks.delete(name)
+    return this.listMcpServers()
+  }
+
+  /** Connect to one saved server, list its tools and remember the result. */
+  async checkMcpServer(input: {
+    name: string
+    timeoutMs?: number
+  }): Promise<McpServerView[]> {
+    await this.mcpReady
+    const name = String(input.name ?? '').trim()
+    const config = this.mcpServers[name]
+    if (!config) throw new Error('That MCP server is not saved.')
+    const result = await probeMcpServer(config, {
+      timeoutMs: input.timeoutMs ?? this.mcpCheckTimeoutMs,
+    })
+    // A server removed or replaced during the check keeps no stale result.
+    if (this.mcpServers[name] !== config) return this.listMcpServers()
+    this.mcpChecks.set(name, {
+      status: result.ok ? 'ready' : 'error',
+      tools: result.tools,
+      ...(result.error ? { error: result.error } : {}),
+      checkedAt: new Date().toISOString(),
+      durationMs: result.durationMs,
+    })
     return this.listMcpServers()
   }
 
