@@ -213,6 +213,7 @@ describe('base3 CLI roots', () => {
       'code_search',
       'glob',
       'list_directory',
+      'read_tool_output',
       'write_todos',
     ])
   })

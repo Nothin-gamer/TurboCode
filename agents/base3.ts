@@ -208,6 +208,7 @@ export function createBase3(
       'code_search',
       'glob',
       'list_directory',
+      'read_tool_output',
       ...(options.workspace ? [] : ['write_todos'] as const),
     ],
 

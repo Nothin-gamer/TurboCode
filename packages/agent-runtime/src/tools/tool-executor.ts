@@ -5,6 +5,7 @@ import { generateCompactId } from '@turbocode/common/util/string'
 import { cloneDeepKeepingZod } from '../util/zod-safe-clone'
 
 import { getMCPToolData, isMcpToolAllowed } from '../mcp'
+import { capToolResult } from '../util/tool-output-cap'
 import { MCP_TOOL_SEPARATOR } from '../mcp-constants'
 import { getAgentShortName, getAgentToolName } from '../templates/prompts'
 import { formatValueForError } from '../util/format-value'
@@ -681,7 +682,10 @@ export async function executeToolCall<T extends ToolName>(
 
     if (!excludeToolFromMessageHistory) {
       toolResultsToAddToMessageHistory.push(
-        boundToolResult(toolResult, agentTemplate),
+        boundToolResult(
+          capToolResult(toolResult, agentState, agentTemplate.toolNames),
+          agentTemplate,
+        ),
       )
     }
   })
@@ -915,7 +919,10 @@ export async function executeCustomToolCall(
 
       if (!excludeToolFromMessageHistory) {
         toolResultsToAddToMessageHistory.push(
-          boundToolResult(toolResult, agentTemplate),
+          boundToolResult(
+            capToolResult(toolResult, agentState, agentTemplate.toolNames),
+            agentTemplate,
+          ),
         )
       }
 
