@@ -93,7 +93,7 @@ describe('the base3-fast root', () => {
     // The base3 levers the runtime reads are untouched.
     expect(root.windowedFileReads).toBe(true)
     expect(root.compactContext).toEqual(compactionPolicyForModel(root.model))
-    expect(root.instructionsPrompt).toBeUndefined()
+    expect(root.instructionsPrompt).toBe(plain.instructionsPrompt)
     expect(root.reasoningOptions).toBeUndefined()
     // The bare harness is untouched too: Desktop derives its tools from it.
     expect(createBase3().toolNames).not.toContain('spawn_agents')

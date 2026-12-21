@@ -63,24 +63,13 @@ describe('run_terminal_command commit attribution', () => {
     }
   })
 
-  test('suppression removes the EXAMPLE too, not only the prose', () => {
-    // The failure mode this guards. A "do not add a trailer" sentence sitting
-    // beside a worked `git commit -m` example that contains one is a prose
-    // instruction losing to a concrete demonstration, which is the ordinary
-    // way this goes wrong. The example is rewritten, not merely contradicted.
-    // The examples are JSON-encoded into the description, so the quotes are
-    // escaped; match the encoded form the model actually reads.
-    const withTrailer = String.raw`git commit -m \"Your commit message here.\n\n`
-    expect(runTerminalCommandParams.description).toContain(withTrailer)
-    expect(runTerminalCommandNoAttributionDescription).toContain(
-      String.raw`git commit -m \"Your commit message here.\"`,
-    )
-    expect(runTerminalCommandNoAttributionDescription).not.toContain(
-      withTrailer,
-    )
-    expect(runTerminalCommandNoAttributionDescription).toContain(
-      'Do NOT add any trailer',
-    )
+  test('suppression removes the trailer from the commit guidance', () => {
+    expect(runTerminalCommandParams.description).toContain('noreply@turbocode.com')
+    expect(runTerminalCommandParams.description).toContain('🤖')
+    const suppressed = runTerminalCommandNoAttributionDescription
+    expect(suppressed).not.toContain('noreply@turbocode.com')
+    expect(suppressed).not.toContain('🤖')
+    expect(suppressed).toContain('Do NOT add any trailer')
   })
 
   test('suppression changes ONLY the commit guidance', () => {
@@ -95,15 +84,12 @@ describe('run_terminal_command commit attribution', () => {
       runTerminalCommandNoAttributionDescription.split(commitHeading)[0],
     ).toBe(executionGuidance)
     for (const shared of [
-      'Authorization:',
-      'Execution:',
-      "The user's request authorizes the ordinary steps reasonably necessary to complete it.",
-      'A coding request alone does not authorize publishing, pushing, deploying, modifying production data, deleting unrelated data, or changing system-wide settings.',
-      'If a tool refuses an action, respect the refusal; do not bypass it.',
+      '- The user\'s request lets you do the normal steps for it: run scripts, install packages, build, test, start servers. Do not ask again for these.',
+      '- Ask first before you push, deploy, publish, change production data, delete data you did not make, or change system settings.',
+      '- If a tool refuses an action, do not try to go around it.',
       commitHeading,
       'Change git configuration only when the task requires it; prefer repository-local settings.',
       'Do not create an empty commit if there are no changes.',
-      String.raw`echo \"hello world\"`,
     ]) {
       expect(runTerminalCommandParams.description).toContain(shared)
       expect(runTerminalCommandNoAttributionDescription).toContain(shared)

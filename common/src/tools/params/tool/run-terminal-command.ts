@@ -1,10 +1,6 @@
 import z from 'zod/v4'
 
-import {
-  $getNativeToolCallExampleString,
-  jsonToolResultSchema,
-  repairInput,
-} from '../utils'
+import { jsonToolResultSchema, repairInput } from '../utils'
 
 import type { $ToolParams } from '../../constants'
 
@@ -199,84 +195,43 @@ function normalizeCommandInput(input: Record<string, unknown>) {
 
 const toolName = 'run_terminal_command'
 const endsAgentStep = true
-const commandSchema = z
-  .object({
-    // Can be empty to use it for a timeout.
-    command: z
-      .string()
-      .min(1, 'Command cannot be empty')
-      .describe(
-        `CLI command. Always executed with bash (Git Bash on Windows), so use POSIX syntax on every OS: \`mv\`/\`rm\`, \`/dev/null\`, heredocs. Never use cmd.exe syntax like \`del\`, \`move\`, or \`> nul\` — on Windows \`> nul\` creates a literal file named "nul" that is very hard to delete.`,
-      ),
-    process_type: z
-      .enum(['SYNC', 'BACKGROUND'])
-      .default('SYNC')
-      .describe(
-        `Either SYNC (waits, returns output) or BACKGROUND (runs in background). Default SYNC`,
-      ),
-    cwd: z
-      .string()
-      .optional()
-      .describe(
-        `The working directory to run the command in. Default is the project root.`,
-      ),
-    timeout_seconds: z
-      .number()
-      .default(30)
-      .optional()
-      .transform(clampTerminalTimeoutSeconds)
-      .describe(
-        `How long to wait, in seconds. Default 30, which is right for almost everything — omit this field unless the command genuinely runs longer. Budget for the command you are actually running (a typecheck or test run is tens of seconds, not minutes); an over-long value does not make a command safer, it just means you wait that long when something hangs. Values above ${MAX_TERMINAL_TIMEOUT_SECONDS} (${MAX_TERMINAL_TIMEOUT_MINUTES} minutes) are clamped. Set to -1 to wait indefinitely, for genuinely open-ended commands only. Does not apply for BACKGROUND commands — use those for long-running processes instead.`,
-      ),
-  })
-  .describe(
-    `Execute a CLI command from the **project root** (different from the user's cwd).`,
-  )
+const commandSchema = z.object({
+  // Can be empty to use it for a timeout.
+  command: z
+    .string()
+    .min(1, 'Command cannot be empty')
+    .describe(
+      'Bash command. Use bash syntax on Windows too (rm, mv, /dev/null). Never use > nul.',
+    ),
+  process_type: z
+    .enum(['SYNC', 'BACKGROUND'])
+    .default('SYNC')
+    .describe(
+      'SYNC waits for the output. BACKGROUND starts the command and returns at once.',
+    ),
+  cwd: z
+    .string()
+    .optional()
+    .describe('Directory to run in. Default: the project root.'),
+  timeout_seconds: z
+    .number()
+    .default(30)
+    .optional()
+    .transform(clampTerminalTimeoutSeconds)
+    .describe(
+      `Seconds to wait. Default 30. Leave it out for most commands. Max ${MAX_TERMINAL_TIMEOUT_SECONDS}. -1 waits with no limit. Not used for BACKGROUND.`,
+    ),
+})
 const inputSchema = repairInput(normalizeCommandInput, commandSchema)
 const buildDescription = (options: { attribution: boolean }) =>
   `
-Execute commands needed to complete the user's task, including inspecting the environment, running scripts, installing task dependencies, building, testing, generating requested artifacts, and starting required services.
-
-Authorization:
-- The user's request authorizes the ordinary steps reasonably necessary to complete it. Carry that authorization through the task; do not ask again just because a step uses a script, creates a virtual environment, installs local dependencies, or starts a task-required process.
-- Work on the paths and environment specified by the task. An explicitly requested output path can be outside the project root; do not treat that alone as a reason to stop or ask permission. Keep unrelated files and systems untouched, and prefer project-local dependencies and configuration.
-- Ask only when a necessary action goes beyond the authorized scope or has significant destructive, external, or hard-to-undo effects that the user has not authorized. A coding request alone does not authorize publishing, pushing, deploying, modifying production data, deleting unrelated data, or changing system-wide settings. Honor authorization already given for a specific action.
-- Follow explicit user restrictions and host execution limits. If a tool refuses an action, respect the refusal; do not bypass it. In unattended runs, complete the authorized work without inventing a permission exchange. If genuinely blocked on authorization, report the blocker without claiming success.
-
-Execution:
-- Inspect unfamiliar scripts or commands enough to understand their effects before running them. Use the project's package manager and the narrowest command that accomplishes the task.
-- Prefer the file-editing tools for source changes. Running a script or build that generates the requested artifacts is allowed.
-- Use non-interactive flags such as --yes when appropriate for an already-authorized operation; they do not expand its authorization.
-- Use bash syntax on every OS (Git Bash on Windows), including mv/rm and /dev/null.
-- Resolve user-provided paths against the intended working directory; set cwd when needed. Commands default to the project root, which can differ from the user's cwd.
-- Commands can succeed without producing output. Check exit status and the requested artifacts or behavior before claiming completion.
-
-${buildGitCommitGuidePrompt(options)}
-
-Example:
-${$getNativeToolCallExampleString({
-  toolName,
-  inputSchema,
-  input: {
-    command: 'echo "hello world"',
-  },
-  endsAgentStep,
-})}
-
-${$getNativeToolCallExampleString({
-  toolName,
-  inputSchema,
-  input: {
-    command: options.attribution
-      ? `git commit -m "Your commit message here.
-
-🤖 Generated with TurboCode
-Co-Authored-By: TurboCode <noreply@turbocode.com>"`
-      : `git commit -m "Your commit message here."`,
-  },
-  endsAgentStep,
-})}
-    `.trim()
+Run a bash command.
+- The user's request lets you do the normal steps for it: run scripts, install packages, build, test, start servers. Do not ask again for these.
+- Ask first before you push, deploy, publish, change production data, delete data you did not make, or change system settings.
+- If a tool refuses an action, do not try to go around it.
+- Use the file edit tools to change source files.
+- Check the exit code and the result before you say that it worked.
+${buildGitCommitGuidePrompt(options)}`.trim()
 
 const description = buildDescription({ attribution: true })
 
