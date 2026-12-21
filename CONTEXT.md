@@ -264,8 +264,20 @@ The largest item. Build in this order so the app is usable early:
 - [x] Tool-call cards: name, target, status dot, collapsible input and result body.
 - [x] File edits render as diffs (`renderer/diff.js`): changed lines with two lines of
       boundary context, a `+n −m` count in the header, and the tool's own result kept below the
-      diff. Edits are applied by the tool before it returns, so there is no accept/reject step;
-      reverting would need pre-write snapshots, which the harness does not keep.
+      diff. Edits are applied by the tool before it returns, so there is no accept/reject step.
+      Undo is separate: see the checkpoints bullet below.
+- [x] File checkpoints and undo (`harness/checkpoints.ts`): before `write_file`, `str_replace`
+      or `apply_patch` runs, the host captures the target path's current bytes while handling the
+      `tool_call` event (first capture of a path in a turn wins, so later edits in the same turn
+      still restore the turn-start content). When the turn ends only paths whose content changed
+      are kept, under `<userData>/checkpoints/<id>/` (metadata plus one backup blob per existing
+      file; caps: 5 MB per file, 200 files and 32 MB per turn). A turn also records
+      created/deleted files. The sidebar lists this conversation's checkpoints newest first with
+      `Undo` for one file and `Undo turn` for all of them; both are disabled while a turn runs.
+      A revert is refused when the file's current hash differs from the checkpoint's saved
+      post-turn hash (and a whole-turn revert checks every file before writing any), so newer
+      changes are never overwritten silently. Side effects of terminal commands are not
+      snapshotted, and files over the size cap are skipped.
 - [x] File tree + read-only file viewer: `harness/workspace.ts` lists the project (depth and
       entry capped, noise folders skipped) and reads one file at a time after resolving the path
       against the working folder, so `..` cannot escape it. The panel refreshes when a turn ends.
@@ -340,6 +352,7 @@ the terminal.
 | D5 | Keep the TurboCode name | Reuses icon, release pipeline and existing branding. |
 | D6 | Harness runs in the Electron main process | Verified Node-compatible (§3.4); avoids a second runtime and a daemon. |
 | D7 | Inject a secret store rather than patch the SDK | The store is designed for injection; keeps the fork surface at zero. |
+| D8 | Snapshot files lazily at `tool_call`, not the whole workspace before a turn | Captures the exact pre-write bytes of files that editing tools touch without copying a large tree on every prompt; checkpoints live in the app data folder, keyed per conversation. |
 
 ---
 
@@ -432,6 +445,28 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
 ---
 
 ## 10. Verification log
+
+- 2026-12-21 — File checkpoints and undo. Added `desktop/harness/checkpoints.ts`
+  (`TurnCheckpoint`, `CheckpointStore`, `checkpointTargets`), wired it into
+  `desktop/harness/host.ts` so `handleEvent` captures the target of `write_file`,
+  `str_replace` and `apply_patch` before the tool runs, and saved only changed files after each
+  turn (including on error/abort) with a `checkpoint` event. Added protocol types, host methods
+  `listCheckpoints`/`revertCheckpointFile`/`revertCheckpoint`, IPC handlers in `desktop/main.ts`
+  and preload bridge calls. Renderer: `index.html` sidebar Checkpoints section,
+  `renderer/app.js` list rendering and undo actions (disabled while a turn runs, refreshes the
+  file panel), `renderer/styles.css` styles, and `renderer/mock.js` stand-in methods/event for
+  browser preview. Checks: `cd desktop && bun test harness` -> 21 pass (5 new tests in
+  `harness/__tests__/checkpoints.test.ts`: snapshot before edit and restore through a second
+  host; whole-turn revert including a created file; no checkpoint for an unchanged write;
+  conflict refusal leaves all files untouched; deleted-file restore). `bun run --cwd=desktop
+  build` succeeded. Browser preview against `mock.js` (static server on 127.0.0.1): after a
+  mocked turn the Checkpoints list showed the prompt, `Undo turn`, `src/server.ts`, `EDITED`
+  and per-file `Undo`; per-file Undo removed the item and set status `Reverted src/server.ts`;
+  Undo turn removed a checkpoint and set status `Reverted 1 file`; no console errors. Targeted
+  `tsc` on the harness files showed only the known pre-existing `stableTypeOrdering`,
+  `onUsage`/implicit-any in `host.ts` and missing `electron` types in `secure-store.ts`; the new
+  files had no errors. Not viewed in a live Electron window; terminal-command side effects are
+  not snapshotted.
 
 - 2026-12-21 — `read_tool_output` display support. Checked both surfaces: the CLI had no
   component in `cli/src/components/tools/registry.ts`, so the call fell back to the raw

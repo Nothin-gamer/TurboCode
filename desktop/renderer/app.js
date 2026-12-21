@@ -19,6 +19,8 @@ const state = {
   frame: 0,
   editing: null,
   mcp: [],
+  checkpoints: [],
+  reverting: false,
   usage: { input: 0, output: 0, total: 0 },
 }
 
@@ -38,6 +40,7 @@ const setRunning = (running) => {
   state.running = running
   el('send').disabled = running
   el('stop').hidden = !running
+  renderCheckpoints()
 }
 
 const autosize = () => {
@@ -578,6 +581,126 @@ const renderThreads = () => {
   }
 }
 
+/* ------------------------------------------------------------- checkpoints */
+
+const CHANGE_LABELS = { created: 'new', deleted: 'deleted', modified: 'edited' }
+
+const setCheckpoints = (checkpoints) => {
+  state.checkpoints = Array.isArray(checkpoints) ? checkpoints : []
+  renderCheckpoints()
+}
+
+const renderCheckpoints = () => {
+  const section = el('checkpoints-section')
+  const list = el('checkpoint-list')
+  if (!section || !list) return
+  list.innerHTML = ''
+  if (!state.threadId || !state.checkpoints.length) {
+    section.hidden = true
+    return
+  }
+  section.hidden = false
+  const busy = state.running || state.reverting
+
+  for (const checkpoint of state.checkpoints) {
+    const item = document.createElement('li')
+    item.className = 'checkpoint'
+
+    const head = document.createElement('div')
+    head.className = 'checkpoint-head'
+
+    const label = document.createElement('span')
+    label.className = 'checkpoint-label'
+    const prompt = (checkpoint.prompt ?? '').trim() || 'Turn changes'
+    label.textContent = prompt.length > 36 ? `${prompt.slice(0, 36)}…` : prompt
+    label.title = `${prompt}\n${new Date(checkpoint.createdAt).toLocaleString()}`
+
+    const undoAll = document.createElement('button')
+    undoAll.type = 'button'
+    undoAll.className = 'checkpoint-action'
+    undoAll.textContent = 'Undo turn'
+    undoAll.title = 'Revert every file changed by this turn'
+    undoAll.disabled = busy
+    undoAll.onclick = () => void revertTurn(checkpoint)
+
+    head.append(label, undoAll)
+
+    const files = document.createElement('ul')
+    files.className = 'checkpoint-files'
+    for (const file of checkpoint.files) {
+      const row = document.createElement('li')
+      row.className = 'checkpoint-file'
+
+      const filePath = document.createElement('span')
+      filePath.className = 'checkpoint-path'
+      filePath.textContent = file.path
+      filePath.title = file.path
+
+      const change = document.createElement('span')
+      change.className = `checkpoint-change ${file.change}`
+      change.textContent = CHANGE_LABELS[file.change] ?? file.change
+
+      const undo = document.createElement('button')
+      undo.type = 'button'
+      undo.className = 'checkpoint-action'
+      undo.textContent = 'Undo'
+      undo.title = `Revert ${file.path}`
+      undo.disabled = busy
+      undo.onclick = () => void revertFile(checkpoint, file)
+
+      row.append(filePath, change, undo)
+      files.append(row)
+    }
+
+    item.append(head, files)
+    list.append(item)
+  }
+}
+
+const refreshCheckpoints = async () => {
+  const threadId = state.threadId
+  if (!threadId) {
+    setCheckpoints([])
+    return
+  }
+  const checkpoints = await api.listCheckpoints({ threadId }).catch(() => [])
+  if (state.threadId !== threadId) return
+  setCheckpoints(checkpoints)
+}
+
+const applyRevert = async (request, statusText) => {
+  if (state.running) {
+    notice('Stop the turn before reverting files.')
+    return
+  }
+  if (state.reverting) return
+  state.reverting = true
+  renderCheckpoints()
+  try {
+    const checkpoints = await request()
+    setCheckpoints(checkpoints)
+    if (!el('explorer').hidden) void refreshFiles()
+    setStatus(statusText)
+  } catch (error) {
+    notice(String(error?.message ?? error))
+  } finally {
+    state.reverting = false
+    renderCheckpoints()
+  }
+}
+
+const revertFile = (checkpoint, file) =>
+  applyRevert(
+    () => api.revertCheckpointFile({ checkpointId: checkpoint.id, path: file.path }),
+    `Reverted ${file.path}`,
+  )
+
+const revertTurn = (checkpoint) =>
+  applyRevert(
+    () => api.revertCheckpoint({ checkpointId: checkpoint.id }),
+    `Reverted ${checkpoint.files.length} file${checkpoint.files.length === 1 ? '' : 's'}`,
+  )
+
 /* ---------------------------------------------------------------- history */
 
 const partsText = (content) => {
@@ -659,9 +782,11 @@ const renderSaved = (runState) => {
 const startThread = () => {
   state.threadId = null
   state.live = null
+  state.checkpoints = []
   resetUsage()
   transcript().innerHTML = ''
   renderThreads()
+  renderCheckpoints()
 
   const empty = document.createElement('div')
   empty.className = 'empty'
@@ -703,8 +828,10 @@ const openThread = async (threadId) => {
   const saved = await api.loadThread({ threadId })
   state.threadId = threadId
   state.live = null
+  state.checkpoints = []
   resetUsage()
   transcript().innerHTML = ''
+  await refreshCheckpoints()
   renderSaved(saved)
   renderThreads()
   if (!transcript().childElementCount) startThread()
@@ -757,6 +884,7 @@ const sendPrompt = async (event) => {
     finishTurn()
     setRunning(false)
     setStatus('Ready')
+    await refreshCheckpoints()
     await refreshThreads()
   } catch (error) {
     notice(String(error?.message ?? error))
@@ -861,12 +989,16 @@ api.onEvent((event) => {
       setRunning(false)
       setStatus('Stopped')
       break
+    case 'checkpoint':
+      void refreshCheckpoints()
+      break
     case 'turn-end':
       finishTurn()
       setRunning(false)
       setStatus('Ready')
       // The turn may have created or edited files.
       if (!el('explorer').hidden) void refreshFiles()
+      void refreshCheckpoints()
       break
     case 'terminal-output':
       appendTerminal(event.chunk)

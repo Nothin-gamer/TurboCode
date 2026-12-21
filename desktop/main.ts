@@ -199,6 +199,27 @@ const registerHandlers = () => {
     host.stop(requireString(threadId, 'A conversation'))
   })
 
+  ipcMain.handle('checkpoints:list', (_event, raw: { threadId: string }) =>
+    host.listCheckpoints({
+      threadId: requireString(raw?.threadId, 'A conversation'),
+    }),
+  )
+
+  ipcMain.handle(
+    'checkpoints:revert-file',
+    (_event, raw: { checkpointId: string; path: string }) =>
+      host.revertCheckpointFile({
+        checkpointId: requireString(raw?.checkpointId, 'A checkpoint'),
+        path: requireString(raw?.path, 'A file'),
+      }),
+  )
+
+  ipcMain.handle('checkpoints:revert-turn', (_event, raw: { checkpointId: string }) =>
+    host.revertCheckpoint({
+      checkpointId: requireString(raw?.checkpointId, 'A checkpoint'),
+    }),
+  )
+
   ipcMain.handle('app:choose-directory', async () => {
     if (!mainWindow) return null
     const result = await dialog.showOpenDialog(mainWindow, {

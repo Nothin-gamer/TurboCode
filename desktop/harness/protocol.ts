@@ -37,6 +37,8 @@ export type HarnessEvent =
   | { type: 'compaction-end' }
   | { type: 'turn-end'; threadId: string; output: TurnOutput }
   | { type: 'turn-error'; threadId: string; message: string }
+  /** A turn changed files; its pre-turn snapshot can be reverted. */
+  | { type: 'checkpoint'; checkpoint: CheckpointView }
   /** A command in the terminal pane wrote something. */
   | { type: 'terminal-output'; id: string; chunk: string }
   | { type: 'terminal-exit'; id: string; exitCode: number | null }
@@ -72,6 +74,22 @@ export type ThreadView = {
   createdAt: string
   updatedAt: string
   messageCount: number
+}
+
+export type CheckpointFileChange = 'modified' | 'created' | 'deleted'
+
+export type CheckpointFileView = {
+  /** Workspace-relative path when inside the folder, otherwise absolute. */
+  path: string
+  change: CheckpointFileChange
+}
+
+export type CheckpointView = {
+  id: string
+  threadId: string
+  createdAt: string
+  prompt: string
+  files: CheckpointFileView[]
 }
 
 export type AddConnectionInput = {
@@ -149,6 +167,16 @@ export type DesktopBridge = {
   removeThread(input: { threadId: string }): Promise<void>
   runTurn(input: RunTurnInput): Promise<RunTurnResult>
   abort(threadId: string): Promise<void>
+
+  /** Pre-write snapshots for a conversation, newest first. */
+  listCheckpoints(input: { threadId: string }): Promise<CheckpointView[]>
+  /** Revert one file from a turn and return the remaining checkpoints. */
+  revertCheckpointFile(input: {
+    checkpointId: string
+    path: string
+  }): Promise<CheckpointView[]>
+  /** Revert every file from one turn and return the remaining checkpoints. */
+  revertCheckpoint(input: { checkpointId: string }): Promise<CheckpointView[]>
 
   /** The terminal pane: one command at a time, in the working folder. */
   runCommand(input: { id: string; cwd: string; command: string }): Promise<{ started: boolean }>

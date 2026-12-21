@@ -34,6 +34,10 @@ const bridge: DesktopBridge = {
   runTurn: (input) => ipcRenderer.invoke('harness:run', input),
   abort: (threadId) => ipcRenderer.invoke('harness:abort', threadId),
 
+  listCheckpoints: (input) => ipcRenderer.invoke('checkpoints:list', input),
+  revertCheckpointFile: (input) => ipcRenderer.invoke('checkpoints:revert-file', input),
+  revertCheckpoint: (input) => ipcRenderer.invoke('checkpoints:revert-turn', input),
+
   runCommand: (input) => ipcRenderer.invoke('terminal:run', input),
   killCommand: (id) => ipcRenderer.invoke('terminal:kill', id),
 

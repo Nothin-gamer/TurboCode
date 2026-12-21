@@ -14,6 +14,7 @@
   const connections = []
   const threads = []
   const mcpServers = []
+  const checkpoints = []
   let sequence = 0
 
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -111,9 +112,32 @@
     removeThread: async ({ threadId }) => {
       const index = threads.findIndex((entry) => entry.id === threadId)
       if (index >= 0) threads.splice(index, 1)
+      for (let i = checkpoints.length - 1; i >= 0; i -= 1) {
+        if (checkpoints[i].threadId === threadId) checkpoints.splice(i, 1)
+      }
     },
 
     abort: async () => {},
+
+    listCheckpoints: async ({ threadId }) =>
+      checkpoints.filter((entry) => entry.threadId === threadId),
+
+    revertCheckpointFile: async ({ checkpointId, path: file }) => {
+      const checkpoint = checkpoints.find((entry) => entry.id === checkpointId)
+      if (!checkpoint) return []
+      checkpoint.files = checkpoint.files.filter((entry) => entry.path !== file)
+      if (!checkpoint.files.length) {
+        checkpoints.splice(checkpoints.indexOf(checkpoint), 1)
+      }
+      return checkpoints.filter((entry) => entry.threadId === checkpoint.threadId)
+    },
+
+    revertCheckpoint: async ({ checkpointId }) => {
+      const index = checkpoints.findIndex((entry) => entry.id === checkpointId)
+      if (index < 0) return []
+      const [removed] = checkpoints.splice(index, 1)
+      return checkpoints.filter((entry) => entry.threadId === removed.threadId)
+    },
 
     runCommand: async ({ id, command }) => {
       setTimeout(async () => {
@@ -186,6 +210,15 @@
             },
           },
         })
+        const checkpoint = {
+          id: `cp-${++sequence}`,
+          threadId: id,
+          createdAt: new Date().toISOString(),
+          prompt,
+          files: [{ path: 'src/server.ts', change: 'modified' }],
+        }
+        checkpoints.push(checkpoint)
+        emit({ type: 'checkpoint', checkpoint })
         emit({
           type: 'usage',
           usage: { inputTokens: 3120, outputTokens: 1711, totalTokens: 4831 },

@@ -27,8 +27,14 @@ import {
   type McpServerView,
 } from './mcp'
 import { createConnectionStore } from './connections'
+import {
+  CheckpointStore,
+  TurnCheckpoint,
+  checkpointTargets,
+} from './checkpoints'
 import type {
   AddConnectionInput,
+  CheckpointView,
   ConnectionView,
   FileEntry,
   HarnessEvent,
@@ -74,6 +80,7 @@ export class HarnessHost {
   private readonly dataDir: string
   private readonly connections: ByokConnectionStore
   private readonly threads: ThreadStore
+  private readonly checkpoints: CheckpointStore
   private readonly emit: (event: HarnessEvent) => void
   private readonly agentDefinitions = loadAgentDefinitions()
   private readonly agentId = resolveAgentId()
@@ -98,6 +105,7 @@ export class HarnessHost {
       secretStore: secrets,
     })
     this.threads = new ThreadStore(path.join(options.dataDir, 'sessions'))
+    this.checkpoints = new CheckpointStore(options.dataDir)
     this.terminal = new TerminalRunner((event) => this.emit(event))
     // A broken or missing file means "no servers", never a failed start.
     this.mcpReady = loadMcpServers(this.dataDir)
@@ -240,6 +248,22 @@ export class HarnessHost {
   async removeThread(input: { threadId: string }): Promise<void> {
     this.running.get(input.threadId)?.abort(new Error('Conversation closed.'))
     await this.threads.remove(input.threadId)
+    await this.checkpoints.removeThread(input.threadId).catch(() => {})
+  }
+
+  async listCheckpoints(input: { threadId: string }): Promise<CheckpointView[]> {
+    return this.checkpoints.list(input.threadId)
+  }
+
+  async revertCheckpointFile(input: {
+    checkpointId: string
+    path: string
+  }): Promise<CheckpointView[]> {
+    return this.checkpoints.revertFile(input.checkpointId, input.path)
+  }
+
+  async revertCheckpoint(input: { checkpointId: string }): Promise<CheckpointView[]> {
+    return this.checkpoints.revertTurn(input.checkpointId)
   }
 
   stop(threadId: string): void {
@@ -298,6 +322,25 @@ export class HarnessHost {
         .catch(() => {})
     }
 
+    // File snapshots are captured before each editing tool runs, then kept
+    // only for paths that actually changed when the turn ends.
+    const turnFiles = new TurnCheckpoint(input.cwd)
+    const saveFileCheckpoint = async () => {
+      try {
+        const changed = await turnFiles.finish()
+        if (!changed.length) return
+        const saved = await this.checkpoints.save({
+          threadId: threadId!,
+          cwd: input.cwd,
+          prompt,
+          files: changed,
+        })
+        this.emit({ type: 'checkpoint', checkpoint: saved })
+      } catch (error) {
+        console.error('[checkpoint]', error)
+      }
+    }
+
     // Saved MCP servers belong to the agent this app runs; a subagent's own
     // list stays exactly as it was bundled.
     await this.mcpReady
@@ -320,6 +363,11 @@ export class HarnessHost {
       disableAgentRegistry: true,
       byok: resolved,
       handleEvent: (event) => {
+        if (event.type === 'tool_call') {
+          for (const target of checkpointTargets(event.toolName, event.input)) {
+            turnFiles.capture(target)
+          }
+        }
         this.emit({ type: 'event', event })
       },
       handleStreamChunk: (chunk) => {
@@ -379,6 +427,7 @@ export class HarnessHost {
       })
 
       await this.threads.save(threadId, result, { cwd: input.cwd })
+      await saveFileCheckpoint()
 
       if (result.output.type === 'error') {
         this.emit({
@@ -390,6 +439,7 @@ export class HarnessHost {
       this.emit({ type: 'turn-end', threadId, output: result.output })
       return { threadId, output: result.output }
     } catch (error) {
+      await saveFileCheckpoint()
       const message = describeErrorLine(error)
       this.emit({ type: 'turn-error', threadId, message })
       this.emit({
