@@ -2,6 +2,7 @@ import type { RunState } from '../../sdk/src/run-state'
 import type { PrintModeEvent } from '../../common/src/types/print-mode'
 
 export type { McpServerInput, McpServerView } from './mcp'
+export type { LocalModelServer } from './local-models'
 
 /**
  * The wire contract between the harness (main process) and any renderer.
@@ -36,7 +37,15 @@ export type HarnessEvent =
   | { type: 'compaction'; data: CompactionData }
   | { type: 'compaction-end' }
   | { type: 'turn-end'; threadId: string; output: TurnOutput }
-  | { type: 'turn-error'; threadId: string; message: string }
+  | { type: 'turn-error'; threadId: string; message: string; canRetry?: boolean }
+  /** An automatic retry will start after a safe, empty attempt failed. */
+  | {
+      type: 'retry'
+      threadId: string
+      attempt: number
+      maxAttempts: number
+      message: string
+    }
   /** A turn changed files; its pre-turn snapshot can be reverted. */
   | { type: 'checkpoint'; checkpoint: CheckpointView }
   /** A command in the terminal pane wrote something. */
@@ -199,7 +208,11 @@ export type DesktopBridge = {
   renameThread(input: { threadId: string; title: string }): Promise<void>
   removeThread(input: { threadId: string }): Promise<void>
   runTurn(input: RunTurnInput): Promise<RunTurnResult>
+  /** Retry the last failed turn from the state before it started. */
+  retryLastTurn(input: { threadId: string }): Promise<RunTurnResult>
   abort(threadId: string): Promise<void>
+  /** Probe local Ollama and LM Studio servers for their model lists. */
+  scanLocalModels(): Promise<import('./local-models').LocalModelServer[]>
 
   /** Pre-write snapshots for a conversation, newest first. */
   listCheckpoints(input: { threadId: string }): Promise<CheckpointView[]>

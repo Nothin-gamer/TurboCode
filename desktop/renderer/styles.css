@@ -854,6 +854,7 @@ kbd {
   background: var(--panel);
   color: var(--text);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  overflow-y: auto;
 }
 
 .settings::backdrop {
@@ -1040,6 +1041,106 @@ kbd {
 
 .connection-form .form-actions .send:not(:first-child) {
   margin-left: auto;
+}
+
+/* Local model scan in settings */
+
+.local-scan {
+  padding: 0 18px 14px;
+}
+
+.local-scan-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 14px 0 4px;
+}
+
+.local-scan-head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.local-scan .settings-note {
+  margin: 0 0 8px;
+}
+
+.local-scan .ghost {
+  flex: none;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.local-scan .ghost:hover:not(:disabled) {
+  color: var(--text);
+  border-color: #2b3446;
+  background: #171d27;
+}
+
+.local-scan .ghost:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.local-scan-result {
+  display: grid;
+  gap: 8px;
+}
+
+.local-scan-result[hidden] {
+  display: none;
+}
+
+.local-scan .form-error {
+  margin: 0;
+}
+
+.local-server {
+  display: grid;
+  gap: 7px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel-2);
+}
+
+.local-server.unavailable {
+  opacity: 0.65;
+}
+
+.local-server-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.local-server-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.local-server-head small {
+  font: 11px var(--mono);
+  color: var(--faint);
+}
+
+.local-server-empty {
+  margin: 0;
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.local-server .model-suggestions {
+  padding: 0;
 }
 
 .model-suggestions {
@@ -1332,6 +1433,25 @@ kbd {
   color: var(--faint);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.error-actions {
+  margin-top: 8px;
+}
+
+.retry-turn-button {
+  padding: 5px 10px;
+  border: 1px solid rgba(242, 104, 92, 0.45);
+  border-radius: 6px;
+  background: rgba(242, 104, 92, 0.12);
+  color: #ffd7d2;
+  font-size: 12px;
+}
+
+.retry-turn-button:hover {
+  border-color: rgba(242, 104, 92, 0.7);
+  background: rgba(242, 104, 92, 0.2);
+  color: #fff;
 }
 
 /* MCP servers in settings */

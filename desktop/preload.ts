@@ -32,7 +32,9 @@ const bridge: DesktopBridge = {
   removeThread: (input) => ipcRenderer.invoke('threads:remove', input),
 
   runTurn: (input) => ipcRenderer.invoke('harness:run', input),
+  retryLastTurn: (input) => ipcRenderer.invoke('harness:retry', input),
   abort: (threadId) => ipcRenderer.invoke('harness:abort', threadId),
+  scanLocalModels: () => ipcRenderer.invoke('models:scan'),
 
   listCheckpoints: (input) => ipcRenderer.invoke('checkpoints:list', input),
   revertCheckpointFile: (input) => ipcRenderer.invoke('checkpoints:revert-file', input),

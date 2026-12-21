@@ -100,6 +100,14 @@
         <button id="close-settings" class="icon-button" aria-label="Close">✕</button>
       </header>
       <p class="settings-note">Keys stay on this computer, in the operating system's keychain. They are never sent anywhere except the provider you choose.</p>
+      <section class="local-scan">
+        <div class="local-scan-head">
+          <h3>Local models</h3>
+          <button id="scan-local-models" type="button" class="ghost" title="Check Ollama on port 11434 and LM Studio on port 1234 on this computer">Scan local models</button>
+        </div>
+        <p class="settings-note">Checks Ollama and LM Studio on this computer only.</p>
+        <div id="local-scan-result" class="local-scan-result" hidden></div>
+      </section>
       <ul id="connection-list" class="connection-list"></ul>
       <form id="connection-form" class="connection-form">
         <label>Name<input id="field-name" placeholder="My provider" /></label>

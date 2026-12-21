@@ -88,6 +88,11 @@ const makeBridge = (
       input: any,
       emit: (event: any) => void,
     ) => Promise<any>
+    retryLastTurn?: (
+      input: any,
+      emit: (event: any) => void,
+    ) => Promise<any>
+    scanLocalModels?: () => Promise<any[]>
     chooseDirectory?: string
   } = {},
 ) => {
@@ -156,6 +161,27 @@ const makeBridge = (
           availableModels: ['qwen2.5-coder:32b', 'llama3.1:8b'],
         }
       )
+    },
+    async scanLocalModels() {
+      record('scanLocalModels')
+      if (options.scanLocalModels) return options.scanLocalModels()
+      return [
+        {
+          kind: 'ollama',
+          name: 'Ollama',
+          baseUrl: 'http://127.0.0.1:11434/v1',
+          reachable: true,
+          models: ['qwen2.5-coder:32b'],
+        },
+        {
+          kind: 'lm-studio',
+          name: 'LM Studio',
+          baseUrl: 'http://127.0.0.1:1234/v1',
+          reachable: false,
+          models: [],
+          detail: 'No response',
+        },
+      ]
     },
     async listMcpServers() {
       record('listMcpServers')
@@ -256,6 +282,15 @@ const makeBridge = (
         output: { type: 'lastMessage', value: [] },
         contextTokens: 1000,
       }
+    },
+    async retryLastTurn(input: any) {
+      record('retryLastTurn', input)
+      if (options.retryLastTurn) return options.retryLastTurn(input, emit)
+      emit({ type: 'turn-start', threadId: input.threadId, agentId: 'base3' })
+      emit({ type: 'text-delta', text: 'Retried.' })
+      const output = { type: 'lastMessage', value: [] }
+      emit({ type: 'turn-end', threadId: input.threadId, output })
+      return { threadId: input.threadId, output, contextTokens: 1000 }
     },
     async abort() {},
     async runCommand() {
@@ -1147,4 +1182,186 @@ test('checkpoints list shows changed files and undo calls the bridge', async () 
   await renderer.flush()
   expect(bridge.calls.revertCheckpoint?.[0]).toEqual({ checkpointId: 'cp1' })
   expect(doc.getElementById('checkpoints-section')!.hidden).toBe(true)
+})
+
+test('shows an automatic retry status and clears it when output arrives', async () => {
+  const seen: Record<string, string> = {}
+  let doc!: ReturnType<typeof createRenderer>['document']
+  const bridge = makeBridge({
+    connections: [connection()],
+    runTurn: async (_input, emit) => {
+      emit({ type: 'turn-start', threadId: 't_auto', agentId: 'base3' })
+      emit({
+        type: 'retry',
+        threadId: 't_auto',
+        attempt: 2,
+        maxAttempts: 3,
+        message: 'BYOK provider rate limit reached (HTTP 429).',
+      })
+      seen.status = doc.getElementById('status')!.textContent
+      seen.title = doc.getElementById('status')!.title
+      emit({ type: 'text-delta', text: 'Back online.' })
+      seen.after = doc.getElementById('status')!.textContent
+      emit({
+        type: 'turn-end',
+        threadId: 't_auto',
+        output: { type: 'lastMessage', value: [] },
+      })
+      return {
+        threadId: 't_auto',
+        output: { type: 'lastMessage', value: [] },
+        contextTokens: 100,
+      }
+    },
+  })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  doc = renderer.document
+  await renderer.flush()
+  doc.getElementById('prompt')!.value = 'Try again'
+  await doc.getElementById('composer')!.requestSubmit()
+  await renderer.flush(40)
+  expect(seen.status).toBe('Retrying (2/3)…')
+  expect(seen.title).toContain('rate limit')
+  expect(seen.after).toBe('Working…')
+  expect(doc.getElementById('status')!.textContent).toBe('Ready')
+  expect(doc.getElementById('status')!.title).toBe('')
+  expect(norm(doc.getElementById('transcript'))).not.toContain('rate limit')
+})
+
+test('a failed turn offers Retry last turn without repeating the prompt', async () => {
+  const bridge = makeBridge({
+    connections: [connection()],
+    runTurn: async (_input, emit) => {
+      emit({ type: 'turn-start', threadId: 't_retry', agentId: 'base3' })
+      emit({
+        type: 'turn-error',
+        threadId: 't_retry',
+        message: 'Rate limited (HTTP 429).',
+        canRetry: true,
+      })
+      const output = { type: 'error', message: 'Rate limited (HTTP 429).' }
+      emit({ type: 'turn-end', threadId: 't_retry', output })
+      return { threadId: 't_retry', output }
+    },
+  })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  await renderer.flush()
+  const doc = renderer.document
+  doc.getElementById('prompt')!.value = 'Fix the bug'
+  await doc.getElementById('composer')!.requestSubmit()
+  await renderer.flush(40)
+
+  const transcript = doc.getElementById('transcript')!
+  expect(transcript.querySelectorAll('.turn.user')).toHaveLength(1)
+  const retryButton = transcript.querySelector('.retry-turn-button')!
+  expect(retryButton).not.toBeNull()
+  expect(norm(retryButton)).toBe('Retry last turn')
+  expect(norm(transcript)).toContain('Rate limited (HTTP 429).')
+
+  await retryButton.click()
+  await renderer.flush(40)
+  expect(bridge.calls.retryLastTurn?.[0]).toEqual({ threadId: 't_retry' })
+  expect(transcript.querySelectorAll('.turn.user')).toHaveLength(1)
+  expect(transcript.querySelector('.retry-turn-button')).toBeNull()
+  expect(norm(transcript)).toContain('Retried.')
+  expect(doc.getElementById('status')!.textContent).toBe('Ready')
+})
+
+test('a new turn clears an older retry action', async () => {
+  let attempts = 0
+  const bridge = makeBridge({
+    connections: [connection()],
+    runTurn: async (_input, emit) => {
+      attempts += 1
+      emit({ type: 'turn-start', threadId: 't_new', agentId: 'base3' })
+      if (attempts === 1) {
+        emit({
+          type: 'turn-error',
+          threadId: 't_new',
+          message: 'Temporarily unavailable (HTTP 503).',
+          canRetry: true,
+        })
+        const output = { type: 'error', message: 'Temporarily unavailable (HTTP 503).' }
+        emit({ type: 'turn-end', threadId: 't_new', output })
+        return { threadId: 't_new', output }
+      }
+      emit({ type: 'text-delta', text: 'Second answer.' })
+      const output = { type: 'lastMessage', value: [] }
+      emit({ type: 'turn-end', threadId: 't_new', output })
+      return { threadId: 't_new', output }
+    },
+  })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  await renderer.flush()
+  const doc = renderer.document
+  const promptBox = doc.getElementById('prompt')!
+  promptBox.value = 'First try'
+  await doc.getElementById('composer')!.requestSubmit()
+  await renderer.flush(40)
+  const transcript = doc.getElementById('transcript')!
+  expect(transcript.querySelector('.retry-turn-button')).not.toBeNull()
+
+  promptBox.value = 'Second try'
+  await doc.getElementById('composer')!.requestSubmit()
+  await renderer.flush(40)
+  expect(transcript.querySelector('.retry-turn-button')).toBeNull()
+  expect(bridge.calls.retryLastTurn?.length ?? 0).toBe(0)
+  expect(norm(transcript)).toContain('Second answer.')
+})
+
+test('scans local models and fills the form from a model chip', async () => {
+  const bridge = makeBridge({
+    scanLocalModels: async () => [
+      {
+        kind: 'ollama',
+        name: 'Ollama',
+        baseUrl: 'http://127.0.0.1:11434/v1',
+        reachable: true,
+        models: ['qwen2.5-coder:32b', 'llama3.1:8b'],
+      },
+      {
+        kind: 'lm-studio',
+        name: 'LM Studio',
+        baseUrl: 'http://127.0.0.1:1234/v1',
+        reachable: false,
+        models: [],
+        detail: 'No response',
+      },
+    ],
+  })
+  const renderer = createRenderer({ bridge })
+  await renderer.flush()
+  const doc = renderer.document
+  const box = doc.getElementById('local-scan-result')!
+  expect(box.hidden).toBe(true)
+  const scanButton = doc.getElementById('scan-local-models')!
+  expect(scanButton.textContent).toBe('Scan local models')
+
+  await scanButton.click()
+  await renderer.flush()
+  expect(bridge.calls.scanLocalModels).toHaveLength(1)
+  expect(box.hidden).toBe(false)
+  expect(norm(box)).toContain('Ollama')
+  expect(norm(box)).toContain('qwen2.5-coder:32b')
+  expect(norm(box)).toContain('LM Studio')
+  expect(norm(box)).toContain('No server answered')
+
+  await findButton(box, 'qwen2.5-coder:32b').click()
+  await renderer.flush()
+  expect(doc.getElementById('field-provider')!.value).toBe('openai-compatible')
+  expect(doc.getElementById('field-name')!.value).toBe('Ollama')
+  expect(doc.getElementById('field-model')!.value).toBe('qwen2.5-coder:32b')
+  expect(doc.getElementById('field-base-url')!.value).toBe(
+    'http://127.0.0.1:11434/v1',
+  )
+  expect(doc.getElementById('field-key')!.value).toBe('local')
 })

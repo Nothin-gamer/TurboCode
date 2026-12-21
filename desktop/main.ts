@@ -238,9 +238,17 @@ const registerHandlers = () => {
     })
   })
 
+  ipcMain.handle('harness:retry', (_event, raw: { threadId: string }) =>
+    host.retryLastTurn({
+      threadId: requireString(raw?.threadId, 'A conversation'),
+    }),
+  )
+
   ipcMain.handle('harness:abort', (_event, threadId: string) => {
     host.stop(requireString(threadId, 'A conversation'))
   })
+
+  ipcMain.handle('models:scan', () => host.scanLocalModels())
 
   ipcMain.handle('checkpoints:list', (_event, raw: { threadId: string }) =>
     host.listCheckpoints({

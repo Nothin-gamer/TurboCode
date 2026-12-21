@@ -25,12 +25,20 @@ const state = {
   contextTokens: null,
   compactionNote: null,
   pendingImages: [],
+  retrying: false,
 }
 
 /* ---------------------------------------------------------------- helpers */
 
 const setStatus = (text) => {
   el('status').textContent = text
+}
+
+const clearRetrying = () => {
+  if (!state.retrying) return
+  state.retrying = false
+  el('status').title = ''
+  setStatus('Working…')
 }
 
 const scrollToEnd = (force) => {
@@ -363,7 +371,7 @@ const resetUsage = () => {
   paintContext()
 }
 
-const notice = (text) => {
+const notice = (text, options = {}) => {
   const node = document.createElement('div')
   node.className = 'turn'
   const line = document.createElement('div')
@@ -380,9 +388,63 @@ const notice = (text) => {
     line.append(detail)
   }
 
+  if (options.canRetry) {
+    const actions = document.createElement('div')
+    actions.className = 'error-actions'
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'retry-turn-button'
+    button.textContent = 'Retry last turn'
+    button.title = 'Send the last prompt again from the state before it failed.'
+    button.onclick = () => void retryLastTurn(button)
+    actions.append(button)
+    line.append(actions)
+  }
+
   node.append(line)
   transcript().append(node)
   scrollToEnd(true)
+}
+
+const clearRetryActions = () => {
+  for (const actions of transcript().querySelectorAll('.error-actions')) {
+    actions.remove()
+  }
+}
+
+const retryLastTurn = async (button) => {
+  if (state.running) return
+  const threadId = state.threadId
+  if (!threadId) return
+  const turn = button?.closest?.('.turn')
+  clearRetryActions()
+  if (turn) turn.remove()
+
+  state.live = null
+  state.reasoningBody = null
+  state.sawDelta = false
+  state.retrying = false
+  el('status').title = ''
+  setRunning(true)
+  setStatus('Retrying last turn…')
+
+  try {
+    const result = await api.retryLastTurn({ threadId })
+    state.threadId = result.threadId
+    if (typeof result.contextTokens === 'number' && result.contextTokens > 0) {
+      state.contextTokens = result.contextTokens
+      paintContext()
+    }
+    finishTurn()
+    setRunning(false)
+    setStatus('Ready')
+    await refreshCheckpoints()
+    await refreshThreads()
+  } catch (error) {
+    notice(String(error?.message ?? error))
+    setRunning(false)
+    setStatus('Ready')
+  }
 }
 
 const addUserMessage = (text, images = []) => {
@@ -740,6 +802,114 @@ const fillForm = (connection) => {
   syncProviderFields()
   el('connection-error').hidden = true
   if (el('settings').open) el('field-name').focus()
+}
+
+const applyScannedModel = (server, model) => {
+  if (state.editing && el('field-provider').value !== 'openai-compatible') {
+    fillForm(null)
+  }
+  el('field-provider').value = 'openai-compatible'
+  syncProviderFields()
+  if (!state.editing && !el('field-name').value.trim()) {
+    el('field-name').value = server.name
+  }
+  el('field-model').value = model
+  el('field-base-url').value = server.baseUrl
+  if (!el('field-key').value) el('field-key').value = 'local'
+  el('connection-error').hidden = true
+  el('field-model').focus()
+}
+
+const renderLocalScan = (servers) => {
+  const box = el('local-scan-result')
+  if (!box) return
+  box.innerHTML = ''
+  box.hidden = false
+  const found = servers.filter(
+    (server) => server.reachable && Array.isArray(server.models) && server.models.length,
+  )
+  if (!found.length) {
+    const note = document.createElement('p')
+    note.className = 'settings-note'
+    note.textContent =
+      'No local models found. Start Ollama or LM Studio, load a model, then scan again.'
+    box.append(note)
+    return
+  }
+
+  for (const server of servers) {
+    const card = document.createElement('div')
+    card.className = `local-server${server.reachable ? '' : ' unavailable'}`
+
+    const head = document.createElement('div')
+    head.className = 'local-server-head'
+    const name = document.createElement('span')
+    name.className = 'local-server-name'
+    name.textContent = server.name
+    const url = document.createElement('small')
+    url.textContent = server.baseUrl
+    head.append(name, url)
+    card.append(head)
+
+    if (!server.reachable) {
+      const note = document.createElement('p')
+      note.className = 'local-server-empty'
+      note.textContent = `No server answered${server.detail ? ` (${server.detail})` : ''}.`
+      card.append(note)
+    } else if (!server.models.length) {
+      const note = document.createElement('p')
+      note.className = 'local-server-empty'
+      note.textContent = 'The server is running, but it lists no models.'
+      card.append(note)
+    } else {
+      const chips = document.createElement('div')
+      chips.className = 'model-suggestions'
+      for (const model of server.models.slice(0, 20)) {
+        const chip = document.createElement('button')
+        chip.type = 'button'
+        chip.className = 'chip-small'
+        chip.textContent = model
+        chip.title = `Use ${model} from ${server.name}`
+        chip.onclick = () => applyScannedModel(server, model)
+        chips.append(chip)
+      }
+      card.append(chips)
+      if (server.models.length > 20) {
+        const more = document.createElement('small')
+        more.textContent = `and ${server.models.length - 20} more`
+        card.append(more)
+      }
+    }
+
+    box.append(card)
+  }
+}
+
+const scanLocalModels = async () => {
+  const button = el('scan-local-models')
+  const box = el('local-scan-result')
+  if (!button || button.disabled) return
+  button.disabled = true
+  button.textContent = 'Scanning…'
+  box.innerHTML = ''
+  box.hidden = false
+  const waiting = document.createElement('p')
+  waiting.className = 'settings-note'
+  waiting.textContent = 'Checking Ollama and LM Studio on this computer…'
+  box.append(waiting)
+  try {
+    const servers = await api.scanLocalModels()
+    renderLocalScan(Array.isArray(servers) ? servers : [])
+  } catch (error) {
+    box.innerHTML = ''
+    const line = document.createElement('p')
+    line.className = 'form-error'
+    line.textContent = String(error?.message ?? error)
+    box.append(line)
+  } finally {
+    button.disabled = false
+    button.textContent = 'Scan local models'
+  }
 }
 
 const renderConnections = () => {
@@ -1377,6 +1547,9 @@ const sendPrompt = async (event) => {
     return
   }
 
+  state.retrying = false
+  el('status').title = ''
+  clearRetryActions()
   if (transcript().querySelector('.empty')) transcript().innerHTML = ''
   // The interrupted notice is history once the user sends the next turn.
   for (const button of transcript().querySelectorAll('.interrupted .continue-button')) {
@@ -1439,6 +1612,7 @@ const sendPrompt = async (event) => {
 const handleHarnessEvent = (event) => {
   switch (event.type) {
     case 'tool_call': {
+      clearRetrying()
       const card = addToolCard(event.toolName, event.input)
       if (state.live) state.live.tools.set(event.toolCallId, card)
       break
@@ -1461,13 +1635,20 @@ const handleHarnessEvent = (event) => {
       break
     }
     case 'text':
+      clearRetrying()
       if (!state.sawDelta && event.text) {
         appendText(event.text)
         if (state.live) paintText(state.live)
       }
       break
     case 'error':
-      if (!event.source) notice(event.message)
+      if (!event.source) {
+        notice(event.message)
+      } else {
+        state.retrying = true
+        setStatus('Retrying…')
+        el('status').title = event.message || ''
+      }
       break
     case 'subagent_start':
       setStatus(event.displayName ? `${event.displayName}…` : 'Working…')
@@ -1481,13 +1662,17 @@ api.onEvent((event) => {
   switch (event.type) {
     case 'turn-start':
       state.threadId = event.threadId
+      state.retrying = false
+      el('status').title = ''
       setStatus('Working…')
       break
     case 'text-delta':
+      clearRetrying()
       state.sawDelta = true
       appendText(event.text)
       break
     case 'subagent-text-delta': {
+      clearRetrying()
       const live = ensureLive()
       endTextBlock()
       const block = document.createElement('pre')
@@ -1499,10 +1684,19 @@ api.onEvent((event) => {
       break
     }
     case 'reasoning-delta': {
+      clearRetrying()
       if (!state.reasoningBody) state.reasoningBody = addReasoning()
       state.reasoningBody.textContent += event.text
       break
     }
+    case 'tool-input-delta':
+      clearRetrying()
+      break
+    case 'retry':
+      state.retrying = true
+      setStatus(`Retrying (${event.attempt}/${event.maxAttempts})…`)
+      el('status').title = event.message || 'The provider did not answer. Retrying automatically.'
+      break
     case 'usage':
       if (event.usage && typeof event.usage === 'object') {
         const usage = event.usage
@@ -1538,7 +1732,9 @@ api.onEvent((event) => {
       setStatus(state.running ? 'Working…' : 'Ready')
       break
     case 'turn-error':
-      notice(event.message)
+      state.retrying = false
+      el('status').title = ''
+      notice(event.message, { canRetry: event.canRetry === true })
       finishTurn()
       setRunning(false)
       setStatus('Stopped')
@@ -1547,6 +1743,8 @@ api.onEvent((event) => {
       void refreshCheckpoints()
       break
     case 'turn-end':
+      state.retrying = false
+      el('status').title = ''
       finishTurn()
       setRunning(false)
       setStatus('Ready')
@@ -1948,6 +2146,8 @@ el('mcp-type').addEventListener('change', () => {
 })
 
 el('field-provider').addEventListener('change', syncProviderFields)
+
+el('scan-local-models').onclick = () => void scanLocalModels()
 
 el('cancel-edit').onclick = () => fillForm(null)
 

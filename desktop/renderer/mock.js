@@ -75,6 +75,24 @@
       availableModels: ['qwen2.5-coder:32b', 'llama3.1:8b'],
     }),
 
+    scanLocalModels: async () => [
+      {
+        kind: 'ollama',
+        name: 'Ollama',
+        baseUrl: 'http://127.0.0.1:11434/v1',
+        reachable: true,
+        models: ['qwen2.5-coder:32b', 'llama3.1:8b'],
+      },
+      {
+        kind: 'lm-studio',
+        name: 'LM Studio',
+        baseUrl: 'http://127.0.0.1:1234/v1',
+        reachable: false,
+        models: [],
+        detail: 'No response',
+      },
+    ],
+
     listMcpServers: async () => mcpServers,
 
     addMcpServer: async (input) => {
@@ -126,6 +144,9 @@
     },
 
     abort: async () => {},
+
+    retryLastTurn: async ({ threadId }) =>
+      window.turbocodeMock.runTurn({ threadId, prompt: 'Retry preview' }),
 
     listCheckpoints: async ({ threadId }) =>
       checkpoints.filter((entry) => entry.threadId === threadId),

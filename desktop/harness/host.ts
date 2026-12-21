@@ -21,6 +21,15 @@ import type { RunState } from '../../sdk/src/run-state'
 
 import { loadAgentDefinitions, resolveAgentId } from './agents'
 import { describeErrorLine } from './errors'
+import {
+  AUTO_RETRY_DELAYS_MS,
+  isRetryableProviderFailure,
+  waitForRetry,
+} from './retry'
+import {
+  scanLocalModels as probeLocalModels,
+  type LocalModelServer,
+} from './local-models'
 import { imageContentParts, normalizeRunImages } from './images'
 import {
   addMcpServer as writeMcpServer,
@@ -46,6 +55,7 @@ import type {
   RunTurnInput,
   RunTurnResult,
   ThreadView,
+  TurnOutput,
   UpdateConnectionInput,
   ValidateConnectionResult,
   WorkspaceFile,
@@ -111,6 +121,15 @@ export class HarnessHost {
   private readonly agentDefinitions: AgentDefinition[]
   private readonly agentId: string
   private readonly running = new Map<string, AbortController>()
+  private readonly retryDelaysMs: readonly number[]
+  private readonly waitForRetry: (ms: number, signal: AbortSignal) => Promise<boolean>
+  private readonly createClient: (
+    options: ConstructorParameters<typeof TurboCodeClient>[0],
+  ) => Pick<TurboCodeClient, 'run'>
+  private readonly lastFailed = new Map<
+    string,
+    { input: RunTurnInput; previousRun: RunState | null }
+  >()
   private readonly terminal: TerminalRunner
   private mcpServers: Record<string, MCPConfig> = {}
   private readonly mcpReady: Promise<void>
@@ -123,6 +142,15 @@ export class HarnessHost {
     /** Overridden by checks that need a small test agent. */
     agentDefinitions?: AgentDefinition[]
     agentId?: string
+    /** Overridden by checks so retry backoff runs without waiting. */
+    retry?: {
+      delaysMs?: readonly number[]
+      wait?: (ms: number, signal: AbortSignal) => Promise<boolean>
+    }
+    /** Overridden by checks that need scripted provider attempts. */
+    createClient?: (
+      options: ConstructorParameters<typeof TurboCodeClient>[0],
+    ) => Pick<TurboCodeClient, 'run'>
   }) {
     this.emit = options.emit
     this.dataDir = options.dataDir
@@ -141,6 +169,9 @@ export class HarnessHost {
     })
     this.threads = new ThreadStore(path.join(options.dataDir, 'sessions'))
     this.checkpoints = new CheckpointStore(options.dataDir)
+    this.retryDelaysMs = options.retry?.delaysMs ?? AUTO_RETRY_DELAYS_MS
+    this.waitForRetry = options.retry?.wait ?? waitForRetry
+    this.createClient = options.createClient ?? ((clientOptions) => new TurboCodeClient(clientOptions))
     this.terminal = new TerminalRunner((event) => this.emit(event))
     // A broken or missing file means "no servers", never a failed start.
     this.mcpReady = loadMcpServers(this.dataDir)
@@ -289,8 +320,24 @@ export class HarnessHost {
 
   async removeThread(input: { threadId: string }): Promise<void> {
     this.running.get(input.threadId)?.abort(new Error('Conversation closed.'))
+    this.lastFailed.delete(input.threadId)
     await this.threads.remove(input.threadId)
     await this.checkpoints.removeThread(input.threadId).catch(() => {})
+  }
+
+  /** Probe the fixed loopback ports for Ollama and LM Studio model lists. */
+  scanLocalModels(): Promise<LocalModelServer[]> {
+    return probeLocalModels()
+  }
+
+  /** Re-run the last failed turn from the state before it started. */
+  async retryLastTurn(input: { threadId: string }): Promise<RunTurnResult> {
+    const threadId = input.threadId?.trim()
+    if (!threadId) throw new Error('A conversation is needed to retry a turn.')
+    if (this.running.has(threadId)) throw new Error('A turn is already running.')
+    const failed = this.lastFailed.get(threadId)
+    if (!failed) throw new Error('There is no failed turn to retry.')
+    return this.executeTurn(failed.input, { previousRun: failed.previousRun })
   }
 
   async listCheckpoints(input: { threadId: string }): Promise<CheckpointView[]> {
@@ -322,6 +369,15 @@ export class HarnessHost {
    * move with them; the harness refuses to move for any other reason.
    */
   async runTurn(input: RunTurnInput): Promise<RunTurnResult> {
+    return this.executeTurn(input)
+  }
+
+  private async executeTurn(
+    input: RunTurnInput,
+    retryBase?: { previousRun: RunState | null },
+  ): Promise<RunTurnResult> {
+    const retry = retryBase !== undefined
+
     const images = normalizeRunImages(input.images)
     const prompt =
       (input.prompt ?? '').trim() ||
@@ -336,11 +392,12 @@ export class HarnessHost {
     if (!selected) {
       throw new Error('Select a provider connection before sending a prompt.')
     }
+    if (!retry && input.threadId) this.lastFailed.delete(input.threadId)
 
     let threadId = input.threadId
     let previousRun: RunState | null = null
     if (threadId) {
-      previousRun = await this.threads.get(threadId)
+      previousRun = retry ? (retryBase?.previousRun ?? null) : await this.threads.get(threadId)
     } else {
       const record = await this.threads.create({
         title: titleFrom(prompt),
@@ -348,14 +405,7 @@ export class HarnessHost {
       })
       threadId = record.id
     }
-
-    const resolved = withByokReasoningEffort(
-      await this.connections.resolve({
-        id: selected.id,
-        revision: selected.revision,
-      }),
-      input.reasoningEffort,
-    )
+    const turnInput: RunTurnInput = { ...input, threadId }
 
     const controller = new AbortController()
     this.running.set(threadId, controller)
@@ -401,109 +451,237 @@ export class HarnessHost {
         )
       : this.agentDefinitions
 
-    const client = new TurboCodeClient({
-      cwd: input.cwd,
-      // A direct run never reaches a remote agent registry; the definitions are
-      // the ones bundled in this app.
-      agentDefinitions: definitions,
-      disableAgentRegistry: true,
-      byok: resolved,
-      handleEvent: (event) => {
-        if (event.type === 'tool_call') {
-          for (const target of checkpointTargets(event.toolName, event.input)) {
-            turnFiles.capture(target)
-          }
-        }
-        this.emit({ type: 'event', event })
-      },
-      handleStreamChunk: (chunk) => {
-        if (typeof chunk === 'string') {
-          this.emit({ type: 'text-delta', text: chunk })
-          return
-        }
-        if (chunk.type === 'reasoning_chunk') {
-          this.emit({
-            type: 'reasoning-delta',
-            text: chunk.chunk,
-            agentId: chunk.agentId,
-          })
-          return
-        }
-        this.emit({
-          type: 'subagent-text-delta',
-          text: chunk.chunk,
-          agentId: chunk.agentId,
-          agentType: chunk.agentType,
-        })
-      },
-      handleToolInput: (event) => {
-        this.emit({
-          type: 'tool-input-delta',
-          inputId: event.inputId,
-          toolName: event.toolName,
-          delta: event.delta,
-          done: event.done === true,
-        })
-      },
-      onUsage: (usage) => {
-        this.emit({ type: 'usage', usage })
-      },
-      onCompactionStart: (data) => {
-        this.emit({ type: 'compaction-start', trigger: String(data.trigger) })
-      },
-      onCompaction: (data) => {
-        this.emit({
-          type: 'compaction',
-          data: {
-            trigger: String(data.trigger),
-            ...(typeof data.thresholdTokens === 'number'
-              ? { thresholdTokens: data.thresholdTokens }
-              : {}),
-            ...(typeof data.preTokens === 'number'
-              ? { preTokens: data.preTokens }
-              : {}),
-            ...(typeof data.durationMs === 'number'
-              ? { durationMs: data.durationMs }
-              : {}),
-          },
-        })
-      },
-      onCompactionEnd: () => {
-        this.emit({ type: 'compaction-end' })
-      },
-      onStateSnapshot: checkpoint,
-    })
-
     this.emit({ type: 'turn-start', threadId, agentId: this.agentId })
 
+    const maxAttempts = 1 + this.retryDelaysMs.length
+    let toolCallHappened = false
+
     try {
-      const result = await client.run({
-        agent: this.agentId,
-        prompt,
-        ...(content ? { content } : {}),
-        previousRun: previousRun ?? undefined,
-        cwd: input.cwd,
-        signal: controller.signal,
-        allowInferenceSourceChange: input.allowConnectionChange ?? true,
-      })
+      for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+        let sawProgress = false
+        let result: RunState | null = null
+        let failure: {
+          message: string
+          statusCode?: number
+          error?: unknown
+          result?: RunState
+          output: TurnOutput
+        } | null = null
 
-      await this.threads.save(threadId, result, { cwd: input.cwd })
-      await saveFileCheckpoint()
+        try {
+          // Resolve the current connection for every attempt, so a manual retry
+          // after editing the provider uses the updated key and revision.
+          const current = (await this.connections.list()).find(
+            (connection) => connection.id === selected.id,
+          )
+          if (!current) {
+            throw new Error('Select a provider connection before sending a prompt.')
+          }
+          const resolved = withByokReasoningEffort(
+            await this.connections.resolve({
+              id: current.id,
+              revision: current.revision,
+            }),
+            input.reasoningEffort,
+          )
 
-      if (result.output.type === 'error') {
+          const client = this.createClient({
+            cwd: input.cwd,
+            // A direct run never reaches a remote agent registry; the definitions are
+            // the ones bundled in this app.
+            agentDefinitions: definitions,
+            disableAgentRegistry: true,
+            byok: resolved,
+            handleEvent: (event) => {
+              if (event.type === 'error') {
+                // A sourceless error is followed by the final turn-error. Keep
+                // failed attempts quiet so an automatic retry does not flash an
+                // error card before it succeeds.
+                if (!event.source) return
+              }
+              if (event.type === 'tool_call') {
+                toolCallHappened = true
+                sawProgress = true
+                for (const target of checkpointTargets(event.toolName, event.input)) {
+                  turnFiles.capture(target)
+                }
+              } else if (event.type === 'text' && event.text) {
+                sawProgress = true
+              }
+              this.emit({ type: 'event', event })
+            },
+            handleStreamChunk: (chunk) => {
+              if (typeof chunk === 'string') {
+                if (chunk.length) sawProgress = true
+                this.emit({ type: 'text-delta', text: chunk })
+                return
+              }
+              if (chunk.type === 'reasoning_chunk') {
+                if (chunk.chunk) sawProgress = true
+                this.emit({
+                  type: 'reasoning-delta',
+                  text: chunk.chunk,
+                  agentId: chunk.agentId,
+                })
+                return
+              }
+              if (chunk.chunk) sawProgress = true
+              this.emit({
+                type: 'subagent-text-delta',
+                text: chunk.chunk,
+                agentId: chunk.agentId,
+                agentType: chunk.agentType,
+              })
+            },
+            handleToolInput: (event) => {
+              if (event.delta) sawProgress = true
+              this.emit({
+                type: 'tool-input-delta',
+                inputId: event.inputId,
+                toolName: event.toolName,
+                delta: event.delta,
+                done: event.done === true,
+              })
+            },
+            onUsage: (usage) => {
+              this.emit({ type: 'usage', usage })
+            },
+            onCompactionStart: (data) => {
+              this.emit({ type: 'compaction-start', trigger: String(data.trigger) })
+            },
+            onCompaction: (data) => {
+              this.emit({
+                type: 'compaction',
+                data: {
+                  trigger: String(data.trigger),
+                  ...(typeof data.thresholdTokens === 'number'
+                    ? { thresholdTokens: data.thresholdTokens }
+                    : {}),
+                  ...(typeof data.preTokens === 'number'
+                    ? { preTokens: data.preTokens }
+                    : {}),
+                  ...(typeof data.durationMs === 'number'
+                    ? { durationMs: data.durationMs }
+                    : {}),
+                },
+              })
+            },
+            onCompactionEnd: () => {
+              this.emit({ type: 'compaction-end' })
+            },
+            onStateSnapshot: checkpoint,
+          })
+
+          result = await client.run({
+            agent: this.agentId,
+            prompt,
+            ...(content ? { content } : {}),
+            previousRun: previousRun ?? undefined,
+            cwd: input.cwd,
+            signal: controller.signal,
+            allowInferenceSourceChange: input.allowConnectionChange ?? true,
+          })
+        } catch (error) {
+          failure = {
+            message:
+              error instanceof Error
+                ? error.message
+                : typeof error === 'string'
+                  ? error
+                  : String(error ?? 'The turn could not run.'),
+            error,
+            output: { type: 'error', message: describeErrorLine(error) },
+          }
+        }
+
+        if (result && result.output.type !== 'error') {
+          await this.threads.save(threadId, result, { cwd: input.cwd })
+          await saveFileCheckpoint()
+          this.lastFailed.delete(threadId)
+          this.emit({ type: 'turn-end', threadId, output: result.output })
+          const contextTokens = contextTokensFrom(result)
+          return {
+            threadId,
+            output: result.output,
+            ...(contextTokens !== undefined ? { contextTokens } : {}),
+          }
+        }
+
+        if (result && result.output.type === 'error') {
+          failure = {
+            message: result.output.message,
+            ...(typeof result.output.statusCode === 'number'
+              ? { statusCode: result.output.statusCode }
+              : {}),
+            result,
+            output: result.output,
+          }
+        }
+        if (!failure) throw new Error('The turn ended without a result.')
+
+        const aborted = controller.signal.aborted
+        if (
+          !aborted &&
+          !toolCallHappened &&
+          !sawProgress &&
+          attempt < maxAttempts &&
+          isRetryableProviderFailure({
+            message: failure.message,
+            ...(failure.statusCode !== undefined
+              ? { statusCode: failure.statusCode }
+              : {}),
+            ...(failure.error !== undefined ? { error: failure.error } : {}),
+          })
+        ) {
+          this.emit({
+            type: 'retry',
+            threadId,
+            attempt: attempt + 1,
+            maxAttempts,
+            message: describeErrorLine(failure.error ?? failure.message),
+          })
+          const waited = await this.waitForRetry(
+            this.retryDelaysMs[attempt - 1] ?? 0,
+            controller.signal,
+          )
+          if (waited) continue
+          failure = {
+            message: 'Stopped.',
+            error: new Error('Stopped by the user.'),
+            output: { type: 'error', message: 'Stopped.' },
+          }
+        }
+
+        if (failure.result) {
+          await this.threads.save(threadId, failure.result, { cwd: input.cwd })
+        }
+        await saveFileCheckpoint()
+
+        // A manual retry repeats the prompt from the state before the turn. Do
+        // not offer it after a tool ran, because repeating tool effects is not safe.
+        const canRetry = !controller.signal.aborted && !toolCallHappened
+        if (canRetry) {
+          this.lastFailed.set(threadId, { input: turnInput, previousRun })
+        } else {
+          this.lastFailed.delete(threadId)
+        }
         this.emit({
           type: 'turn-error',
           threadId,
-          message: describeErrorLine(result.output.message),
+          message: describeErrorLine(failure.error ?? failure.message),
+          ...(canRetry ? { canRetry: true } : {}),
         })
+        this.emit({ type: 'turn-end', threadId, output: failure.output })
+        const contextTokens = failure.result
+          ? contextTokensFrom(failure.result)
+          : undefined
+        return {
+          threadId,
+          output: failure.output,
+          ...(contextTokens !== undefined ? { contextTokens } : {}),
+        }
       }
-      this.emit({ type: 'turn-end', threadId, output: result.output })
-      const contextTokens = contextTokensFrom(result)
-      return {
-        threadId,
-        output: result.output,
-        ...(contextTokens !== undefined ? { contextTokens } : {}),
-      }
+      throw new Error('The turn ended without a result.')
     } catch (error) {
       await saveFileCheckpoint()
       const message = describeErrorLine(error)

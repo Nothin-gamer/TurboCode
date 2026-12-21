@@ -342,6 +342,29 @@ The largest item. Build in this order so the app is usable early:
       the images from saved history. `index.html` already allowed `data:` images through its
       CSP `img-src`.
 
+- [x] Provider retry, manual retry and local model scan. `harness/retry.ts` treats 408, 429,
+      500, 502, 503, 504, transient network failures and timeouts as retryable; auth, model,
+      context, request errors and aborts are final. `host.ts` makes up to two extra attempts
+      after 1000 ms and 3000 ms, only when the failed attempt produced no streamed text,
+      reasoning, subagent text, tool-input progress or tool call. Each attempt resolves the
+      current connection again, and a `retry` event (`attempt`, `maxAttempts`, `message`) drives
+      the renderer status `Retrying (attempt/max)…` with the provider reason as its tooltip;
+      sourceless error events from a failed attempt are withheld so a successful retry does not
+      flash an error card. Final failures set `canRetry` unless a tool ran or the user stopped
+      the turn. `host.retryLastTurn` replays the saved prompt and images from the state before
+      the failed turn (never the saved error state) against the current connection settings,
+      and the saved failure is cleared after success, a new turn, or deleting the conversation.
+      The error card shows `Retry last turn`, which calls the bridge without adding another user
+      bubble; starting a new turn removes stale retry buttons. Sourced error events show a
+      transient `Retrying…` status. Settings has a `Scan local models` button:
+      `harness/local-models.ts` probes only fixed loopback URLs — Ollama
+      `http://127.0.0.1:11434/v1/models` then `/api/tags`, and LM Studio
+      `http://127.0.0.1:1234/v1/models` — with a 900 ms timeout, 100-model cap, and unreachable
+      or malformed servers returned as normal results. Model chips fill the provider form
+      (`openai-compatible`, server base URL, model, and key `local` if blank). The bridge and
+      IPC gained `retryLastTurn`/`harness:retry` and `scanLocalModels`/`models:scan`; `mock.js`
+      supplies stand-ins for browser preview.
+
 Acceptance: a full task (read → edit → run a command → explain) is doable without touching
 the terminal.
 
@@ -411,6 +434,15 @@ the terminal.
       clears the flag. Limits: a crash before the first snapshot leaves the thread with no saved
       state, and file checkpoints for an interrupted turn are only written at turn end, so they
       are not recoverable after a crash.
+- [x] Provider retry and local scan checks: `harness/__tests__/retry.test.ts` covers failure
+      classification and abortable waits; `host-retry.test.ts` covers automatic retry after
+      empty 503/429 attempts, no retry after streamed output or a tool call, manual retry from
+      the pre-turn history with an updated connection, and stop during backoff;
+      `local-models.test.ts` covers OpenAI/Ollama list parsing, both loopback endpoints, the
+      Ollama `/api/tags` fallback, unreachable/unreadable answers and timeout. Renderer tests
+      cover retry status clearing, the error-card retry button (one user bubble, bridge call),
+      clearing stale retry actions on a new turn, and scan chips filling the form. Verified with
+      scripted clients/fetch only, not live providers or real Ollama/LM Studio servers.
 
 ### M6 — Cleanup (optional, only if requested)
 - [ ] Remove account-gated paths from the desktop bundle entirely.
@@ -434,6 +466,8 @@ the terminal.
 | D10 | Context readout uses the connection's limits plus the latest root usage | `byokModelLimits` is the same limit the run applies to size compaction, and provider usage (input + output) is the count the runtime decides on; restored conversations use the saved `contextTokenCount`. |
 | D11 | Self-contained fake DOM for renderer checks, no new dependency | The repository has no DOM test library and the renderer is plain browser code; loading the real `index.html` and scripts in a VM catches missing ids, selectors and event wiring without adding packages. |
 | D12 | Attachments travel as base64 image parts on the user message and are validated in the host | Matches the shared runtime's existing vision message shape, keeps screenshots in saved history and replays them on later turns, and lets the host reject bad type, base64, size or count before a turn starts. The renderer uses the same limits for immediate feedback and canvas compression so no image-processing dependency is added. |
+| D13 | Auto-retry only attempts with no output or tool progress; manual retry replays the pre-turn state | A failed attempt that streamed text or ran tools may already have visible or side effects, so repeating it could duplicate work. Resolving the connection on every attempt lets the user fix a key or model and retry without starting a new conversation. |
+| D14 | Local model scan is loopback-only, user-triggered and fills the existing compatible form | No arbitrary host or port crosses the bridge, there is no background network traffic, and a missing server is a normal result. Model chips reuse the existing `openai-compatible` provider path instead of adding another provider branch. |
 
 ---
 
@@ -547,6 +581,24 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
 ---
 
 ## 10. Verification log
+
+- 2026-12-21 — Provider retry, manual retry and local model scan. Added `desktop/harness/retry.ts`
+  (`AUTO_RETRY_DELAYS_MS = [1000, 3000]`, `isRetryableProviderFailure`, `waitForRetry`) and
+  `desktop/harness/local-models.ts` (`scanLocalModels`, `parseOpenAiModelList`,
+  `parseOllamaTagList`). `protocol.ts` gained the `retry` event, `turn-error.canRetry` and the
+  `retryLastTurn` / `scanLocalModels` bridge methods; `host.ts` refactored `runTurn` into
+  `executeTurn` with per-attempt connection resolution, progress/tool tracking, bounded safe
+  auto-retry, pre-turn manual retry state and a `createClient` injection seam for tests; host
+  `scanLocalModels` probes the fixed loopback URLs. `preload.ts`/`main.ts` added IPC handlers
+  `harness:retry` and `models:scan`. Renderer (`index.html`, `app.js`, `styles.css`, `mock.js`)
+  now shows automatic retry status, sourced-error `Retrying…` status, a `Retry last turn`
+  button on eligible error cards, and the settings local scan with clickable model chips.
+  Tests: new `harness/__tests__/host-retry.test.ts` (5), `retry.test.ts` (3) and
+  `local-models.test.ts` (5); `renderer.test.ts` grew to 12 tests. Checks:
+  `cd desktop && bun test harness` -> 52 pass (428 assertions);
+  `bun run --cwd=desktop build` succeeded. Not run in a live Electron window, through the
+  native IPC bridge, against a live provider, or against real Ollama/LM Studio servers; the
+  new status/error/scan visuals were not viewed.
 
 - 2026-12-21 — Attach-image button in the desktop composer. `index.html` adds `#attach-image`
   next to Send and a hidden multiple `#image-picker` accepting PNG, JPEG, GIF and WebP.
