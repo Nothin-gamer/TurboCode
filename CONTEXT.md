@@ -433,6 +433,21 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
 
 ## 10. Verification log
 
+- 2026-12-21 — `read_tool_output` display support. Checked both surfaces: the CLI had no
+  component in `cli/src/components/tools/registry.ts`, so the call fell back to the raw
+  JSON/YAML block with an empty collapsed preview; added
+  `cli/src/components/tools/read-tool-output.tsx` (`ReadToolOutputComponent`), registered it in
+  the registry, and covered it in `cli/src/components/tools/__tests__/read-tool-output.test.tsx`
+  (5 pass): label `Read Output` with `<id> <field> @<offset>`, zero offset hidden, `(error)`
+  shown when the result starts with `error:` or has a JSON `error` field. The desktop renderer
+  (`desktop/renderer/app.js`) already gave the call the read icon (☰) and showed input and
+  result in the card, so it did not treat it as unknown; added `read_tool_output` to
+  `targetFor` so the card header also shows id/field/offset. Checks: UI test file 5 pass; CLI
+  typecheck has only the known pre-existing errors; desktop renderer parsed and
+  `bun run --cwd=desktop build` bundled it. Also refreshed the ignored local CLI agent bundle
+  (`bun run --cwd=cli prebuild:agents`) and `desktop/dist` so the local base3 tool list
+  includes `read_tool_output`. Not viewed in a live TUI or Electron window.
+
 - 2026-12-21 — Ported 13 fixes from an Apache-2.0 coding-agent upstream (copy route; upstream
   `LICENSE` and `NOTICE` stayed untouched, every upstream brand name in copied text was
   replaced with the local name, and a final scan of all added lines found no forbidden name).

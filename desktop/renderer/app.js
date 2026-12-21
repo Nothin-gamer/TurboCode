@@ -156,8 +156,16 @@ const iconFor = (name) => {
   return '⌘'
 }
 
-const targetFor = (input) => {
+const targetFor = (toolName, input) => {
   if (!input || typeof input !== 'object') return ''
+  if (toolName === 'read_tool_output' && typeof input.id === 'string') {
+    const field = typeof input.field === 'string' ? input.field.trim() : ''
+    const offset =
+      typeof input.offset === 'number' && input.offset > 0
+        ? `@${Math.floor(input.offset)}`
+        : ''
+    return [input.id.trim(), field, offset].filter(Boolean).join(' ')
+  }
   return (
     input.path ||
     input.file ||
@@ -224,7 +232,7 @@ const addToolCard = (toolName, input) => {
 
   const target = document.createElement('span')
   target.className = 'tool-target'
-  target.textContent = targetFor(input)
+  target.textContent = targetFor(toolName, input)
 
   const dot = document.createElement('span')
   dot.className = 'tool-state'

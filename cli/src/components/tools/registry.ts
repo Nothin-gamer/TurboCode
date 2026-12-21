@@ -7,6 +7,7 @@ import { ListDirectoryComponent } from './list-directory'
 import { ReadDocsComponent } from './read-docs'
 import { ReadFilesComponent } from './read-files'
 import { ReadSubtreeComponent } from './read-subtree'
+import { ReadToolOutputComponent } from './read-tool-output'
 import { ReadURLComponent } from './read-url'
 import { RenderUIComponent } from './render-ui'
 import { WebSearchComponent } from './web-search'
@@ -42,6 +43,7 @@ const toolComponentRegistry = new Map<ToolName, ToolComponent>([
   [ReadDocsComponent.toolName, ReadDocsComponent],
   [ReadFilesComponent.toolName, ReadFilesComponent],
   [ReadSubtreeComponent.toolName, ReadSubtreeComponent],
+  [ReadToolOutputComponent.toolName, ReadToolOutputComponent],
   [ReadURLComponent.toolName, ReadURLComponent],
   [RenderUIComponent.toolName, RenderUIComponent],
   [WebSearchComponent.toolName, WebSearchComponent],
