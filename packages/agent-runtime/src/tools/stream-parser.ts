@@ -39,7 +39,10 @@ import type {
   ToolMessage,
 } from '@turbocode/common/types/messages/turbocode-message'
 import type { ProviderMetadata } from '@turbocode/common/types/messages/provider-metadata'
-import type { PrintModeEvent } from '@turbocode/common/types/print-mode'
+import type {
+  PrintModeEvent,
+  PrintModeText,
+} from '@turbocode/common/types/print-mode'
 import type { Subgoal } from '@turbocode/common/types/session-state'
 import type { ProjectFileContext } from '@turbocode/common/util/file'
 
