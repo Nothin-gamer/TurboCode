@@ -314,6 +314,28 @@ The largest item. Build in this order so the app is usable early:
       diff card instead of filling its result block, and text received just before `turn-end`
       was lost when the live turn cleared before the animation frame; `renderDiff` also now
       counts an empty old file as zero removed lines.
+- [x] Image input in the composer: users can paste a screenshot (Ctrl V in the prompt box)
+      or drop image files anywhere over the window. Accepted types are PNG, JPEG, GIF and
+      WebP; a dropped or pasted image is read in the renderer as bytes, base64-encoded, and
+      shown as a small thumbnail strip above the textarea with a remove button. A drag shows
+      a full-window `Drop images to attach` overlay; a drop with only non-image files shows
+      `Only PNG, JPEG, GIF and WebP images can be attached.` Pasting plain text is untouched.
+      Limits mirror `common/src/constants/images.ts`: source file up to 10 MB, base64 up to
+      1 MB per image, up to 5 MB total decoded bytes and at most 10 images per message.
+      PNG/JPEG/WebP files over the base64 cap are resized and re-encoded to JPEG with an
+      in-renderer canvas (dimensions 1500, 1200, 800, 600; quality 85, 70, 50, 30), the same
+      approach the CLI gets from Jimp; GIFs over the cap are refused with a clear sentence.
+      Sending passes `images: [{ data, mediaType, name }]` on `RunTurnInput`; an empty prompt
+      with images becomes `See attached image(s)`. The sent user bubble shows the image
+      thumbnails above its text, and saved conversations render stored image parts the same
+      way when reopened. If a send fails before the turn starts, the prompt text and pending
+      images are put back in the composer. The host's `harness/images.ts`
+      (`normalizeRunImages`, `imageContentParts`) strips an optional `data:` prefix, checks
+      media type, base64 shape, per-image and total size and count, maps images to the
+      runtime's `{ type: 'image', image, mediaType }` content parts, and passes them to
+      `client.run({ content })`; the existing runtime adds the prompt text part and replays
+      the images from saved history. `index.html` already allowed `data:` images through its
+      CSP `img-src`.
 
 Acceptance: a full task (read → edit → run a command → explain) is doable without touching
 the terminal.
@@ -406,6 +428,7 @@ the terminal.
 | D9 | Detect interrupted turns from the SDK snapshot shape, not a separate persisted running flag | The SDK's `onStateSnapshot` already writes the interruption output and system note every 5 s, and the final save overwrites it; there is no extra lock that could stay stuck as running. |
 | D10 | Context readout uses the connection's limits plus the latest root usage | `byokModelLimits` is the same limit the run applies to size compaction, and provider usage (input + output) is the count the runtime decides on; restored conversations use the saved `contextTokenCount`. |
 | D11 | Self-contained fake DOM for renderer checks, no new dependency | The repository has no DOM test library and the renderer is plain browser code; loading the real `index.html` and scripts in a VM catches missing ids, selectors and event wiring without adding packages. |
+| D12 | Attachments travel as base64 image parts on the user message and are validated in the host | Matches the shared runtime's existing vision message shape, keeps screenshots in saved history and replays them on later turns, and lets the host reject bad type, base64, size or count before a turn starts. The renderer uses the same limits for immediate feedback and canvas compression so no image-processing dependency is added. |
 
 ---
 
@@ -479,6 +502,26 @@ Installers are unsigned; SmartScreen will warn on first run. Not a bug.
 A full `electron-builder` run takes roughly 8–10 minutes. Run it in the background and poll
 its exit status rather than blocking a short-lived command.
 
+### 8.9 Attached images
+- Vision providers accept only PNG, JPEG, GIF and WebP. BMP and TIFF are not provider media
+  types; the desktop renderer refuses them instead of letting a later turn repeat a provider
+  400. The CLI transcodes those formats with Jimp; the desktop keeps its own canvas path.
+- Images are inline base64 parts (`{ type: 'image', image, mediaType }`), never file paths.
+  `buildUserMessageContent` prepends the prompt as a text part when the host passes only image
+  content; an empty prompt becomes `See attached image(s)`.
+- The renderer limits match `common/src/constants/images.ts` and the host re-checks them:
+  10 MB source file, 1 MB base64 per image, 5 MB total decoded bytes, 10 images per message.
+  `desktop/harness/images.ts` is the single host validator; `RunTurnInput.images` is
+  `[{ data, mediaType, name? }]` and `name` is display-only (the runtime drops it on save).
+  The renderer compresses large PNG/JPEG/WebP to JPEG via canvas, and refuses oversized GIFs.
+- Saved thread JSON stores the base64 image bytes in the user message, so attachments make
+  thread files larger and reopening a thread draws thumbnails from the saved history without
+  reading temp files. Dropped files are never copied into the workspace.
+- The prompt textarea handles paste; document-level `dragenter`/`dragover`/`dragleave`/`drop`
+  handlers prevent Chromium from navigating to a dropped file and toggle `#drop-overlay`.
+  Pasting plain text is not prevented. A failed send restores the prompt and pending previews;
+  clearing the previews happens only after the user message is drawn.
+
 ---
 
 ## 9. Commands
@@ -499,6 +542,30 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
 ---
 
 ## 10. Verification log
+
+- 2026-12-21 — Paste, drop and preview images in the desktop composer. Added `RunImage` and
+  `RunTurnInput.images` in `desktop/harness/protocol.ts`; `desktop/harness/images.ts` with
+  `normalizeRunImages`, `imageContentParts` and `MAX_RUN_IMAGES = 10`; `host.ts` now validates
+  images, uses the fallback prompt for image-only turns and passes image content parts to
+  `client.run`. `desktop/main.ts` accepts an empty prompt when images are present and forwards
+  the raw list to the host validator. Renderer (`app.js`, `index.html`, `styles.css`) gained
+  the composer preview strip with remove buttons, drag overlay, paste/drop listeners,
+  client-side read/base64/canvas compression, thumbnail bubbles in live and reopened user
+  messages, fallback prompt, and restore-on-failed-send. Tests: new
+  `harness/__tests__/images.test.ts` (3 tests, 19 assertions: normalization/data URL stripping,
+  rejection of invalid/unsupported/per-image/total/count limits, and a scripted provider turn
+  confirming the request carries the image data URL and the saved thread keeps the image part);
+  `renderer.test.ts` grew to 7 tests (132 assertions) with paste preview/remove/image-only send,
+  drop overlay + drag events + non-image notice + mixed drop + failed-send restore, and a
+  saved-history image bubble; `dom.ts` gained `btoa`/`atob`, `img.src`/`alt` and Promise
+  results from document event dispatch. Checks: `cd desktop && bun test harness` -> 34 pass
+  (294 assertions); `bun run --cwd=desktop build` succeeded; targeted `tsc` on the harness
+  showed only the known pre-existing errors (`stableTypeOrdering`, `onUsage`/implicit-any in
+  `host.ts`, missing `electron` types). The runtime logged its existing `image` content part
+  deprecation warning during the provider test; the wire body still carried the data URL.
+  Browser preview was attempted against `mock.js` on 127.0.0.1:8765, but the tab never attached
+  in this session, so the new CSS layout was not visually checked. Electron smoke/packaged run
+  and a live vision provider were not run (Electron binary absent here).
 
 - 2026-12-21 — Automated desktop screen tests and scripted smoke turn. Added
   `desktop/harness/__tests__/dom.ts` (fake DOM parsing the real renderer HTML and loading

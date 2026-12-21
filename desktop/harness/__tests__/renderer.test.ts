@@ -27,6 +27,36 @@ type Thread = {
 
 const now = '2026-12-21T10:00:00.000Z'
 
+const pngBytes = new Uint8Array([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 7, 8, 9,
+])
+const pngBase64 = Buffer.from(pngBytes).toString('base64')
+const jpegBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])
+const jpegBase64 = Buffer.from(jpegBytes).toString('base64')
+
+const fakeFile = (
+  name: string,
+  type: string,
+  bytes: Uint8Array = pngBytes,
+) => ({
+  name,
+  type,
+  size: bytes.length,
+  arrayBuffer: async () => bytes.slice().buffer,
+})
+
+const fire = async (
+  target: { dispatchEvent(event: Record<string, any>): unknown },
+  event: Record<string, any>,
+) => {
+  const result = target.dispatchEvent(event)
+  if (result && typeof (result as Promise<unknown>).then === 'function') {
+    await result
+  } else if (Array.isArray(result)) {
+    await Promise.all(result)
+  }
+}
+
 const connection = (overrides: Partial<Connection> = {}): Connection => {
   const contextWindow = overrides.contextWindow ?? 6000
   const maxOutput = overrides.maxOutputTokens ?? 1000
@@ -630,7 +660,10 @@ test('history lists saved conversations, reopens one, and shows an interrupted t
               messageHistory: [
                 {
                   role: 'user',
-                  content: [{ type: 'text', text: 'Hello there' }],
+                  content: [
+                    { type: 'text', text: 'Hello there' },
+                    { type: 'image', image: pngBase64, mediaType: 'image/png' },
+                  ],
                 },
                 {
                   role: 'assistant',
@@ -709,7 +742,12 @@ test('history lists saved conversations, reopens one, and shows an interrupted t
     items.find((item) => norm(item).includes('First task'))!.className,
   ).toContain('active')
   let transcript = doc.getElementById('transcript')!
-  expect(norm(transcript.querySelector('.turn.user .bubble'))).toBe('Hello there')
+  const firstBubble = transcript.querySelector('.turn.user .bubble')!
+  expect(norm(firstBubble)).toBe('Hello there')
+  expect(firstBubble.querySelector('.bubble-text')!.textContent).toBe('Hello there')
+  const savedImage = firstBubble.querySelector('.bubble-image')!
+  expect(savedImage.src).toBe(`data:image/png;base64,${pngBase64}`)
+  expect(savedImage.alt).toBe('Attached image 1')
   expect(norm(transcript)).toContain('Hi back')
   expect(norm(transcript.querySelector('.tool-name'))).toBe('read_files')
   expect(doc.getElementById('context-left')!.textContent).toBe('5k left')
@@ -750,6 +788,197 @@ test('history lists saved conversations, reopens one, and shows an interrupted t
   await deleteButton.click()
   await renderer.flush()
   expect(bridge.calls.removeThread?.[0]).toEqual({ threadId: 't2' })
+})
+
+test('pastes an image into the composer, previews it and sends an image-only turn', async () => {
+  const bridge = makeBridge({ connections: [connection()] })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  await renderer.flush()
+  const doc = renderer.document
+  const promptBox = doc.getElementById('prompt')!
+  const previews = doc.getElementById('image-previews')!
+  expect(previews.hidden).toBe(true)
+
+  const textPaste = {
+    type: 'paste',
+    prevented: false,
+    preventDefault() {
+      this.prevented = true
+    },
+    clipboardData: {
+      items: [{ kind: 'string', type: 'text/plain' }],
+      files: [],
+    },
+  }
+  await fire(promptBox, textPaste)
+  expect(textPaste.prevented).toBe(false)
+  expect(previews.hidden).toBe(true)
+
+  const png = fakeFile('screen.png', 'image/png')
+  await fire(promptBox, {
+    type: 'paste',
+    prevented: false,
+    preventDefault() {
+      this.prevented = true
+    },
+    clipboardData: {
+      items: [
+        { kind: 'file', type: 'image/png', getAsFile: () => png },
+      ],
+      files: [],
+    },
+  })
+  await renderer.flush()
+  expect(previews.hidden).toBe(false)
+  expect(previews.querySelectorAll('.image-preview')).toHaveLength(1)
+  const thumb = previews.querySelector('.image-thumb')!
+  expect(thumb.src).toBe(`data:image/png;base64,${pngBase64}`)
+  expect(thumb.alt).toBe('screen.png')
+  expect(previews.querySelector('.image-remove')!.title).toBe(
+    'Remove screen.png',
+  )
+
+  await previews.querySelector('.image-remove')!.click()
+  expect(previews.hidden).toBe(true)
+  expect(previews.querySelectorAll('.image-preview')).toHaveLength(0)
+
+  await fire(promptBox, {
+    type: 'paste',
+    prevented: false,
+    preventDefault() {
+      this.prevented = true
+    },
+    clipboardData: {
+      items: [
+        { kind: 'file', type: 'image/png', getAsFile: () => png },
+      ],
+      files: [],
+    },
+  })
+  await renderer.flush()
+  expect(previews.querySelectorAll('.image-preview')).toHaveLength(1)
+
+  await doc.getElementById('composer')!.requestSubmit()
+  await renderer.flush(40)
+  expect(bridge.calls.runTurn?.[0]).toMatchObject({
+    prompt: 'See attached image(s)',
+    cwd: 'C:/workspace',
+    connectionId: 'c1',
+    images: [{ data: pngBase64, mediaType: 'image/png', name: 'screen.png' }],
+  })
+  expect(previews.hidden).toBe(true)
+  expect(promptBox.value).toBe('')
+  const transcript = doc.getElementById('transcript')!
+  const bubble = transcript.querySelector('.turn.user .bubble')!
+  expect(bubble.querySelector('.bubble-text')!.textContent).toBe(
+    'See attached image(s)',
+  )
+  const sentImage = bubble.querySelector('.bubble-image')!
+  expect(sentImage.src).toBe(`data:image/png;base64,${pngBase64}`)
+  expect(sentImage.alt).toBe('screen.png')
+  expect(norm(transcript)).toContain('Finished.')
+})
+
+test('drops images onto the window with an overlay and keeps them on a failed send', async () => {
+  const bridge = makeBridge({ connections: [connection()] })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  await renderer.flush()
+  const doc = renderer.document
+  const overlay = doc.getElementById('drop-overlay')!
+  const previews = doc.getElementById('image-previews')!
+  expect(overlay.hidden).toBe(true)
+
+  const textFile = fakeFile('notes.txt', 'text/plain')
+  await fire(doc, {
+    type: 'drop',
+    prevented: false,
+    preventDefault() {
+      this.prevented = true
+    },
+    dataTransfer: { types: ['Files'], files: [textFile] },
+  })
+  await renderer.flush()
+  expect(norm(doc.getElementById('transcript'))).toContain(
+    'Only PNG, JPEG, GIF and WebP images can be attached.',
+  )
+  expect(previews.hidden).toBe(true)
+
+  const dragEnter = {
+    type: 'dragenter',
+    prevented: false,
+    preventDefault() {
+      this.prevented = true
+    },
+    dataTransfer: { types: ['Files'], files: [] as any[] },
+  }
+  await fire(doc, dragEnter)
+  expect(overlay.hidden).toBe(false)
+  expect(dragEnter.prevented).toBe(true)
+
+  const dragOver = {
+    type: 'dragover',
+    prevented: false,
+    preventDefault() {
+      this.prevented = true
+    },
+    dataTransfer: { types: ['Files'], files: [], dropEffect: '' },
+  }
+  await fire(doc, dragOver)
+  expect(dragOver.prevented).toBe(true)
+  expect(dragOver.dataTransfer.dropEffect).toBe('copy')
+
+  await fire(doc, {
+    type: 'dragleave',
+    dataTransfer: { types: ['Files'], files: [] },
+  })
+  expect(overlay.hidden).toBe(true)
+
+  await fire(doc, {
+    type: 'dragenter',
+    prevented: false,
+    preventDefault() {
+      this.prevented = true
+    },
+    dataTransfer: { types: ['Files'], files: [] },
+  })
+  const jpeg = fakeFile('error.jpg', 'image/jpeg', jpegBytes)
+  const drop = {
+    type: 'drop',
+    prevented: false,
+    preventDefault() {
+      this.prevented = true
+    },
+    dataTransfer: { types: ['Files'], files: [jpeg, textFile] },
+  }
+  await fire(doc, drop)
+  await renderer.flush()
+  expect(drop.prevented).toBe(true)
+  expect(overlay.hidden).toBe(true)
+  expect(previews.hidden).toBe(false)
+  expect(previews.querySelectorAll('.image-preview')).toHaveLength(1)
+  expect(previews.querySelector('.image-thumb')!.src).toBe(
+    `data:image/jpeg;base64,${jpegBase64}`,
+  )
+
+  bridge.runTurn = async () => {
+    throw new Error('Endpoint unreachable.')
+  }
+  const promptBox = doc.getElementById('prompt')!
+  promptBox.value = 'What is this error?'
+  await doc.getElementById('composer')!.requestSubmit()
+  await renderer.flush(40)
+  expect(norm(doc.getElementById('transcript'))).toContain(
+    'Endpoint unreachable.',
+  )
+  expect(previews.hidden).toBe(false)
+  expect(previews.querySelectorAll('.image-preview')).toHaveLength(1)
+  expect(promptBox.value).toBe('What is this error?')
 })
 
 test('checkpoints list shows changed files and undo calls the bridge', async () => {

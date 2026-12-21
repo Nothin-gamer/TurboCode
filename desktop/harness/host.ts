@@ -21,6 +21,7 @@ import type { RunState } from '../../sdk/src/run-state'
 
 import { loadAgentDefinitions, resolveAgentId } from './agents'
 import { describeErrorLine } from './errors'
+import { imageContentParts, normalizeRunImages } from './images'
 import {
   addMcpServer as writeMcpServer,
   loadMcpServers,
@@ -321,8 +322,12 @@ export class HarnessHost {
    * move with them; the harness refuses to move for any other reason.
    */
   async runTurn(input: RunTurnInput): Promise<RunTurnResult> {
-    const prompt = input.prompt.trim()
+    const images = normalizeRunImages(input.images)
+    const prompt =
+      (input.prompt ?? '').trim() ||
+      (images.length ? 'See attached image(s)' : '')
     if (!prompt) throw new Error('A turn needs a prompt.')
+    const content = images.length ? imageContentParts(images) : undefined
 
     const saved = await this.connections.list()
     const selected = saved.find(
@@ -475,6 +480,7 @@ export class HarnessHost {
       const result = await client.run({
         agent: this.agentId,
         prompt,
+        ...(content ? { content } : {}),
         previousRun: previousRun ?? undefined,
         cwd: input.cwd,
         signal: controller.signal,

@@ -24,6 +24,7 @@ const state = {
   usage: { input: 0, output: 0, total: 0 },
   contextTokens: null,
   compactionNote: null,
+  pendingImages: [],
 }
 
 /* ---------------------------------------------------------------- helpers */
@@ -71,6 +72,217 @@ const formatTokens = (value) => {
   const suffix = value >= 1_000_000 ? 'M' : 'k'
   const rounded = Math.round(scaled * 10) / 10
   return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)}${suffix}`
+}
+
+/* ---------------------------------------------------------------- images */
+
+const IMAGE_MEDIA_TYPES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+  'image/webp',
+])
+const IMAGE_EXTENSION_TYPES = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+}
+// Mirrors common/src/constants/images.ts: attachments are sent inline, so the
+// limits keep a message inside what vision providers and the saved history can
+// handle comfortably.
+const MAX_IMAGE_FILE_SIZE = 10 * 1024 * 1024
+const MAX_IMAGE_BASE64_SIZE = 1 * 1024 * 1024
+const MAX_TOTAL_IMAGE_BYTES = 5 * 1024 * 1024
+const MAX_PENDING_IMAGES = 10
+
+let imageSequence = 0
+let dragDepth = 0
+
+const imageMediaTypeFor = (file) => {
+  const type = String(file?.type ?? '').trim().toLowerCase()
+  if (IMAGE_MEDIA_TYPES.has(type)) return type
+  const name = String(file?.name ?? '').trim().toLowerCase()
+  const extension = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1) : ''
+  return IMAGE_EXTENSION_TYPES[extension] ?? ''
+}
+
+const bytesToBase64 = (bytes) => {
+  let binary = ''
+  const chunk = 0x8000
+  for (let index = 0; index < bytes.length; index += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + chunk))
+  }
+  return btoa(binary)
+}
+
+const base64ByteLength = (base64) => {
+  const padding = base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0
+  return Math.max(0, Math.floor((base64.length * 3) / 4) - padding)
+}
+
+const imageDataUrl = (image) =>
+  `data:${image.mediaType || 'image/png'};base64,${image.data}`
+
+const imageFileName = (file, mediaType) => {
+  const raw = String(file?.name ?? '').trim()
+  if (raw) return raw.slice(0, 120)
+  const extension = mediaType === 'image/jpeg' ? 'jpg' : mediaType.split('/')[1] || 'png'
+  return `pasted-image.${extension}`
+}
+
+const compressImageFile = async (file) => {
+  if (typeof createImageBitmap !== 'function') {
+    throw new Error('This image is too large to attach. Use a smaller image.')
+  }
+  const bitmap = await createImageBitmap(file)
+  try {
+    const canvas = document.createElement('canvas')
+    const context = canvas.getContext?.('2d')
+    if (!context) {
+      throw new Error('This image is too large to attach. Use a smaller image.')
+    }
+    for (const limit of [1500, 1200, 800, 600]) {
+      for (const quality of [85, 70, 50, 30]) {
+        const scale = Math.min(1, limit / Math.max(bitmap.width, bitmap.height))
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+        context.fillStyle = '#ffffff'
+        context.fillRect(0, 0, canvas.width, canvas.height)
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+        const url = canvas.toDataURL('image/jpeg', quality / 100)
+        const base64 = url.slice(url.indexOf(',') + 1)
+        if (base64.length <= MAX_IMAGE_BASE64_SIZE) {
+          return { data: base64, mediaType: 'image/jpeg' }
+        }
+      }
+    }
+    throw new Error('This image is too large to attach even after resizing. Use a smaller image.')
+  } finally {
+    bitmap?.close?.()
+  }
+}
+
+const readImageAttachment = async (file) => {
+  const mediaType = imageMediaTypeFor(file)
+  const name = imageFileName(file, mediaType || 'image/png')
+  if (!mediaType) {
+    throw new Error('Only PNG, JPEG, GIF and WebP images can be attached.')
+  }
+  if (typeof file.size === 'number' && file.size > MAX_IMAGE_FILE_SIZE) {
+    throw new Error(`"${name}" is larger than 10 MB.`)
+  }
+  const buffer = await file.arrayBuffer()
+  const bytes = new Uint8Array(buffer)
+  if (!bytes.length) throw new Error(`"${name}" is empty.`)
+  let data = bytesToBase64(bytes)
+  let finalType = mediaType
+  let decoded = bytes.length
+  if (data.length > MAX_IMAGE_BASE64_SIZE) {
+    if (mediaType === 'image/gif') {
+      throw new Error(`"${name}" is too large to attach. GIF files must be 1 MB or smaller.`)
+    }
+    const compressed = await compressImageFile(file)
+    data = compressed.data
+    finalType = compressed.mediaType
+    decoded = base64ByteLength(data)
+  }
+  return { name: imageFileName(file, finalType), mediaType: finalType, data, bytes: decoded }
+}
+
+const renderImagePreviews = () => {
+  const strip = el('image-previews')
+  if (!strip) return
+  strip.innerHTML = ''
+  strip.hidden = state.pendingImages.length === 0
+  for (const image of state.pendingImages) {
+    const item = document.createElement('div')
+    item.className = 'image-preview'
+    item.title = image.name
+
+    const thumb = document.createElement('img')
+    thumb.className = 'image-thumb'
+    thumb.src = imageDataUrl(image)
+    thumb.alt = image.name
+
+    const remove = document.createElement('button')
+    remove.type = 'button'
+    remove.className = 'image-remove'
+    remove.textContent = '✕'
+    remove.title = `Remove ${image.name}`
+    remove.setAttribute('aria-label', `Remove ${image.name}`)
+    remove.onclick = () => {
+      state.pendingImages = state.pendingImages.filter((entry) => entry.id !== image.id)
+      renderImagePreviews()
+      focusPrompt()
+    }
+
+    item.append(thumb, remove)
+    strip.append(item)
+  }
+}
+
+const addImageFiles = async (files) => {
+  for (const file of files) {
+    let prepared
+    try {
+      prepared = await readImageAttachment(file)
+    } catch (error) {
+      notice(String(error?.message ?? error))
+      continue
+    }
+    if (state.pendingImages.length >= MAX_PENDING_IMAGES) {
+      notice(`A message can include at most ${MAX_PENDING_IMAGES} images.`)
+      break
+    }
+    const used = state.pendingImages.reduce(
+      (sum, image) => sum + base64ByteLength(image.data),
+      0,
+    )
+    if (used + prepared.bytes > MAX_TOTAL_IMAGE_BYTES) {
+      notice('Attached images can total at most 5 MB.')
+      continue
+    }
+    state.pendingImages.push({
+      id: `image-${++imageSequence}`,
+      name: prepared.name,
+      mediaType: prepared.mediaType,
+      data: prepared.data,
+    })
+  }
+  renderImagePreviews()
+}
+
+const imagesFromClipboard = (clipboardData) => {
+  if (!clipboardData) return []
+  const files = []
+  if (clipboardData.items && typeof clipboardData.items.length === 'number') {
+    for (const item of Array.from(clipboardData.items)) {
+      if (!item || item.kind !== 'file') continue
+      const type = String(item.type ?? '').toLowerCase()
+      if (!type.startsWith('image/')) continue
+      const file = typeof item.getAsFile === 'function' ? item.getAsFile() : null
+      if (file) files.push(file)
+    }
+  }
+  if (!files.length && clipboardData.files && typeof clipboardData.files.length === 'number') {
+    for (const file of Array.from(clipboardData.files)) {
+      if (imageMediaTypeFor(file)) files.push(file)
+    }
+  }
+  return files
+}
+
+const dragHasFiles = (event) => {
+  const types = event?.dataTransfer?.types
+  if (!types) return false
+  return Array.from(types).some((type) => String(type).toLowerCase() === 'files')
+}
+
+const setDropOverlay = (visible) => {
+  const overlay = el('drop-overlay')
+  if (overlay) overlay.hidden = !visible
 }
 
 const selectedConnection = () =>
@@ -164,12 +376,30 @@ const notice = (text) => {
   scrollToEnd(true)
 }
 
-const addUserMessage = (text) => {
+const addUserMessage = (text, images = []) => {
   const turn = document.createElement('div')
   turn.className = 'turn user'
   const bubble = document.createElement('div')
   bubble.className = 'bubble'
-  bubble.textContent = text
+  if (images.length) {
+    const gallery = document.createElement('div')
+    gallery.className = 'bubble-images'
+    for (const image of images) {
+      const picture = document.createElement('img')
+      picture.className = 'bubble-image'
+      picture.src = imageDataUrl(image)
+      picture.alt = image.name || 'Attached image'
+      picture.title = image.name || 'Attached image'
+      gallery.append(picture)
+    }
+    bubble.append(gallery)
+  }
+  if (text) {
+    const label = document.createElement('div')
+    label.className = 'bubble-text'
+    label.textContent = text
+    bubble.append(label)
+  }
   turn.append(bubble)
   transcript().append(turn)
   scrollToEnd(true)
@@ -827,6 +1057,22 @@ const partsText = (content) => {
     .join('\n')
 }
 
+const partsImages = (content) => {
+  if (!Array.isArray(content)) return []
+  return content
+    .filter(
+      (part) => part && part.type === 'image' && typeof part.image === 'string' && part.image,
+    )
+    .map((part, index) => ({
+      data: String(part.image).replace(/^data:[^;,]+;base64,/i, ''),
+      mediaType:
+        typeof part.mediaType === 'string' && part.mediaType
+          ? part.mediaType
+          : 'image/png',
+      name: `Attached image ${index + 1}`,
+    }))
+}
+
 const clearCompactionPending = () => {
   if (!state.compactionNote) return
   state.compactionNote.remove()
@@ -967,8 +1213,9 @@ const renderSaved = (runState, interrupted = false) => {
       }
 
       const text = partsText(message.content)
-      if (text.trim()) {
-        addUserMessage(text)
+      const images = partsImages(message.content)
+      if (text.trim() || images.length) {
+        addUserMessage(text, images)
         drawn += 1
       }
       continue
@@ -1104,8 +1351,10 @@ const sendPrompt = async (event) => {
   event.preventDefault()
   if (state.running) return
 
-  const prompt = el('prompt').value.trim()
-  if (!prompt) return
+  const typed = el('prompt').value.trim()
+  const pending = [...state.pendingImages]
+  if (!typed && !pending.length) return
+  const prompt = typed || 'See attached image(s)'
 
   if (!state.cwd) {
     notice('Choose a folder to work in first.')
@@ -1124,8 +1373,10 @@ const sendPrompt = async (event) => {
   for (const button of transcript().querySelectorAll('.interrupted .continue-button')) {
     button.remove()
   }
-  addUserMessage(prompt)
+  addUserMessage(prompt, pending)
   el('prompt').value = ''
+  state.pendingImages = []
+  renderImagePreviews()
   autosize()
 
   state.live = null
@@ -1138,6 +1389,13 @@ const sendPrompt = async (event) => {
     const result = await api.runTurn({
       threadId: state.threadId ?? undefined,
       prompt,
+      images: pending.length
+        ? pending.map((image) => ({
+            data: image.data,
+            mediaType: image.mediaType,
+            name: image.name,
+          }))
+        : undefined,
       connectionId,
       cwd: state.cwd,
       reasoningEffort: el('effort-select').value || undefined,
@@ -1154,6 +1412,14 @@ const sendPrompt = async (event) => {
     await refreshThreads()
   } catch (error) {
     notice(String(error?.message ?? error))
+    if (!el('prompt').value.trim() && typed) {
+      el('prompt').value = typed
+      autosize()
+    }
+    if (!state.pendingImages.length && pending.length) {
+      state.pendingImages = pending
+      renderImagePreviews()
+    }
     setRunning(false)
     setStatus('Ready')
   }
@@ -1457,6 +1723,49 @@ el('prompt').addEventListener('keydown', (event) => {
     event.preventDefault()
     el('composer').requestSubmit()
   }
+})
+
+el('prompt').addEventListener('paste', (event) => {
+  const files = imagesFromClipboard(event.clipboardData)
+  if (!files.length) return
+  event.preventDefault()
+  return addImageFiles(files)
+})
+
+document.addEventListener('dragenter', (event) => {
+  if (!dragHasFiles(event)) return
+  event.preventDefault()
+  dragDepth += 1
+  setDropOverlay(true)
+})
+
+document.addEventListener('dragover', (event) => {
+  if (!dragHasFiles(event)) return
+  event.preventDefault()
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy'
+  setDropOverlay(true)
+})
+
+document.addEventListener('dragleave', (event) => {
+  if (!dragHasFiles(event) && !dragDepth) return
+  dragDepth = Math.max(0, dragDepth - 1)
+  if (!dragDepth) setDropOverlay(false)
+})
+
+document.addEventListener('drop', (event) => {
+  const data = event.dataTransfer
+  const files =
+    data?.files && typeof data.files.length === 'number' ? Array.from(data.files) : []
+  if (!dragHasFiles(event) && !files.length) return
+  event.preventDefault()
+  dragDepth = 0
+  setDropOverlay(false)
+  const images = files.filter((file) => imageMediaTypeFor(file))
+  if (files.length && !images.length) {
+    notice('Only PNG, JPEG, GIF and WebP images can be attached.')
+    return
+  }
+  if (images.length) return addImageFiles(images)
 })
 
 el('new-thread').onclick = () => {

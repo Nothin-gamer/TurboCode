@@ -145,9 +145,19 @@ export type ValidateConnectionResult = {
   availableModels?: string[]
 }
 
+export type RunImage = {
+  /** Base64 image bytes without a data: prefix. */
+  data: string
+  mediaType: string
+  /** Original file name, for display only. */
+  name?: string
+}
+
 export type RunTurnInput = {
   threadId?: string
   prompt: string
+  /** Screenshots or image files attached to this prompt. */
+  images?: RunImage[]
   connectionId: string
   cwd: string
   /** One of the provider's own rungs; absent means the provider's default. */

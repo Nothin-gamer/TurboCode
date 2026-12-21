@@ -228,7 +228,8 @@ const registerHandlers = () => {
     const input = raw ?? ({} as RunTurnInput)
     return host.runTurn({
       threadId: input.threadId,
-      prompt: requireString(input.prompt, 'A prompt'),
+      prompt: typeof input.prompt === 'string' ? input.prompt : '',
+      images: Array.isArray(input.images) ? input.images : undefined,
       connectionId: requireString(input.connectionId, 'A provider connection'),
       cwd: requireString(input.cwd, 'A working folder'),
       reasoningEffort:

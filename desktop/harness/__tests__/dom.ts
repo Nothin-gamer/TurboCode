@@ -198,6 +198,8 @@ export class ElementNode {
   title = ''
   placeholder = ''
   type = ''
+  src = ''
+  alt = ''
   href = ''
   target = ''
   rel = ''
@@ -571,9 +573,11 @@ export class FakeDocument {
   }
 
   dispatchEvent(event: Record<string, any>) {
+    const results: unknown[] = []
     for (const listener of [...(this.listeners.get(event.type) ?? [])]) {
-      listener(event)
+      results.push(listener(event))
     }
+    return Promise.all(results)
   }
 }
 
@@ -608,6 +612,8 @@ export const createRenderer = (options: {
     document,
     localStorage: storage,
     navigator: { platform: 'win32' },
+    btoa: (value: string) => Buffer.from(String(value), 'binary').toString('base64'),
+    atob: (value: string) => Buffer.from(String(value), 'base64').toString('binary'),
     prompt: () => null,
     confirm: () => false,
     requestAnimationFrame: (callback: (time: number) => void) => {
