@@ -3,7 +3,7 @@ import {
   MAX_TOTAL_IMAGE_SIZE,
   isProviderSupportedImageMediaType,
 } from '../../common/src/constants/images'
-import type { MessageContent } from '../../sdk/src/index'
+import type { MessageContent } from '../../sdk/src/run'
 
 import type { RunImage } from './protocol'
 

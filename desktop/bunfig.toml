@@ -1,0 +1,5 @@
+[test]
+# bun reads bunfig.toml from the working directory only. The desktop app does
+# not validate the hosted web environment when bundled, but the shared runtime
+# still validates it when tests load the source modules directly.
+preload = ["./test-env.ts"]

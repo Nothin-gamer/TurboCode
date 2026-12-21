@@ -1,4 +1,4 @@
-import { createBunByokConnectionStore } from '../../sdk/src/index'
+import { createBunByokConnectionStore } from '../../sdk/src/byok'
 import type { ByokConnectionStore, ByokSecretStore } from '../../sdk/src/byok'
 
 /**

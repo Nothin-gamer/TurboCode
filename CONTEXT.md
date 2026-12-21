@@ -503,9 +503,33 @@ the terminal.
       `globalThis.fetch` now restore it in `afterAll`, because Bun shares one global between
       test files and the HTTP probe needs the real fetch.
 
-### M6 — Cleanup (optional, only if requested)
-- [ ] Remove account-gated paths from the desktop bundle entirely.
-- [ ] Remove parked-domain references and dead host constants.
+### M6 — Cleanup (done — see §10)
+- [x] Remove account-gated paths from the desktop bundle entirely. `desktop/scripts/byok-stubs.ts`
+      (`byokOnlyPlugin`) replaces hosted-only shared modules at bundle time with the
+      BYOK-only stand-ins in `desktop/stubs/`: analytics (`common/analytics`), account/run-ledger/
+      registry calls (`sdk/impl/database`), ChatGPT plan sign-in and Responses helpers
+      (`sdk/chatgpt`, `sdk/impl/chatgpt-responses`), hosted web tools
+      (the hosted web tools module), project profiles, account credentials,
+      hosted git-identity metadata, hosted env/sdk constants, hosted session error codes,
+      hosted model/free-plan catalogs (`turbocode-models`, `free-agents`), and the
+      logging/ad event constants (`util/axiom-only-log`). Host-only stubs fail closed with
+      plain errors; local helpers such as `getConfigDir`, proxy checks, and the BYOK
+      OpenRouter env variable stay. `build.ts` runs `assertCleanBundle` after bundling
+      `main.ts`, so the build fails if a hosted module marker, `posthog-node`, or
+      `auth.openai.com` returns. `host.ts`/`connections.ts`/`images.ts` now import direct SDK
+      modules instead of the SDK barrel. The main bundle fell from 4,743,901 to 4,663,438
+      bytes, and the bundle no longer contains the PostHog client, ad modules, hosted cloud
+      repo keys, account endpoints (`/api/v1/me`, `/api/v1/agent-runs`) or the ChatGPT
+      sign-in endpoints.
+- [x] Remove parked-domain references and dead host constants. Deleted
+      `desktop/harness/env.ts` (its `NEXT_PUBLIC_*` defaults pointed three URLs at the parked
+      domain and carried the PostHog/Stripe/support placeholders into every run). The bundle
+      gets a minimal neutral env from `desktop/stubs/common-env.ts` instead of the hosted
+      validation schema; desktop source tests use `desktop/test-env.ts` through the
+      `desktop/bunfig.toml` preload. No desktop runtime source file contains
+      `turbocode.com`, `NEXT_PUBLIC_POSTHOG_*` or `NEXT_PUBLIC_STRIPE_*`. Shared agent
+      prompt text and the shared git-commit tool description still mention the domain as
+      product copy; those are shared definitions and were not edited.
 
 ---
 
@@ -531,6 +555,8 @@ the terminal.
 | D16 | The folder watcher is main-process only, debounced and keyed by the open folder | A single watcher per open folder catches external edits without a poll loop; the renderer ignores events for another folder and compares normalized paths before refreshing the tree. |
 | D17 | MCP checks use a separate short-lived client with a timeout, not the runtime's shared client | Checking from settings must not close or disturb a server connection a running turn is using; closing after each check also stops slow local processes and keeps later checks fresh. |
 | D18 | MCP env values and headers are saved in `mcp.json` and returned in the view, but the settings list paints only key names | The config file is user-owned and the form needs values to round-trip; the list keeps secrets off screen while still showing which values exist. |
+| D19 | Hosted/account-only shared modules are swapped at desktop bundle time, not deleted from the SDK | The CLI and SDK still support hosted accounts; the desktop build plugin replaces those modules with `desktop/stubs/` and the build fails if a hosted module marker, analytics client or sign-in endpoint returns to `dist/main.cjs`. |
+| D20 | The desktop bundle has no hosted web environment schema; source tests get neutral placeholders from a preload | The hosted schema and its defaults are not part of the app. Only tests that load shared runtime source directly need well-formed values, so `desktop/bunfig.toml` preloads `desktop/test-env.ts`. |
 
 ---
 
@@ -562,6 +588,9 @@ desktop/                     Electron host — to be rebuilt into the real app
 desktop/harness/
   mcp.ts                     saved MCP servers, env/headers, view types
   mcp-probe.ts               short-lived live MCP check (stdio/HTTP/SSE)
+desktop/stubs/               BYOK-only replacements used by the bundle plugin
+desktop/scripts/byok-stubs.ts  build plugin and clean-bundle assertion
+desktop/test-env.ts          test-only placeholders for the shared env schema
 ```
 
 ---
@@ -647,6 +676,29 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
 ---
 
 ## 10. Verification log
+
+- 2026-12-21 — M6 cleanup: hosted and account-only paths removed from the desktop bundle.
+  Deleted `desktop/harness/env.ts`; added `desktop/test-env.ts` and `desktop/bunfig.toml`
+  test preload; added `desktop/stubs/` (analytics, axiom-only-log, chatgpt,
+  chatgpt-responses, common-env, credentials, database, free-agents, git-identity,
+  project-profile, sdk-constants, sdk-env, turbocode-errors, turbocode-models,
+  turbocode-session, web-api) plus `desktop/scripts/byok-stubs.ts` (`byokOnlyPlugin`,
+  `forbiddenBundleMarkers`, `assertCleanBundle`) and wired the plugin into
+  `desktop/scripts/build.ts`. `host.ts`/`connections.ts`/`images.ts` now import direct SDK
+  modules. New `desktop/harness/__tests__/cleanup.test.ts` (3 tests): source scan for parked
+  domain/hosted env keys, stub fail-closed checks, and a bundled host (built with the plugin
+  into a temp folder) that runs a scripted `write_file` + final-text turn and checks the file,
+  two requests and one thread. Checks: `cd desktop && bun test harness` -> 68 pass (730
+  assertions); `bun run --cwd=desktop build` succeeded and `assertCleanBundle` passed; main
+  bundle 4,743,901 -> 4,663,438 bytes. Bundle markers/strings checked absent: sdk database,
+  chatgpt, chatgpt-responses, free-session-stream-error, project-profile, credentials, env,
+  constants; common env-schema, env, analytics, analytics-core, axiom-only-log, git-identity,
+  desktop-cloud, ads, free-agents, turbocode-models, turbocode-errors; hosted web API;
+  posthog-node; auth.openai.com; /api/v1/me; /api/v1/agent-runs. Remaining `turbocode.com`
+  strings in the bundle are shared agent prompt text (65 lines), the shared git-commit tool
+  text (3), the read-url user agent (1) and an invalid-prompt error message (1). Not run in
+  Electron or from a packaged build; the Electron binary is absent here. The renderer and
+  its mock were not changed.
 
 - 2026-12-21 — MCP setup and real server checks. `harness/mcp.ts` now saves and shows `env`
   (local) and `headers` (remote), validates their names, and adds `status`, `tools`, `error`,

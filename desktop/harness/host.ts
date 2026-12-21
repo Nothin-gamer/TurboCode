@@ -1,7 +1,3 @@
-// Must come first: the runtime validates its public configuration when it is
-// evaluated, so these defaults have to exist before the import below.
-import './env'
-
 import { watch, type FSWatcher } from 'node:fs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -10,7 +6,7 @@ import { compactionThreshold } from '../../common/src/constants/compaction-polic
 import { byokReasoningEfforts } from '../../common/src/constants/reasoning-effort'
 import type { MCPConfig } from '../../common/src/types/mcp'
 import type { AgentDefinition } from '../../common/src/templates/initial-agents-dir/types/agent-definition'
-import { TurboCodeClient } from '../../sdk/src/index'
+import { TurboCodeClient } from '../../sdk/src/client'
 import {
   byokModelLimits,
   withByokReasoningEffort,
