@@ -433,6 +433,46 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
 
 ## 10. Verification log
 
+- 2026-12-21 — Ported 13 fixes from an Apache-2.0 coding-agent upstream (copy route; upstream
+  `LICENSE` and `NOTICE` stayed untouched, every upstream brand name in copied text was
+  replaced with the local name, and a final scan of all added lines found no forbidden name).
+  One commit per change on branch `pullstack/freebuff`, then fast-forwarded to `main`:
+  (1) email masking in `common/src/util/mask-emails.ts` runs in linear time and is used by
+  error diagnostics, sponsored summaries, the funnel builder and friction;
+  (2) BYOK request bodies drop JSON Schema `pattern` strings that use Unicode property
+  escapes (`common/src/util/json-schema-unicode-patterns.ts`, applied in
+  `sdk/src/impl/byok-request.ts`);
+  (3) `isByokModelIdRejection` folds whitespace runs before regex matching;
+  (4) SSRF and pinned fetch report one refusal text for hosts without a public address and
+  never print the resolved address;
+  (5) shell-mismatch hints cover Git Bash tools that Windows lacks (`lsof`, `fuser`, `pkill`,
+  `killall`, `python3`) and the Microsoft Store `python` placeholder (exit 49 or 9009);
+  (6) agent-directory trust prompts print repository text as visible escapes;
+  (7) Windows terminal commands default `PYTHONIOENCODING` to `utf-8`;
+  (8) Windows Git Bash commands carry a unique env tag and a sweep ends leftover tagged
+  processes after completion, timeout, abort and app exit;
+  (9) think-tag stripping and streaming scans are linear time, a megabyte of `</think>` or
+  unclosed `<think>` no longer blocks, and the parser holds a consolidated text event until
+  the stream releases its held text;
+  (10) MCP servers named with `<server>/<tool>` entries expose only those tools via
+  `requestedMcpToolsByServer` and `isMcpToolAllowed`, enforced at load and call time;
+  (11) a provider 400 refusal (`maximum context length` / `prompt is too long`) sets
+  `contextTokenBaseline` to over budget so the next turn compacts first, and skips the
+  post-stop summary;
+  (12) `capUserImageHistory` trims old user image history for the model request without
+  changing the stored uploads (restored history and steered messages);
+  (13) `capToolResult` keeps the start and end of long command/search output in context,
+  stores up to 200,000 chars per field for the newest 5 results in `AgentState.toolOutputs`,
+  and adds the `read_tool_output` tool (`common/src/tools/params/tool/read-tool-output.ts`,
+  handler `packages/agent-runtime/src/tools/handlers/tool/read-tool-output.ts`, registered in
+  tool params, constants, dynamic-agent types, sponsored capability map and the base3 root
+  agent; `report_task_check` was deliberately not ported). Checks per change: `bun test` on
+  each touched test file passed; new tests for the hostile-input and allowlist cases were
+  seen to fail before the fix. Final gates: typecheck of `agents`, `common`,
+  `packages/agent-runtime`, `cli` and `sdk` (only the known pre-existing `stableTypeOrdering`
+  and `common/src/desktop-cloud/buffy.test.ts` errors remain); the 8 failing tests under
+  `common/src/ads/` are pre-existing environment/skill-version checks unrelated to the port.
+
 - 2026-12-08 — Local disk cleanup (worktree only, nothing removed from GitHub): deleted the
   ignored build leftovers that were only duplicating remote artifacts or rebuildable in
   minutes — `desktop/release/win-unpacked` (363 MB, electron-builder staging tree),
