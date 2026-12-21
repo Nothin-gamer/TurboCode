@@ -30,6 +30,25 @@ describe('bash on Windows', () => {
     ).toContain('not PowerShell')
   })
 
+  test('the Microsoft Store python placeholder', () => {
+    // The placeholder exits 9009; bash keeps the low byte, 49.
+    const stub =
+      'Python was not found; run without arguments to install from the Microsoft Store, or disable this shortcut from Settings > Manage App Execution Aliases.'
+    expect(bashWin('python script.py', stub, 49)).toContain('py -3')
+    expect(bashWin('cd app && python3 -m pip install -r req.txt', '', 49)).toContain('Microsoft Store placeholder')
+    expect(bashWin('python.exe -c "print(1)"', '', 9009)).toContain('Microsoft Store placeholder')
+    // A script that itself fails, and exit 49 from something else, get none.
+    expect(bashWin('python script.py', 'Traceback (most recent call last):', 1)).toBeUndefined()
+    expect(bashWin('node build.js', '', 49)).toBeUndefined()
+    expect(bashWin('./pythonic.sh', '', 49)).toBeUndefined()
+  })
+
+  test('Unix tools Git Bash never ships name the Windows way', () => {
+    expect(bashWin('lsof -i :3000', 'bash: lsof: command not found', 127)).toContain('netstat -ano')
+    expect(bashWin('pkill -f vite', 'bash: pkill: command not found', 127)).toContain('taskkill //F')
+    expect(bashWin('python3 x.py', 'bash: python3: command not found', 127)).toContain('py -3')
+  })
+
   test('a backslash path bash ate, but not one it kept', () => {
     expect(
       bashWin(
