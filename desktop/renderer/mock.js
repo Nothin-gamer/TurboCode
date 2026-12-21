@@ -33,10 +33,18 @@
     listConnections: async () => connections.map(({ apiKey, ...rest }) => rest),
 
     addConnection: async (input) => {
+      const windowTokens = input.contextWindow ?? 32768
+      const maxOutput =
+        input.maxOutputTokens ?? Math.min(4096, Math.floor(windowTokens / 4))
+      const maxContext = Math.floor(
+        (windowTokens - Math.min(maxOutput, Math.floor(windowTokens / 2))) * 0.9,
+      )
       const connection = {
         ...input,
         id: `local-${++sequence}`,
         revision: 1,
+        effectiveContextWindow: windowTokens,
+        compactionAt: Math.floor(maxContext * 0.8),
         updatedAt: new Date().toISOString(),
       }
       connections.push(connection)
@@ -227,7 +235,11 @@
         emit({ type: 'turn-end', threadId: id, output: { type: 'lastMessage', value: '' } })
       }, 40)
 
-      return { threadId: id, output: { type: 'lastMessage', value: '' } }
+      return {
+        threadId: id,
+        output: { type: 'lastMessage', value: '' },
+        contextTokens: 4831,
+      }
     },
   }
 })()

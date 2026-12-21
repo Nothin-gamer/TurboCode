@@ -33,7 +33,7 @@ export type HarnessEvent =
   | { type: 'event'; event: PrintModeEvent }
   | { type: 'usage'; usage: unknown }
   | { type: 'compaction-start'; trigger: string }
-  | { type: 'compaction'; data: unknown }
+  | { type: 'compaction'; data: CompactionData }
   | { type: 'compaction-end' }
   | { type: 'turn-end'; threadId: string; output: TurnOutput }
   | { type: 'turn-error'; threadId: string; message: string }
@@ -42,6 +42,13 @@ export type HarnessEvent =
   /** A command in the terminal pane wrote something. */
   | { type: 'terminal-output'; id: string; chunk: string }
   | { type: 'terminal-exit'; id: string; exitCode: number | null }
+
+export type CompactionData = {
+  trigger: string
+  thresholdTokens?: number
+  preTokens?: number
+  durationMs?: number
+}
 
 /** A saved provider entry, as the settings screen may see it. */
 export type ConnectionView = {
@@ -53,6 +60,10 @@ export type ConnectionView = {
   baseUrl?: string
   contextWindow?: number
   maxOutputTokens?: number
+  /** The window a run actually uses (the saved value or the default). */
+  effectiveContextWindow?: number
+  /** Where automatic compaction usually starts for this connection. */
+  compactionAt?: number
   updatedAt: string
 }
 
@@ -82,6 +93,8 @@ export type ThreadView = {
 export type LoadedThread = {
   runState: RunState | null
   interrupted: boolean
+  /** The root agent's context use after the saved turn, when known. */
+  contextTokens?: number
 }
 
 export type CheckpointFileChange = 'modified' | 'created' | 'deleted'
@@ -145,6 +158,8 @@ export type RunTurnInput = {
 export type RunTurnResult = {
   threadId: string
   output: TurnOutput
+  /** The root agent's context use after this turn, when known. */
+  contextTokens?: number
 }
 
 /** Exposed on `window.turbocode` by the preload bridge. */

@@ -4,10 +4,13 @@ import './env'
 
 import path from 'node:path'
 
+import { compactionThreshold } from '../../common/src/constants/compaction-policy'
 import { byokReasoningEfforts } from '../../common/src/constants/reasoning-effort'
 import type { MCPConfig } from '../../common/src/types/mcp'
+import type { AgentDefinition } from '../../common/src/templates/initial-agents-dir/types/agent-definition'
 import { TurboCodeClient } from '../../sdk/src/index'
 import {
+  byokModelLimits,
   withByokReasoningEffort,
   type ByokConnection,
   type ByokConnectionPatch,
@@ -66,17 +69,37 @@ const titleFrom = (prompt: string) => {
   return firstLine.length > 70 ? `${firstLine.slice(0, 70)}…` : firstLine
 }
 
-const toConnectionView = (connection: ByokConnection): ConnectionView => ({
-  id: connection.id,
-  revision: connection.revision,
-  name: connection.name,
-  provider: connection.provider,
-  model: connection.model,
-  baseUrl: connection.baseUrl,
-  contextWindow: connection.contextWindow,
-  maxOutputTokens: connection.maxOutputTokens,
-  updatedAt: connection.updatedAt,
-})
+const toConnectionView = (connection: ByokConnection): ConnectionView => {
+  let effectiveContextWindow: number | undefined
+  let compactionAt: number | undefined
+  try {
+    const limits = byokModelLimits(connection)
+    effectiveContextWindow = limits.contextWindow
+    compactionAt = compactionThreshold(limits.maxContextLength)
+  } catch {
+    // A hand-edited entry with invalid limits just has no context readout.
+  }
+  return {
+    id: connection.id,
+    revision: connection.revision,
+    name: connection.name,
+    provider: connection.provider,
+    model: connection.model,
+    baseUrl: connection.baseUrl,
+    contextWindow: connection.contextWindow,
+    maxOutputTokens: connection.maxOutputTokens,
+    effectiveContextWindow,
+    compactionAt,
+    updatedAt: connection.updatedAt,
+  }
+}
+
+const contextTokensFrom = (state: RunState | null): number | undefined => {
+  const value = state?.sessionState?.mainAgentState?.contextTokenCount
+  return typeof value === 'number' && Number.isFinite(value)
+    ? value
+    : undefined
+}
 
 export class HarnessHost {
   private readonly dataDir: string
@@ -84,8 +107,8 @@ export class HarnessHost {
   private readonly threads: ThreadStore
   private readonly checkpoints: CheckpointStore
   private readonly emit: (event: HarnessEvent) => void
-  private readonly agentDefinitions = loadAgentDefinitions()
-  private readonly agentId = resolveAgentId()
+  private readonly agentDefinitions: AgentDefinition[]
+  private readonly agentId: string
   private readonly running = new Map<string, AbortController>()
   private readonly terminal: TerminalRunner
   private mcpServers: Record<string, MCPConfig> = {}
@@ -96,9 +119,18 @@ export class HarnessHost {
     emit: (event: HarnessEvent) => void
     /** Overridden by harness checks that run outside a window. */
     secretStore?: ByokSecretStore
+    /** Overridden by checks that need a small test agent. */
+    agentDefinitions?: AgentDefinition[]
+    agentId?: string
   }) {
     this.emit = options.emit
     this.dataDir = options.dataDir
+    this.agentDefinitions = options.agentDefinitions ?? loadAgentDefinitions()
+    this.agentId =
+      options.agentId ??
+      (options.agentDefinitions
+        ? (options.agentDefinitions[0]?.id ?? resolveAgentId())
+        : resolveAgentId())
     const secrets: ByokSecretStore =
       options.secretStore ??
       createVaultSecretStore(path.join(options.dataDir, 'vault'))
@@ -242,7 +274,12 @@ export class HarnessHost {
 
   async loadThread(input: { threadId: string }): Promise<LoadedThread> {
     const runState = await this.threads.get(input.threadId)
-    return { runState, interrupted: isInterruptedRunState(runState) }
+    const contextTokens = contextTokensFrom(runState)
+    return {
+      runState,
+      interrupted: isInterruptedRunState(runState),
+      ...(contextTokens !== undefined ? { contextTokens } : {}),
+    }
   }
 
   async renameThread(input: { threadId: string; title: string }): Promise<void> {
@@ -410,7 +447,21 @@ export class HarnessHost {
         this.emit({ type: 'compaction-start', trigger: String(data.trigger) })
       },
       onCompaction: (data) => {
-        this.emit({ type: 'compaction', data })
+        this.emit({
+          type: 'compaction',
+          data: {
+            trigger: String(data.trigger),
+            ...(typeof data.thresholdTokens === 'number'
+              ? { thresholdTokens: data.thresholdTokens }
+              : {}),
+            ...(typeof data.preTokens === 'number'
+              ? { preTokens: data.preTokens }
+              : {}),
+            ...(typeof data.durationMs === 'number'
+              ? { durationMs: data.durationMs }
+              : {}),
+          },
+        })
       },
       onCompactionEnd: () => {
         this.emit({ type: 'compaction-end' })
@@ -441,7 +492,12 @@ export class HarnessHost {
         })
       }
       this.emit({ type: 'turn-end', threadId, output: result.output })
-      return { threadId, output: result.output }
+      const contextTokens = contextTokensFrom(result)
+      return {
+        threadId,
+        output: result.output,
+        ...(contextTokens !== undefined ? { contextTokens } : {}),
+      }
     } catch (error) {
       await saveFileCheckpoint()
       const message = describeErrorLine(error)

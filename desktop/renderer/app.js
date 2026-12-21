@@ -22,6 +22,8 @@ const state = {
   checkpoints: [],
   reverting: false,
   usage: { input: 0, output: 0, total: 0 },
+  contextTokens: null,
+  compactionNote: null,
 }
 
 /* ---------------------------------------------------------------- helpers */
@@ -62,9 +64,82 @@ const paintUsage = () => {
     : ''
 }
 
+const formatTokens = (value) => {
+  if (!Number.isFinite(value) || value < 0) return '0'
+  if (value < 1000) return String(Math.round(value))
+  const scaled = value >= 1_000_000 ? value / 1_000_000 : value / 1000
+  const suffix = value >= 1_000_000 ? 'M' : 'k'
+  const rounded = Math.round(scaled * 10) / 10
+  return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)}${suffix}`
+}
+
+const selectedConnection = () =>
+  state.connections.find((entry) => entry.id === el('connection-select').value) ?? null
+
+const paintContext = () => {
+  const meter = el('context-meter')
+  const left = el('context-left')
+  const detail = el('context-detail')
+  const fill = el('context-fill')
+  if (!meter || !left || !detail || !fill) return
+
+  const connection = selectedConnection()
+  const windowTokens =
+    typeof connection?.effectiveContextWindow === 'number'
+      ? connection.effectiveContextWindow
+      : typeof connection?.contextWindow === 'number'
+        ? connection.contextWindow
+        : null
+  const compactionAt =
+    typeof connection?.compactionAt === 'number' ? connection.compactionAt : null
+  const used =
+    typeof state.contextTokens === 'number' && state.contextTokens > 0
+      ? state.contextTokens
+      : null
+
+  fill.className = 'context-fill'
+  if (used === null) {
+    fill.style.width = '0%'
+    left.textContent = windowTokens ? `${formatTokens(windowTokens)} available` : '—'
+    detail.textContent = windowTokens
+      ? 'Token use appears after the next reply.'
+      : 'Select a provider to see context use.'
+    meter.title = windowTokens
+      ? `Context window: ${formatTokens(windowTokens)} tokens`
+      : 'Context window use'
+    return
+  }
+
+  if (!windowTokens) {
+    fill.style.width = '0%'
+    left.textContent = `${formatTokens(used)} used`
+    detail.textContent = 'No context window is set for this provider.'
+    meter.title = `Last reply used about ${formatTokens(used)} tokens`
+    return
+  }
+
+  const remaining = Math.max(0, windowTokens - used)
+  const percent = Math.min(
+    100,
+    Math.max(1, Math.round((used / windowTokens) * 100)),
+  )
+  left.textContent = remaining > 0 ? `${formatTokens(remaining)} left` : 'No space left'
+  detail.textContent = `${formatTokens(used)} of ${formatTokens(windowTokens)} used (${percent}%)`
+  fill.style.width = `${Math.min(100, (used / windowTokens) * 100)}%`
+  if (used >= windowTokens) fill.classList.add('full')
+  else if (compactionAt !== null && used >= compactionAt) fill.classList.add('warn')
+  meter.title =
+    `${formatTokens(used)} tokens in context; ${formatTokens(remaining)} left of ${formatTokens(windowTokens)}.` +
+    (compactionAt !== null
+      ? ` Automatic compaction starts near ${formatTokens(compactionAt)} tokens.`
+      : '')
+}
+
 const resetUsage = () => {
   state.usage = { input: 0, output: 0, total: 0 }
   paintUsage()
+  state.contextTokens = null
+  paintContext()
 }
 
 const notice = (text) => {
@@ -319,6 +394,7 @@ const selectConnection = () => {
     select.value = previous
   }
   select.disabled = state.connections.length === 0
+  paintContext()
   void refreshEfforts()
 }
 
@@ -723,10 +799,63 @@ const partsText = (content) => {
     .join('\n')
 }
 
+const clearCompactionPending = () => {
+  if (!state.compactionNote) return
+  state.compactionNote.remove()
+  state.compactionNote = null
+}
+
 const finishTurn = () => {
   if (state.live) endTextBlock()
   state.live = null
   state.reasoningBody = null
+  clearCompactionPending()
+}
+
+const showCompactionPending = () => {
+  finishTurn()
+  const turn = document.createElement('div')
+  turn.className = 'turn system'
+  const note = document.createElement('div')
+  note.className = 'system-note'
+  note.textContent = 'Shortening older history to stay inside the context window…'
+  turn.append(note)
+  transcript().append(turn)
+  scrollToEnd(true)
+  state.compactionNote = turn
+}
+
+const appendCompactionNotice = (data) => {
+  finishTurn()
+  const trigger = String(data?.trigger ?? '')
+  let reason = 'Earlier messages were replaced with a summary to free space.'
+  if (trigger === 'context_limit' || trigger === 'context_limit_and_cache_expiry') {
+    reason =
+      'The conversation reached the context limit, so earlier messages were replaced with a summary.'
+  } else if (trigger === 'cache_expiry') {
+    reason = 'After a pause, earlier messages were shortened to keep the next request smaller.'
+  } else if (trigger === 'manual') {
+    reason = 'Earlier messages were replaced with a summary.'
+  }
+  const before =
+    typeof data?.preTokens === 'number' && data.preTokens > 0
+      ? ` About ${formatTokens(data.preTokens)} tokens were in use before.`
+      : ''
+
+  const turn = document.createElement('div')
+  turn.className = 'turn context-shortened'
+  const card = document.createElement('div')
+  card.className = 'context-card'
+  const title = document.createElement('div')
+  title.className = 'context-card-title'
+  title.textContent = 'Older history shortened'
+  const detail = document.createElement('div')
+  detail.className = 'context-card-detail'
+  detail.textContent = `${reason}${before}`
+  card.append(title, detail)
+  turn.append(card)
+  transcript().append(turn)
+  scrollToEnd(true)
 }
 
 /** Text inside a `<system>` user note, or null for a normal user message. */
@@ -920,6 +1049,11 @@ const openThread = async (threadId) => {
   state.live = null
   state.checkpoints = []
   resetUsage()
+  state.contextTokens =
+    typeof loaded?.contextTokens === 'number' && loaded.contextTokens > 0
+      ? loaded.contextTokens
+      : null
+  paintContext()
   transcript().innerHTML = ''
   await refreshCheckpoints()
   renderSaved(saved, interrupted)
@@ -975,6 +1109,10 @@ const sendPrompt = async (event) => {
       reasoningEffort: el('effort-select').value || undefined,
     })
     state.threadId = result.threadId
+    if (typeof result.contextTokens === 'number' && result.contextTokens > 0) {
+      state.contextTokens = result.contextTokens
+      paintContext()
+    }
     finishTurn()
     setRunning(false)
     setStatus('Ready')
@@ -1067,15 +1205,27 @@ api.onEvent((event) => {
           state.usage.output += output
           state.usage.total += total
           paintUsage()
+          if (usage.isRoot !== false) {
+            const contextUsed = input + output || total
+            if (contextUsed > 0) {
+              state.contextTokens = contextUsed
+              paintContext()
+            }
+          }
         }
       }
       break
     case 'compaction-start':
-      notice('Compacting the conversation to stay inside the context window…')
       setStatus('Compacting…')
+      showCompactionPending()
+      break
+    case 'compaction':
+      clearCompactionPending()
+      appendCompactionNotice(event.data)
       break
     case 'compaction-end':
-      setStatus('Working…')
+      clearCompactionPending()
+      setStatus(state.running ? 'Working…' : 'Ready')
       break
     case 'turn-error':
       notice(event.message)
@@ -1440,7 +1590,10 @@ el('cancel-edit').onclick = () => fillForm(null)
 
 el('settings').addEventListener('close', () => fillForm(null))
 
-el('connection-select').addEventListener('change', () => void refreshEfforts())
+el('connection-select').addEventListener('change', () => {
+  paintContext()
+  void refreshEfforts()
+})
 
 el('effort-select').addEventListener('change', () => {
   const connectionId = el('connection-select').value

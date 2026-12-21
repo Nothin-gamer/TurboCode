@@ -293,6 +293,13 @@ The largest item. Build in this order so the app is usable early:
 - [x] Local usage display: input, output and total tokens accumulate per conversation from
       provider-reported usage only, and reset when the conversation changes. No cost estimate —
       prices change and a wrong number would be worse than none.
+- [x] Context meter in the sidebar footer: shows tokens left against the selected connection's
+      effective window (`byokModelLimits`: the saved context window or the 32k default), tokens
+      used and percent, a fill bar that turns warning color at `compactionAt` (80% of the run's
+      compaction budget, sent on `ConnectionView`), and a tooltip naming the compaction start.
+      It uses the latest root-agent usage (input + output) during a turn, the final
+      `contextTokenCount` returned on `RunTurnResult` at turn end, and `LoadedThread.contextTokens`
+      when a saved conversation is opened. No usage yet shows the full window as available.
 
 Acceptance: a full task (read → edit → run a command → explain) is doable without touching
 the terminal.
@@ -321,10 +328,20 @@ the terminal.
       model id, rate limiting, context overflow, an unreachable endpoint, DNS failure and abort
       onto a summary plus the provider's own words. Unmatched failures pass through unchanged.
       Abort mid-stream is covered by the stop path, not by a message.
-- [ ] Compaction on a long session: still unverified. A scripted attempt that reported a
-      9k-token prompt against a 4k window did not trigger it, because the provider usage is only
-      known after a step and the scripted turn ended there. Firing it needs a multi-step scripted
-      provider or a live one.
+- [x] Compaction on a long session, verified with a scripted multi-step provider: test
+      `a multi-step turn with a small window compacts older history and reports context use`
+      injects a small test agent (`HarnessHost` now accepts `agentDefinitions`/`agentId`) and a
+      6,000-token connection with a 1,000-token output reservation (4,500-token budget, threshold
+      3,600). The first `read_files` step reports 3,760 provider tokens; a scripted summary longer
+      than the runtime's 200-character minimum is returned; the final step reports 1,440.
+      Asserted: balanced `compaction-start` -> `compaction` receipt (`trigger: context_limit`,
+      `thresholdTokens: 3600`, `preTokens: 3760`) -> `compaction-end`; the second provider request
+      contains the summary and not the earlier raw tool result; `RunTurnResult.contextTokens`
+      and `LoadedThread.contextTokens` match and stay under the window; both root usage events
+      reach the host. The renderer shows a temporary shortening note on `compaction-start`, then
+      a persistent `Older history shortened` card from the receipt with the reason and tokens
+      before; the sidebar meter updates from usage events and the final result. Verified only
+      against a scripted provider, not a live one.
 - [x] MCP add/remove: servers saved in `mcp.json` beside this app's data, validated with the
       runtime's own schema, and merged into the root agent's `mcpServers` on every run — so a
       saved server's tools are available in the next turn and a bad one fails that turn loudly
@@ -365,6 +382,7 @@ the terminal.
 | D7 | Inject a secret store rather than patch the SDK | The store is designed for injection; keeps the fork surface at zero. |
 | D8 | Snapshot files lazily at `tool_call`, not the whole workspace before a turn | Captures the exact pre-write bytes of files that editing tools touch without copying a large tree on every prompt; checkpoints live in the app data folder, keyed per conversation. |
 | D9 | Detect interrupted turns from the SDK snapshot shape, not a separate persisted running flag | The SDK's `onStateSnapshot` already writes the interruption output and system note every 5 s, and the final save overwrites it; there is no extra lock that could stay stuck as running. |
+| D10 | Context readout uses the connection's limits plus the latest root usage | `byokModelLimits` is the same limit the run applies to size compaction, and provider usage (input + output) is the count the runtime decides on; restored conversations use the saved `contextTokenCount`. |
 
 ---
 
@@ -457,6 +475,25 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
 ---
 
 ## 10. Verification log
+
+- 2026-12-21 — Long-session compaction and context use. `desktop/harness/host.ts`: optional
+  injected `agentDefinitions`/`agentId` for checks, `effectiveContextWindow` and `compactionAt`
+  on every connection view (from `byokModelLimits` and `compactionThreshold`), `contextTokens`
+  on `RunTurnResult` and `LoadedThread`, and a mapped compaction receipt event. `protocol.ts`
+  gained `CompactionData`, the two connection fields and `contextTokens`; the renderer gained the
+  sidebar footer context meter (`index.html`, `app.js`, `styles.css`) and the `Older history
+  shortened` transcript card, replacing the old error-line "Compacting" notice with a temporary
+  system note plus the receipt card. `mock.js` computes connection fields and returns
+  `contextTokens`. New test `harness/__tests__/compaction.test.ts` (26 assertions, 60 s
+  timeout). Checks: `cd desktop && bun test harness` -> 24 pass; `bun run --cwd=desktop build`
+  succeeded; targeted `tsc` on `host.ts`, `protocol.ts` and the new test showed only the known
+  pre-existing errors (`stableTypeOrdering`, `onUsage`/implicit-any in `host.ts`, missing
+  `electron` types). Browser preview against `mock.js`: with a 32.8k connection at 12,345 tokens
+  the meter showed `20.4k left` and `12.3k of 32.8k used (38%)`; at 23,000 tokens it showed
+  `9.8k left`, `23k of 32.8k used (70%)` and the warning fill; `showCompactionPending()` then a
+  context-limit receipt left only the `Older history shortened` card with "About 23k tokens
+  were in use before."; no console errors. Not run in a live Electron window or against a live
+  provider.
 
 - 2026-12-21 — Restart recovery during a turn. Added `desktop/harness/recovery.ts`
   (`isInterruptedRunState`), `ThreadView.interrupted` and `LoadedThread` (`loadThread` now
