@@ -95,6 +95,8 @@ const makeBridge = (
     scanLocalModels?: () => Promise<any[]>
     searchThreads?: (input: any) => Promise<any[]>
     exportThread?: (input: any) => Promise<any>
+    copyThread?: (input: any) => Promise<any>
+    answerAskUser?: (input: any) => Promise<any>
     branchThread?: (input: any) => Promise<any>
     listFiles?: (input: any) => Promise<any[]>
     mcpServers?: any[]
@@ -285,6 +287,15 @@ const makeBridge = (
       record('exportThread', input)
       if (options.exportThread) return options.exportThread(input)
       return { saved: true, path: 'C:/exports/chat.md', format: 'markdown' }
+    },
+    async copyThread(input: any) {
+      record('copyThread', input)
+      if (options.copyThread) return options.copyThread(input)
+      return { copied: true, length: 120 }
+    },
+    async answerAskUser(input: any) {
+      record('answerAskUser', input)
+      if (options.answerAskUser) return options.answerAskUser(input)
     },
     async branchThread(input: any) {
       record('branchThread', input)
@@ -1835,3 +1846,732 @@ test('saves MCP env values and headers, checks servers and shows status and tool
   expect(doc.getElementById('mcp-error')!.hidden).toBe(false)
   expect(doc.getElementById('mcp-error')!.textContent).toContain('Each line needs NAME=value')
 })
+
+test('shows a retrying status for a dropped stream and clears it on the next chunk', async () => {
+  const seen: Record<string, string> = {}
+  let doc!: ReturnType<typeof createRenderer>['document']
+  const bridge = makeBridge({
+    connections: [connection()],
+    runTurn: async (_input, emit) => {
+      emit({ type: 'turn-start', threadId: 't_drop', agentId: 'base3' })
+      emit({
+        type: 'event',
+        event: {
+          type: 'error',
+          source: 'openai-compatible',
+          message: 'Stream ended before the reply finished. Reconnecting.',
+        },
+      })
+      seen.status = doc.getElementById('status')!.textContent
+      seen.title = doc.getElementById('status')!.title
+      seen.retrying = doc.getElementById('status')!.classList.contains('retrying')
+      emit({ type: 'text-delta', text: 'Continued.' })
+      seen.after = doc.getElementById('status')!.textContent
+      emit({
+        type: 'turn-end',
+        threadId: 't_drop',
+        output: { type: 'lastMessage', value: [] },
+      })
+      return {
+        threadId: 't_drop',
+        output: { type: 'lastMessage', value: [] },
+        contextTokens: 100,
+      }
+    },
+  })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  doc = renderer.document
+  await renderer.flush()
+  doc.getElementById('prompt')!.value = 'Keep going'
+  await doc.getElementById('composer')!.requestSubmit()
+  await renderer.flush(40)
+  expect(seen.status).toBe('Retrying…')
+  expect(seen.title).toContain('Stream ended')
+  expect(seen.retrying).toBe(true)
+  expect(seen.after).toBe('Working…')
+  expect(doc.getElementById('status')!.classList.contains('retrying')).toBe(false)
+})
+
+test('renders write_todos as an updating checklist instead of raw JSON tool cards', async () => {
+  const seen: Record<string, string> = {}
+  let doc!: ReturnType<typeof createRenderer>['document']
+  const bridge = makeBridge({
+    connections: [connection()],
+    runTurn: async (_input, emit) => {
+      emit({ type: 'turn-start', threadId: 't_todo', agentId: 'base3' })
+      const call = (toolCallId: string, todos: any[]) => {
+        emit({
+          type: 'event',
+          event: {
+            type: 'tool_call',
+            toolCallId,
+            toolName: 'write_todos',
+            input: { todos },
+          },
+        })
+        emit({
+          type: 'event',
+          event: {
+            type: 'tool_result',
+            toolCallId,
+            toolName: 'write_todos',
+            output: [{ type: 'json', value: { message: 'Todos written' } }],
+          },
+        })
+      }
+      call('todo-1', [
+        { task: 'Read the files', completed: false },
+        { task: 'Edit the files', completed: false },
+      ])
+      seen.first = norm(doc.getElementById('transcript')!.querySelector('.todo-progress'))
+      call('todo-2', [
+        { task: 'Read the files', completed: true },
+        { task: 'Edit the files', completed: false },
+      ])
+      seen.second = norm(doc.getElementById('transcript')!.querySelector('.todo-progress'))
+      seen.panels = String(doc.getElementById('transcript')!.querySelectorAll('.todo-panel').length)
+      emit({
+        type: 'turn-end',
+        threadId: 't_todo',
+        output: { type: 'lastMessage', value: [] },
+      })
+      return {
+        threadId: 't_todo',
+        output: { type: 'lastMessage', value: [] },
+        contextTokens: 100,
+      }
+    },
+  })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  doc = renderer.document
+  await renderer.flush()
+  doc.getElementById('prompt')!.value = 'Do the work'
+  await doc.getElementById('composer')!.requestSubmit()
+  await renderer.flush(40)
+  const transcript = doc.getElementById('transcript')!
+  expect(seen.first).toBe('0 of 2 done')
+  expect(seen.second).toBe('1 of 2 done')
+  expect(seen.panels).toBe('1')
+  expect(transcript.querySelectorAll('.todo-panel')).toHaveLength(1)
+  expect(transcript.querySelectorAll('.todo-item')).toHaveLength(2)
+  expect(transcript.querySelectorAll('.todo-item.done')).toHaveLength(1)
+  expect(norm(transcript.querySelector('.todo-item.done'))).toContain('Read the files')
+  expect(transcript.querySelectorAll('.tool')).toHaveLength(0)
+  expect(norm(transcript)).not.toContain('Todos written')
+})
+
+test('renders clickable follow-up chips that send and keep the composer draft', async () => {
+  const calls: string[] = []
+  const bridge = makeBridge({
+    connections: [connection()],
+    runTurn: async (input, emit) => {
+      calls.push(input.prompt)
+      emit({ type: 'turn-start', threadId: 't_follow', agentId: 'base3' })
+      if (calls.length === 1) {
+        emit({
+          type: 'event',
+          event: {
+            type: 'tool_call',
+            toolCallId: 'follow-1',
+            toolName: 'suggest_followups',
+            input: {
+              followups: [
+                { prompt: 'Write the tests', label: 'Add tests' },
+                { prompt: 'Update the docs' },
+              ],
+            },
+          },
+        })
+        emit({
+          type: 'event',
+          event: {
+            type: 'tool_result',
+            toolCallId: 'follow-1',
+            toolName: 'suggest_followups',
+            output: [{ type: 'json', value: { message: 'Followups suggested!' } }],
+          },
+        })
+      } else {
+        emit({ type: 'text-delta', text: 'Tests written.' })
+      }
+      emit({
+        type: 'turn-end',
+        threadId: 't_follow',
+        output: { type: 'lastMessage', value: [] },
+      })
+      return {
+        threadId: 't_follow',
+        output: { type: 'lastMessage', value: [] },
+        contextTokens: 100,
+      }
+    },
+  })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  await renderer.flush()
+  const doc = renderer.document
+  const promptBox = doc.getElementById('prompt')!
+  promptBox.value = 'Start the task'
+  await doc.getElementById('composer')!.requestSubmit()
+  await renderer.flush(40)
+  const transcript = doc.getElementById('transcript')!
+  const chips = transcript.querySelectorAll('.followup-chip')
+  expect(chips).toHaveLength(2)
+  expect(norm(chips[0])).toBe('Add tests')
+  expect(norm(chips[1])).toBe('Update the docs')
+  expect(transcript.querySelectorAll('.tool')).toHaveLength(0)
+  promptBox.value = 'Keep this draft'
+  await chips[0]!.click()
+  await renderer.flush(40)
+  expect(calls[1]).toBe('Write the tests')
+  expect(promptBox.value).toBe('Keep this draft')
+  expect(chips[0]!.classList.contains('used')).toBe(true)
+})
+
+test('ask_user shows an interactive form, validates, submits answers and lets the turn resume', async () => {
+  let doc!: ReturnType<typeof createRenderer>['document']
+  let emitTurn: ((event: any) => void) | null = null
+  let releaseTurn: (() => void) | null = null
+  const bridge = makeBridge({
+    connections: [connection()],
+    runTurn: async (_input, emit) => {
+      emitTurn = emit
+      emit({ type: 'turn-start', threadId: 't_ask', agentId: 'base3' })
+      emit({
+        type: 'event',
+        event: {
+          type: 'tool_call',
+          toolCallId: 'ask-1',
+          toolName: 'ask_user',
+          input: { questions: [] },
+        },
+      })
+      emit({
+        type: 'ask-user',
+        requestId: 'req-1',
+        threadId: 't_ask',
+        toolCallId: 'ask-1',
+        questions: [
+          {
+            header: 'Auth',
+            question: 'Which auth method?',
+            options: [
+              { label: 'JWT', description: 'Stateless tokens' },
+              { label: 'Session', description: 'Server-side cookies' },
+            ],
+          },
+          {
+            question: 'Which features?',
+            multiSelect: true,
+            options: [{ label: 'Caching' }, { label: 'Logging' }],
+          },
+        ],
+      })
+      await new Promise<void>((resolve) => {
+        releaseTurn = resolve
+      })
+      emit({
+        type: 'event',
+        event: {
+          type: 'tool_result',
+          toolCallId: 'ask-1',
+          toolName: 'ask_user',
+          output: [{ type: 'json', value: { answers: [] } }],
+        },
+      })
+      emit({ type: 'text-delta', text: 'Using the answers.' })
+      emit({
+        type: 'turn-end',
+        threadId: 't_ask',
+        output: { type: 'lastMessage', value: [] },
+      })
+      return {
+        threadId: 't_ask',
+        output: { type: 'lastMessage', value: [] },
+        contextTokens: 100,
+      }
+    },
+    answerAskUser: async (input) => {
+      emitTurn?.({ type: 'ask-user-closed', requestId: input.requestId })
+    },
+  })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  doc = renderer.document
+  await renderer.flush()
+  doc.getElementById('prompt')!.value = 'Ask me first'
+  await doc.getElementById('composer')!.requestSubmit()
+  await renderer.flush(40)
+  const transcript = doc.getElementById('transcript')!
+  const card = transcript.querySelector('.ask-user-card')!
+  expect(card).not.toBeNull()
+  expect(norm(card)).toContain('Which auth method?')
+  expect(card.querySelectorAll('.ask-question')).toHaveLength(2)
+  expect(transcript.querySelectorAll('.tool')).toHaveLength(0)
+  expect(bridge.calls.answerAskUser).toBeUndefined()
+
+  await card.querySelector('.ask-submit')!.click()
+  await renderer.flush()
+  expect(bridge.calls.answerAskUser).toBeUndefined()
+  expect(card.querySelector('.ask-error')!.hidden).toBe(false)
+
+  const options = card.querySelectorAll('.ask-option')
+  await options[1]!.click()
+  await options[2]!.click()
+  await options[3]!.click()
+  await card.querySelector('.ask-submit')!.click()
+  await renderer.flush(20)
+  expect(bridge.calls.answerAskUser?.[0]).toEqual({
+    requestId: 'req-1',
+    answers: [
+      { questionIndex: 0, selectedOption: 'Session' },
+      { questionIndex: 1, selectedOptions: ['Caching', 'Logging'] },
+    ],
+  })
+  expect(card.classList.contains('settled')).toBe(true)
+  expect(norm(card)).toContain('Answers sent')
+  expect(norm(card)).toContain('Q1: Session')
+
+  releaseTurn?.()
+  await renderer.flush(40)
+  expect(norm(transcript)).toContain('Using the answers.')
+})
+
+test('history and search results show time and message counts', async () => {
+  const bridge = makeBridge({
+    connections: [connection()],
+    threads: [
+      {
+        id: 't_meta',
+        title: 'Checkout bug',
+        createdAt: now,
+        updatedAt: now,
+        messageCount: 4,
+      },
+    ],
+    searchThreads: async () => [
+      {
+        threadId: 't_meta',
+        title: 'Checkout bug',
+        updatedAt: now,
+        messageCount: 4,
+        matchedMessages: 1,
+        messageIndex: 0,
+        role: 'user',
+        snippet: 'Check the totals',
+        titleMatch: false,
+      },
+    ],
+  })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  await renderer.flush()
+  const doc = renderer.document
+  const listMeta = doc.getElementById('thread-list')!.querySelector('.thread-meta')!
+  expect(norm(listMeta)).toContain('4 messages')
+  expect(norm(listMeta)).toMatch(/\d{1,2}:\d{2}/)
+
+  const input = doc.getElementById('thread-search')!
+  input.value = 'totals'
+  await fire(input, { type: 'input' })
+  await renderer.flush(240)
+  const resultMeta = doc
+    .getElementById('thread-search-results')!
+    .querySelector('.search-result-meta')!
+  expect(norm(resultMeta)).toContain('4 messages')
+  expect(norm(resultMeta)).toContain('1 message')
+  expect(norm(resultMeta)).toMatch(/\d{1,2}:\d{2}/)
+})
+
+test('copies a conversation as Markdown from the history actions and title bar', async () => {
+  const bridge = makeBridge({
+    connections: [connection()],
+    threads: [
+      {
+        id: 't1',
+        title: 'Checkout bug',
+        createdAt: now,
+        updatedAt: now,
+        messageCount: 2,
+      },
+    ],
+    copyThread: async () => ({ copied: true, length: 42 }),
+    loaded: {
+      t1: {
+        interrupted: false,
+        runState: {
+          output: { type: 'lastMessage', value: [] },
+          sessionState: {
+            mainAgentState: {
+              messageHistory: [
+                { role: 'user', content: [{ type: 'text', text: 'Hello' }] },
+                { role: 'assistant', content: [{ type: 'text', text: 'World' }] },
+              ],
+            },
+          },
+        },
+      },
+    },
+  })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  await renderer.flush()
+  const doc = renderer.document
+  const copyButton = doc
+    .getElementById('thread-list')!
+    .querySelectorAll('button')
+    .find((button) => button.title === 'Copy conversation as Markdown')!
+  expect(copyButton).toBeDefined()
+  await copyButton.click()
+  await renderer.flush()
+  expect(bridge.calls.copyThread?.[0]).toEqual({ threadId: 't1' })
+  expect(doc.getElementById('status')!.textContent).toBe('Copied conversation as Markdown')
+
+  await doc.getElementById('thread-list')!.querySelector('.thread-title')!.click()
+  await renderer.flush()
+  await doc.getElementById('copy-thread')!.click()
+  await renderer.flush()
+  expect(bridge.calls.copyThread?.[1]).toEqual({ threadId: 't1' })
+})
+
+test('queues messages while a turn runs, edits and removes them, then sends the next one', async () => {
+  let releaseFirst: (() => void) | null = null
+  const runs: string[] = []
+  const bridge = makeBridge({
+    connections: [connection()],
+    runTurn: async (input, emit) => {
+      runs.push(input.prompt)
+      emit({ type: 'turn-start', threadId: 't_queue', agentId: 'base3' })
+      if (runs.length === 1) {
+        emit({ type: 'text-delta', text: 'Working on the first.' })
+        await new Promise<void>((resolve) => {
+          releaseFirst = resolve
+        })
+      } else {
+        emit({ type: 'text-delta', text: 'Finished the queued one.' })
+      }
+      emit({
+        type: 'turn-end',
+        threadId: 't_queue',
+        output: { type: 'lastMessage', value: [] },
+      })
+      return {
+        threadId: 't_queue',
+        output: { type: 'lastMessage', value: [] },
+        contextTokens: 100,
+      }
+    },
+  })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  await renderer.flush()
+  const doc = renderer.document
+  const promptBox = doc.getElementById('prompt')!
+  promptBox.value = 'First prompt'
+  await doc.getElementById('composer')!.requestSubmit()
+  await renderer.flush(20)
+  expect(runs).toEqual(['First prompt'])
+
+  const queue = doc.getElementById('queue-panel')!
+  for (const text of ['take out', 'keep one', 'remove me']) {
+    promptBox.value = text
+    await doc.getElementById('composer')!.requestSubmit()
+    await renderer.flush()
+  }
+  expect(queue.hidden).toBe(false)
+  expect(queue.querySelectorAll('.queue-item')).toHaveLength(3)
+  expect(promptBox.value).toBe('')
+  expect(norm(queue)).toContain('take out')
+  expect(norm(queue)).not.toContain('Finished')
+
+  const rowFor = (text: string) =>
+    queue.querySelectorAll('.queue-item').find((row) => norm(row).includes(text))!
+  await rowFor('remove me').querySelector('.queue-remove')!.click()
+  await renderer.flush()
+  expect(queue.querySelectorAll('.queue-item')).toHaveLength(2)
+  await rowFor('take out').querySelector('.queue-edit')!.click()
+  await renderer.flush()
+  expect(queue.querySelectorAll('.queue-item')).toHaveLength(1)
+  expect(promptBox.value).toBe('take out')
+  expect(norm(queue)).toContain('keep one')
+
+  releaseFirst?.()
+  await renderer.flush(60)
+  expect(runs).toEqual(['First prompt', 'keep one'])
+  expect(queue.hidden).toBe(true)
+  expect(promptBox.value).toBe('take out')
+  expect(norm(doc.getElementById('transcript'))).toContain('Finished the queued one.')
+})
+
+test('groups subagent output into collapsible blocks per agent', async () => {
+  const bridge = makeBridge({
+    connections: [connection()],
+    runTurn: async (_input, emit) => {
+      emit({ type: 'turn-start', threadId: 't_agents', agentId: 'base3' })
+      emit({
+        type: 'event',
+        event: {
+          type: 'subagent_start',
+          agentId: 'agent-a',
+          agentType: 'explorer',
+          displayName: 'Code explorer',
+          onlyChild: false,
+        },
+      })
+      emit({
+        type: 'subagent-text-delta',
+        agentId: 'agent-a',
+        agentType: 'explorer',
+        text: 'Looking ',
+      })
+      emit({
+        type: 'subagent-text-delta',
+        agentId: 'agent-a',
+        agentType: 'explorer',
+        text: 'around.',
+      })
+      emit({
+        type: 'subagent-text-delta',
+        agentId: 'agent-b',
+        agentType: 'reviewer',
+        text: 'Reviewing the diff.',
+      })
+      emit({
+        type: 'event',
+        event: {
+          type: 'subagent_finish',
+          agentId: 'agent-a',
+          agentType: 'explorer',
+          displayName: 'Code explorer',
+          onlyChild: false,
+          status: 'completed',
+        },
+      })
+      emit({
+        type: 'event',
+        event: {
+          type: 'subagent_finish',
+          agentId: 'agent-b',
+          agentType: 'reviewer',
+          displayName: 'Reviewer',
+          onlyChild: false,
+          status: 'failed',
+        },
+      })
+      emit({
+        type: 'turn-end',
+        threadId: 't_agents',
+        output: { type: 'lastMessage', value: [] },
+      })
+      return {
+        threadId: 't_agents',
+        output: { type: 'lastMessage', value: [] },
+        contextTokens: 100,
+      }
+    },
+  })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  await renderer.flush()
+  const doc = renderer.document
+  doc.getElementById('prompt')!.value = 'Use agents'
+  await doc.getElementById('composer')!.requestSubmit()
+  await renderer.flush(40)
+  const blocks = doc.getElementById('transcript')!.querySelectorAll('.subagent')
+  expect(blocks).toHaveLength(2)
+  expect(blocks[0]!.tagName).toBe('DETAILS')
+  expect(blocks[0]!.open).toBe(true)
+  expect(norm(blocks[0]!.querySelector('summary'))).toContain('Code explorer')
+  expect(norm(blocks[0]!.querySelector('summary'))).toContain('completed')
+  expect(norm(blocks[0]!.querySelector('.subagent-body'))).toBe('Looking around.')
+  expect(norm(blocks[1]!.querySelector('summary'))).toContain('reviewer')
+  expect(norm(blocks[1]!.querySelector('summary'))).toContain('failed')
+  expect(blocks[1]!.classList.contains('failed')).toBe(true)
+  expect(norm(blocks[1]!.querySelector('.subagent-body'))).toBe('Reviewing the diff.')
+})
+
+test('recalls earlier prompts with the Up and Down keys and saves the history', async () => {
+  const bridge = makeBridge({ connections: [connection()] })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  await renderer.flush()
+  const doc = renderer.document
+  const box = doc.getElementById('prompt')!
+  for (const text of ['First prompt', 'Second prompt']) {
+    box.value = text
+    await doc.getElementById('composer')!.requestSubmit()
+    await renderer.flush(40)
+  }
+  expect(JSON.parse(renderer.storage.getItem('turbocode.promptHistory') || '[]')).toEqual([
+    'First prompt',
+    'Second prompt',
+  ])
+  box.value = 'my draft'
+  const press = async (key: string) => {
+    await fire(box, {
+      type: 'keydown',
+      key,
+      shiftKey: false,
+      ctrlKey: false,
+      metaKey: false,
+      prevented: false,
+      preventDefault() {
+        this.prevented = true
+      },
+    })
+  }
+  await press('ArrowUp')
+  expect(box.value).toBe('Second prompt')
+  await press('ArrowUp')
+  expect(box.value).toBe('First prompt')
+  await press('ArrowDown')
+  expect(box.value).toBe('Second prompt')
+  await press('ArrowDown')
+  expect(box.value).toBe('my draft')
+})
+
+test('turns a large pasted text into an attachment and sends it with the prompt', async () => {
+  const longText = 'ERROR line in the build log\n'.repeat(80)
+  const bridge = makeBridge({ connections: [connection()] })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  await renderer.flush()
+  const doc = renderer.document
+  const box = doc.getElementById('prompt')!
+  const previews = doc.getElementById('text-previews')!
+  expect(previews.hidden).toBe(true)
+  box.value = 'Check this log'
+  const paste = {
+    type: 'paste',
+    prevented: false,
+    preventDefault() {
+      this.prevented = true
+    },
+    clipboardData: {
+      items: [],
+      files: [],
+      getData: (type: string) => (type === 'text/plain' ? longText : ''),
+    },
+  }
+  await fire(box, paste)
+  await renderer.flush()
+  expect(paste.prevented).toBe(true)
+  expect(box.value).toBe('Check this log')
+  expect(previews.hidden).toBe(false)
+  expect(previews.querySelectorAll('.text-preview')).toHaveLength(1)
+  expect(norm(previews)).toContain('Pasted text')
+  expect(norm(previews)).toContain('chars')
+
+  await doc.getElementById('composer')!.requestSubmit()
+  await renderer.flush(40)
+  const sent = bridge.calls.runTurn?.[0]
+  expect(sent.prompt).toContain('Check this log')
+  expect(sent.prompt).toContain(longText)
+  expect(sent.prompt).toContain('<attached-text')
+  expect(box.value).toBe('')
+  expect(previews.hidden).toBe(true)
+  const bubble = doc.getElementById('transcript')!.querySelector('.turn.user .bubble')!
+  expect(norm(bubble)).toContain('Check this log')
+  const chips = bubble.querySelectorAll('.bubble-attachment')
+  expect(chips).toHaveLength(1)
+  expect(norm(chips[0])).toContain('Pasted text')
+})
+
+test('opens a slash menu, filters commands and runs /help', async () => {
+  const bridge = makeBridge({ connections: [connection()] })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  await renderer.flush()
+  const doc = renderer.document
+  const box = doc.getElementById('prompt')!
+  const menu = doc.getElementById('slash-menu')!
+  box.value = '/'
+  await fire(box, { type: 'input' })
+  expect(menu.hidden).toBe(false)
+  expect(norm(menu)).toContain('/help')
+  expect(norm(menu)).toContain('/new')
+  expect(menu.querySelectorAll('.composer-menu-item').length).toBeGreaterThan(3)
+
+  box.value = '/he'
+  await fire(box, { type: 'input' })
+  expect(menu.querySelectorAll('.composer-menu-item')).toHaveLength(1)
+  expect(norm(menu)).toContain('/help')
+  await fire(box, {
+    type: 'keydown',
+    key: 'Enter',
+    shiftKey: false,
+    preventDefault() {},
+  })
+  await renderer.flush()
+  expect(menu.hidden).toBe(true)
+  expect(box.value).toBe('')
+  expect(bridge.calls.runTurn).toBeUndefined()
+  const transcript = doc.getElementById('transcript')!
+  expect(norm(transcript.querySelector('.help-card'))).toContain('Commands and shortcuts')
+  expect(norm(transcript.querySelector('.help-card'))).toContain('/copy')
+  expect(norm(transcript.querySelector('.help-card'))).toContain('Ctrl+N')
+})
+
+test('inserts an @ project file suggestion into the composer', async () => {
+  const bridge = makeBridge({
+    connections: [connection()],
+    listFiles: async () => [
+      { path: 'src', type: 'dir', depth: 0 },
+      { path: 'src/app.ts', type: 'file', depth: 1 },
+      { path: 'src/server.ts', type: 'file', depth: 1 },
+      { path: 'package.json', type: 'file', depth: 0 },
+    ],
+  })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  await renderer.flush()
+  const doc = renderer.document
+  const box = doc.getElementById('prompt')!
+  const menu = doc.getElementById('file-menu')!
+  box.value = 'Look at @app'
+  await fire(box, { type: 'input' })
+  await renderer.flush()
+  expect(bridge.calls.listFiles?.[0]).toEqual({ cwd: 'C:/workspace' })
+  expect(menu.hidden).toBe(false)
+  const items = menu.querySelectorAll('.composer-menu-item')
+  expect(items).toHaveLength(1)
+  expect(norm(items[0])).toBe('src/app.ts')
+  await fire(box, {
+    type: 'keydown',
+    key: 'Enter',
+    shiftKey: false,
+    preventDefault() {},
+  })
+  await renderer.flush()
+  expect(box.value).toBe('Look at @src/app.ts ')
+  expect(menu.hidden).toBe(true)
+})
+
+
+

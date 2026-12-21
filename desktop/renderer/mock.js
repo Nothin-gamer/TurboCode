@@ -191,6 +191,8 @@
       return { saved: true, path: `C:/Users/preview/Documents/${name || 'conversation'}.md`, format: 'markdown' }
     },
 
+    copyThread: async () => ({ copied: true, length: 120 }),
+
     branchThread: async ({ threadId }) => {
       const source = threads.find((entry) => entry.id === threadId)
       const id = `thread-${++sequence}`
@@ -207,6 +209,8 @@
     },
 
     abort: async () => {},
+
+    answerAskUser: async () => {},
 
     retryLastTurn: async ({ threadId }) =>
       window.turbocodeMock.runTurn({ threadId, prompt: 'Retry preview' }),

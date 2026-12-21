@@ -25,6 +25,21 @@ const state = {
   contextTokens: null,
   compactionNote: null,
   pendingImages: [],
+  pendingTexts: [],
+  queue: [],
+  todoPanel: null,
+  askCards: new Map(),
+  promptHistory: [],
+  historyIndex: -1,
+  historyDraft: '',
+  slashOpen: false,
+  slashItems: [],
+  slashIndex: 0,
+  fileOpen: false,
+  fileItems: [],
+  fileIndex: 0,
+  fileMatch: null,
+  projectFiles: null,
   retrying: false,
   searchQuery: '',
   searchResults: [],
@@ -39,14 +54,44 @@ const state = {
 
 const setStatus = (text) => {
   el('status').textContent = text
+  el('status').classList.toggle('retrying', Boolean(state.retrying))
 }
 
 const clearRetrying = () => {
   if (!state.retrying) return
   state.retrying = false
   el('status').title = ''
+  el('status').classList.remove('retrying')
   setStatus('Working…')
 }
+
+const messageCountLabel = (count) =>
+  `${count} message${count === 1 ? '' : 's'}`
+
+const formatWhen = (iso) => {
+  if (!iso) return ''
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+const loadPromptHistory = () => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem('turbocode.promptHistory') || '[]')
+    return Array.isArray(parsed)
+      ? parsed.filter((entry) => typeof entry === 'string').slice(-100)
+      : []
+  } catch {
+    return []
+  }
+}
+
+state.promptHistory = loadPromptHistory()
 
 const scrollToEnd = (force) => {
   const node = transcript()
@@ -114,6 +159,93 @@ const MAX_PENDING_IMAGES = 10
 
 let imageSequence = 0
 let dragDepth = 0
+let textSequence = 0
+let queueSequence = 0
+
+const PASTED_TEXT_THRESHOLD = 1000
+const MAX_PENDING_TEXTS = 5
+const MAX_PENDING_TEXT_CHARS = 200_000
+
+const formatChars = (count) =>
+  count >= 1000 ? `${(count / 1000).toFixed(count >= 10_000 ? 0 : 1)}k chars` : `${count} chars`
+
+const addTextAttachment = (text) => {
+  const value = String(text ?? '')
+  if (!value.trim()) return false
+  if (state.pendingTexts.length >= MAX_PENDING_TEXTS) {
+    notice(`A message can include at most ${MAX_PENDING_TEXTS} pasted text attachments.`)
+    return true
+  }
+  if (value.length > MAX_PENDING_TEXT_CHARS) {
+    notice('That pasted text is larger than 200,000 characters.')
+    return true
+  }
+  state.pendingTexts.push({
+    id: `text-${++textSequence}`,
+    text: value,
+    chars: value.length,
+  })
+  renderTextPreviews()
+  return true
+}
+
+const renderTextPreviews = () => {
+  const strip = el('text-previews')
+  if (!strip) return
+  strip.innerHTML = ''
+  strip.hidden = state.pendingTexts.length === 0
+  for (const entry of state.pendingTexts) {
+    const item = document.createElement('div')
+    item.className = 'text-preview'
+    item.title = entry.text.slice(0, 500)
+    const name = document.createElement('span')
+    name.className = 'text-preview-name'
+    name.textContent = 'Pasted text'
+    const meta = document.createElement('span')
+    meta.className = 'text-preview-meta'
+    meta.textContent = formatChars(entry.chars)
+    const remove = document.createElement('button')
+    remove.type = 'button'
+    remove.className = 'text-preview-remove'
+    remove.textContent = '✕'
+    remove.title = 'Remove pasted text'
+    remove.setAttribute('aria-label', 'Remove pasted text')
+    remove.onclick = () => {
+      state.pendingTexts = state.pendingTexts.filter((value) => value.id !== entry.id)
+      renderTextPreviews()
+      focusPrompt()
+    }
+    item.append(name, meta, remove)
+    strip.append(item)
+  }
+}
+
+const composePromptWithAttachments = (prompt, attachments) => {
+  if (!attachments.length) return prompt
+  const blocks = attachments.map((attachment, index) => {
+    const label = `Pasted text ${index + 1} (${formatChars(attachment.chars)})`
+    return `<attached-text name="${label}">\n${attachment.text}\n</attached-text>`
+  })
+  return `${prompt}\n\n${blocks.join('\n\n')}`
+}
+
+const splitAttachedText = (text) => {
+  const raw = String(text ?? '')
+  const pattern = /\n*<attached-text name="([^"]*)">\n?([\s\S]*?)\n?<\/attached-text>/g
+  const attachments = []
+  let matched = false
+  const cleaned = raw.replace(pattern, (_all, label, body) => {
+    matched = true
+    attachments.push({
+      id: `saved-text-${attachments.length + 1}`,
+      text: String(body ?? ''),
+      chars: String(body ?? '').length,
+      name: label || 'Pasted text',
+    })
+    return ''
+  })
+  return { text: matched ? cleaned.trim() : raw, attachments }
+}
 
 const imageMediaTypeFor = (file) => {
   const type = String(file?.type ?? '').trim().toLowerCase()
@@ -459,6 +591,7 @@ const retryLastTurn = async (button) => {
 }
 
 const addUserMessage = (text, images = [], options = {}) => {
+  state.todoPanel = null
   const turn = document.createElement('div')
   turn.className = 'turn user'
   const bubble = document.createElement('div')
@@ -481,6 +614,19 @@ const addUserMessage = (text, images = [], options = {}) => {
     label.className = 'bubble-text'
     label.textContent = text
     bubble.append(label)
+  }
+  const attachments = Array.isArray(options.attachments) ? options.attachments : []
+  if (attachments.length) {
+    const strip = document.createElement('div')
+    strip.className = 'bubble-attachments'
+    for (const attachment of attachments) {
+      const chip = document.createElement('span')
+      chip.className = 'bubble-attachment'
+      chip.textContent = `Pasted text · ${formatChars(attachment.chars)}`
+      chip.title = attachment.text.slice(0, 300)
+      strip.append(chip)
+    }
+    bubble.append(strip)
   }
   if (typeof options.onBranch === 'function') {
     const wrap = document.createElement('div')
@@ -528,7 +674,15 @@ const ensureLive = () => {
   body.className = 'turn-body'
   turn.append(body)
   transcript().append(turn)
-  state.live = { turn, body, text: '', textNode: null, cursor: null, tools: new Map() }
+  state.live = {
+    turn,
+    body,
+    text: '',
+    textNode: null,
+    cursor: null,
+    tools: new Map(),
+    subagents: new Map(),
+  }
   return state.live
 }
 
@@ -741,6 +895,572 @@ const addReasoning = () => {
   details.append(summary, body)
   live.body.append(details)
   return body
+}
+
+/* ---------------------------------------------------------- todo panel */
+
+const normalizeTodos = (input) =>
+  Array.isArray(input?.todos)
+    ? input.todos
+        .filter((entry) => entry && typeof entry === 'object')
+        .map((entry) => ({
+          task:
+            typeof entry.task === 'string' ? entry.task : String(entry.task ?? ''),
+          completed: entry.completed === true,
+        }))
+    : []
+
+const upsertTodoPanel = (input) => {
+  const todos = normalizeTodos(input)
+  let panel = state.todoPanel
+  if (!panel) {
+    const live = ensureLive()
+    endTextBlock()
+    const card = document.createElement('div')
+    card.className = 'todo-panel'
+    const head = document.createElement('div')
+    head.className = 'todo-head'
+    const title = document.createElement('span')
+    title.textContent = 'Todo list'
+    const progress = document.createElement('span')
+    progress.className = 'todo-progress'
+    head.append(title, progress)
+    const list = document.createElement('ul')
+    list.className = 'todo-list'
+    card.append(head, list)
+    live.body.append(card)
+    panel = state.todoPanel = { card, progress, list }
+  }
+  panel.list.innerHTML = ''
+  const done = todos.filter((todo) => todo.completed).length
+  panel.progress.textContent = todos.length
+    ? `${done} of ${todos.length} done`
+    : 'No tasks'
+  for (const todo of todos) {
+    const item = document.createElement('li')
+    item.className = `todo-item${todo.completed ? ' done' : ''}`
+    const check = document.createElement('span')
+    check.className = 'todo-check'
+    check.textContent = todo.completed ? '✓' : '○'
+    const task = document.createElement('span')
+    task.className = 'todo-task'
+    task.textContent = todo.task
+    item.append(check, task)
+    panel.list.append(item)
+  }
+  scrollToEnd()
+}
+
+/* ---------------------------------------------------- follow-up chips */
+
+const normalizeFollowups = (input) => {
+  if (!Array.isArray(input?.followups)) return []
+  const items = []
+  for (const entry of input.followups) {
+    if (!entry || typeof entry !== 'object') continue
+    const prompt = typeof entry.prompt === 'string' ? entry.prompt.trim() : ''
+    if (!prompt) continue
+    const label = typeof entry.label === 'string' ? entry.label.trim() : ''
+    items.push({ prompt, label: label || prompt })
+  }
+  return items
+}
+
+const addFollowupChips = (input) => {
+  const followups = normalizeFollowups(input)
+  if (!followups.length) return
+  const live = ensureLive()
+  endTextBlock()
+  const wrap = document.createElement('div')
+  wrap.className = 'followups'
+  for (const entry of followups) {
+    const chip = document.createElement('button')
+    chip.type = 'button'
+    chip.className = 'followup-chip'
+    chip.textContent = entry.label
+    chip.title = entry.prompt
+    chip.onclick = () => {
+      chip.classList.add('used')
+      void sendSuggestion(entry.prompt)
+    }
+    wrap.append(chip)
+  }
+  live.body.append(wrap)
+  scrollToEnd()
+}
+
+/* ------------------------------------------------------- ask_user form */
+
+const normalizeAskQuestions = (input) => {
+  if (!Array.isArray(input?.questions)) return []
+  const questions = []
+  for (const entry of input.questions) {
+    if (!entry || typeof entry !== 'object') continue
+    const question =
+      typeof entry.question === 'string' ? entry.question : String(entry.question ?? '')
+    const options = Array.isArray(entry.options)
+      ? entry.options
+          .filter((option) => option && typeof option === 'object')
+          .map((option) => ({
+            label:
+              typeof option.label === 'string'
+                ? option.label
+                : String(option.label ?? ''),
+            description:
+              typeof option.description === 'string' ? option.description : '',
+          }))
+          .filter((option) => option.label)
+      : []
+    if (!options.length) continue
+    questions.push({
+      question,
+      header: typeof entry.header === 'string' ? entry.header : '',
+      options,
+      multiSelect: entry.multiSelect === true,
+      validation:
+        entry.validation && typeof entry.validation === 'object'
+          ? entry.validation
+          : null,
+    })
+  }
+  return questions
+}
+
+const validateOtherText = (question, text) => {
+  const rules = question.validation
+  if (!rules) return ''
+  if (typeof rules.maxLength === 'number' && text.length > rules.maxLength) {
+    return `Use ${rules.maxLength} characters or fewer.`
+  }
+  if (typeof rules.minLength === 'number' && text.length < rules.minLength) {
+    return `Use at least ${rules.minLength} characters.`
+  }
+  if (typeof rules.pattern === 'string' && rules.pattern) {
+    try {
+      if (!new RegExp(rules.pattern).test(text)) {
+        return rules.patternError || 'Does not match the required pattern.'
+      }
+    } catch {
+      // An invalid pattern from the model must not block the user.
+    }
+  }
+  return ''
+}
+
+const closeAskCard = (record, message) => {
+  if (!record || record.closed || record.answering) return
+  record.closed = true
+  record.card.classList.add('settled')
+  for (const control of record.controls) control.disabled = true
+  record.actions.remove()
+  if (!record.settled) {
+    record.head.textContent = 'Question closed'
+    const note = document.createElement('div')
+    note.className = 'ask-summary'
+    note.textContent = message || 'The turn stopped before an answer was sent.'
+    record.card.append(note)
+  }
+}
+
+const closeAllAskCards = () => {
+  for (const [requestId, record] of [...state.askCards]) {
+    if (record.answering) {
+      state.askCards.delete(requestId)
+      continue
+    }
+    closeAskCard(record)
+  }
+  state.askCards.clear()
+}
+
+const renderAskUserForm = (event) => {
+  const questions = normalizeAskQuestions({ questions: event.questions })
+  if (!questions.length) return
+  const live = ensureLive()
+  endTextBlock()
+  const card = document.createElement('div')
+  card.className = 'ask-user-card'
+  const head = document.createElement('div')
+  head.className = 'ask-user-head'
+  head.textContent = 'The agent needs your input'
+  card.append(head)
+
+  const controls = []
+  const selections = questions.map(() => new Set())
+  const others = []
+  const optionButtons = []
+
+  for (let questionIndex = 0; questionIndex < questions.length; questionIndex += 1) {
+    const question = questions[questionIndex]
+    const block = document.createElement('div')
+    block.className = 'ask-question'
+    if (question.header) {
+      const chip = document.createElement('div')
+      chip.className = 'ask-header'
+      chip.textContent = question.header
+      block.append(chip)
+    }
+    const text = document.createElement('div')
+    text.className = 'ask-question-text'
+    text.textContent = question.question
+    block.append(text)
+    const optionsWrap = document.createElement('div')
+    optionsWrap.className = 'ask-options'
+    optionButtons[questionIndex] = []
+    for (const option of question.options) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'ask-option'
+      button.setAttribute('data-value', option.label)
+      const label = document.createElement('span')
+      label.className = 'ask-option-label'
+      label.textContent = option.label
+      button.append(label)
+      if (option.description) {
+        const desc = document.createElement('span')
+        desc.className = 'ask-option-desc'
+        desc.textContent = option.description
+        button.append(desc)
+      }
+      button.onclick = () => {
+        if (question.multiSelect) {
+          if (selections[questionIndex].has(option.label)) {
+            selections[questionIndex].delete(option.label)
+          } else {
+            selections[questionIndex].add(option.label)
+          }
+        } else {
+          selections[questionIndex].clear()
+          selections[questionIndex].add(option.label)
+          for (const other of optionButtons[questionIndex]) {
+            other.classList.remove('selected')
+          }
+        }
+        button.classList.toggle(
+          'selected',
+          selections[questionIndex].has(option.label),
+        )
+      }
+      optionButtons[questionIndex].push(button)
+      controls.push(button)
+      optionsWrap.append(button)
+    }
+    block.append(optionsWrap)
+
+    const otherLabel = document.createElement('label')
+    otherLabel.className = 'ask-other-label'
+    const otherText = document.createElement('span')
+    otherText.textContent = 'Other'
+    const otherInput = document.createElement('input')
+    otherInput.type = 'text'
+    otherInput.className = 'ask-other'
+    otherInput.placeholder = 'Type a custom answer'
+    otherInput.onclick = () => {
+      if (question.multiSelect) return
+      for (const other of optionButtons[questionIndex]) {
+        other.classList.remove('selected')
+      }
+      selections[questionIndex].clear()
+    }
+    others[questionIndex] = otherInput
+    controls.push(otherInput)
+    otherLabel.append(otherText, otherInput)
+    block.append(otherLabel)
+    card.append(block)
+  }
+
+  const actions = document.createElement('div')
+  actions.className = 'ask-user-actions'
+  const error = document.createElement('span')
+  error.className = 'ask-error'
+  error.hidden = true
+  const skip = document.createElement('button')
+  skip.type = 'button'
+  skip.className = 'ask-skip'
+  skip.textContent = 'Skip'
+  skip.title = 'Skip the questions and let the agent continue'
+  const submit = document.createElement('button')
+  submit.type = 'button'
+  submit.className = 'ask-submit'
+  submit.textContent = 'Submit answers'
+  actions.append(error, skip, submit)
+  card.append(actions)
+  live.body.append(card)
+  scrollToEnd()
+
+  const record = {
+    card,
+    head,
+    error,
+    actions,
+    skip,
+    submit,
+    controls,
+    closed: false,
+    settled: false,
+    answering: false,
+  }
+  state.askCards.set(event.requestId, record)
+
+  const settle = (summary, skipped) => {
+    if (record.settled) return
+    record.settled = true
+    record.closed = true
+    card.classList.add('settled')
+    for (const control of controls) control.disabled = true
+    actions.remove()
+    head.textContent = skipped ? 'Question skipped' : 'Answers sent'
+    const note = document.createElement('div')
+    note.className = 'ask-summary'
+    note.textContent = summary
+    card.append(note)
+    scrollToEnd()
+  }
+
+  const fail = (message) => {
+    error.textContent = message
+    error.hidden = false
+  }
+
+  skip.onclick = async () => {
+    if (record.settled || record.answering) return
+    record.answering = true
+    try {
+      await api.answerAskUser({ requestId: event.requestId, skipped: true })
+      settle('Skipped — the agent will continue with your guidance.', true)
+      setStatus('Working…')
+    } catch (error) {
+      record.answering = false
+      fail(String(error?.message ?? error))
+    }
+  }
+
+  submit.onclick = async () => {
+    if (record.settled || record.answering) return
+    error.hidden = true
+    const answers = []
+    for (let index = 0; index < questions.length; index += 1) {
+      const question = questions[index]
+      const selected = [...selections[index]]
+      const other = others[index].value.trim()
+      if (other) {
+        const problem = validateOtherText(question, other)
+        if (problem) {
+          fail(`Question ${index + 1}: ${problem}`)
+          return
+        }
+      }
+      if (!selected.length && !other) {
+        fail(`Answer question ${index + 1} or skip the questions.`)
+        return
+      }
+      const answer = { questionIndex: index }
+      if (question.multiSelect) {
+        if (selected.length) answer.selectedOptions = selected
+        if (other) answer.otherText = other
+      } else if (other) {
+        answer.otherText = other
+      } else {
+        answer.selectedOption = selected[0]
+      }
+      answers.push(answer)
+    }
+    record.answering = true
+    try {
+      await api.answerAskUser({ requestId: event.requestId, answers })
+      const lines = []
+      for (const answer of answers) {
+        const labels = answer.selectedOptions ?? (answer.selectedOption ? [answer.selectedOption] : [])
+        const parts = [...labels]
+        if (answer.otherText) parts.push(`Other: ${answer.otherText}`)
+        lines.push(`Q${answer.questionIndex + 1}: ${parts.join(', ')}`)
+      }
+      settle(lines.join('\n'), false)
+      setStatus('Working…')
+    } catch (error) {
+      record.answering = false
+      fail(String(error?.message ?? error))
+    }
+  }
+}
+
+const renderAskUserStatic = (input) => {
+  const questions = normalizeAskQuestions(input)
+  if (!questions.length) return
+  const live = ensureLive()
+  endTextBlock()
+  const card = document.createElement('div')
+  card.className = 'ask-user-card settled'
+  const head = document.createElement('div')
+  head.className = 'ask-user-head'
+  head.textContent = 'Question asked'
+  card.append(head)
+  for (const question of questions) {
+    const block = document.createElement('div')
+    block.className = 'ask-question'
+    if (question.header) {
+      const chip = document.createElement('div')
+      chip.className = 'ask-header'
+      chip.textContent = question.header
+      block.append(chip)
+    }
+    const text = document.createElement('div')
+    text.className = 'ask-question-text'
+    text.textContent = question.question
+    block.append(text)
+    const optionsWrap = document.createElement('div')
+    optionsWrap.className = 'ask-options'
+    for (const option of question.options) {
+      const item = document.createElement('div')
+      item.className = 'ask-option'
+      const label = document.createElement('span')
+      label.textContent = option.label
+      item.append(label)
+      if (option.description) {
+        const desc = document.createElement('span')
+        desc.className = 'ask-option-desc'
+        desc.textContent = option.description
+        item.append(desc)
+      }
+      optionsWrap.append(item)
+    }
+    block.append(optionsWrap)
+    card.append(block)
+  }
+  live.body.append(card)
+}
+
+/* ----------------------------------------------------- slash commands */
+
+const SLASH_COMMANDS = [
+  { name: 'help', description: 'Show commands and keyboard shortcuts' },
+  { name: 'new', description: 'Start a new conversation (Ctrl+N)' },
+  { name: 'search', description: 'Search your conversation history' },
+  { name: 'settings', description: 'Open providers and settings' },
+  { name: 'files', description: 'Toggle the project files panel' },
+  { name: 'terminal', description: 'Toggle the terminal panel' },
+  { name: 'export', description: 'Save this conversation as .md or .json' },
+  { name: 'copy', description: 'Copy this conversation as Markdown' },
+  { name: 'stop', description: 'Stop the running turn' },
+]
+
+const showHelp = () => {
+  const turn = document.createElement('div')
+  turn.className = 'turn'
+  const card = document.createElement('div')
+  card.className = 'help-card'
+  const title = document.createElement('div')
+  title.className = 'help-title'
+  title.textContent = 'Commands and shortcuts'
+  const grid = document.createElement('dl')
+  grid.className = 'help-grid'
+  const rows = [
+    ...SLASH_COMMANDS.map((command) => [`/${command.name}`, command.description]),
+    ['@path', 'Suggest and insert a project file path'],
+    ['↑ / ↓', 'Recall earlier prompts in the composer'],
+    ['Ctrl+N', 'Start a new conversation'],
+    ['Enter', 'Send the prompt'],
+    ['Shift+Enter', 'Add a new line'],
+    ['Esc', 'Stop the running turn'],
+  ]
+  for (const [key, description] of rows) {
+    const term = document.createElement('dt')
+    term.textContent = key
+    const detail = document.createElement('dd')
+    detail.textContent = description
+    grid.append(term, detail)
+  }
+  card.append(title, grid)
+  turn.append(card)
+  transcript().append(turn)
+  scrollToEnd(true)
+}
+
+const executeSlashCommand = (name) => {
+  switch (name) {
+    case 'help':
+      showHelp()
+      break
+    case 'new':
+      startThread()
+      focusPrompt()
+      break
+    case 'search':
+      el('thread-search')?.focus()
+      break
+    case 'settings':
+      openSettings()
+      break
+    case 'files':
+      void toggleExplorer()
+      break
+    case 'terminal':
+      void toggleTerminal()
+      break
+    case 'export':
+      if (!state.threadId) notice('Start a conversation before exporting it.')
+      else if (state.running) notice('Stop the turn before exporting this conversation.')
+      else void exportThreadById(state.threadId)
+      break
+    case 'copy':
+      void copyThreadById(state.threadId)
+      break
+    case 'stop':
+      if (state.running) el('stop').click()
+      else notice('No turn is running.')
+      break
+    default:
+      break
+  }
+}
+
+/* --------------------------------------------------------- subagents */
+
+const ensureSubagentBlock = (agentId, agentType, displayName, name) => {
+  const live = ensureLive()
+  endTextBlock()
+  const key = agentId || agentType || 'subagent'
+  let block = live.subagents.get(key)
+  if (!block) {
+    const details = document.createElement('details')
+    details.className = 'subagent'
+    details.open = true
+    const summary = document.createElement('summary')
+    const title = document.createElement('span')
+    title.className = 'subagent-name'
+    title.textContent =
+      displayName || name || (agentType ? String(agentType) : 'Subagent')
+    const type = document.createElement('span')
+    type.className = 'subagent-type'
+    type.textContent = agentType ? String(agentType) : ''
+    const status = document.createElement('span')
+    status.className = 'subagent-status'
+    status.textContent = 'running'
+    summary.append(title)
+    if (agentType) summary.append(type)
+    if (name && name !== title.textContent) {
+      const label = document.createElement('span')
+      label.className = 'subagent-type'
+      label.textContent = name
+      summary.append(label)
+    }
+    summary.append(status)
+    const body = document.createElement('pre')
+    body.className = 'subagent-body'
+    details.append(summary, body)
+    live.body.append(details)
+    block = {
+      details,
+      title,
+      status,
+      body,
+      text: '',
+      name: title.textContent,
+      agentType: agentType ? String(agentType) : '',
+    }
+    live.subagents.set(key, block)
+  }
+  return block
 }
 
 /* ------------------------------------------------------------ connections */
@@ -1266,11 +1986,13 @@ const renderThreadSearchResults = () => {
     const meta = document.createElement('small')
     meta.className = 'search-result-meta'
     const bits = []
+    const when = formatWhen(result.updatedAt)
+    if (when) bits.push(when)
     if (result.titleMatch) bits.push('Title match')
     if (result.matchedMessages > 0) {
       bits.push(`${result.matchedMessages} message${result.matchedMessages === 1 ? '' : 's'}`)
     }
-    bits.push(`${result.messageCount} total`)
+    bits.push(messageCountLabel(result.messageCount ?? 0))
     meta.textContent = bits.join(' · ')
 
     item.append(title, snippet, meta)
@@ -1328,6 +2050,24 @@ const exportThreadById = async (threadId) => {
   }
 }
 
+const copyThreadById = async (threadId) => {
+  if (!threadId) {
+    notice('Start a conversation before copying it.')
+    return
+  }
+  try {
+    const result = await api.copyThread({ threadId })
+    if (!result?.copied) {
+      notice('The conversation could not be copied.')
+      return
+    }
+    setStatus('Copied conversation as Markdown')
+    el('status').title = result.length ? `${result.length} characters` : ''
+  } catch (error) {
+    notice(String(error?.message ?? error))
+  }
+}
+
 const renderThreads = () => {
   const list = el('thread-list')
   const results = el('thread-search-results')
@@ -1345,10 +2085,16 @@ const renderThreads = () => {
     const item = document.createElement('li')
     if (thread.id === state.threadId) item.classList.add('active')
 
+    const info = document.createElement('div')
+    info.className = 'thread-info'
+    const head = document.createElement('div')
+    head.className = 'thread-head'
     const title = document.createElement('span')
     title.className = 'thread-title'
     title.textContent = thread.title
+    title.title = thread.title
     title.onclick = () => openThread(thread.id)
+    head.append(title)
 
     if (thread.interrupted) {
       const flag = document.createElement('span')
@@ -1356,10 +2102,19 @@ const renderThreads = () => {
       flag.textContent = 'Interrupted'
       flag.title = 'The last turn did not finish. Open this conversation to continue.'
       flag.onclick = () => openThread(thread.id)
-      item.append(title, flag)
-    } else {
-      item.append(title)
+      head.append(flag)
     }
+    const meta = document.createElement('small')
+    meta.className = 'thread-meta'
+    const metaBits = []
+    const when = formatWhen(thread.updatedAt)
+    if (when) metaBits.push(when)
+    if (typeof thread.messageCount === 'number') {
+      metaBits.push(messageCountLabel(thread.messageCount))
+    }
+    meta.textContent = metaBits.join(' · ')
+    info.append(head, meta)
+    item.append(info)
 
     const actions = document.createElement('div')
     actions.className = 'thread-actions'
@@ -1370,6 +2125,14 @@ const renderThreads = () => {
     exportButton.onclick = (event) => {
       event.stopPropagation()
       void exportThreadById(thread.id)
+    }
+
+    const copyButton = document.createElement('button')
+    copyButton.textContent = '⧉'
+    copyButton.title = 'Copy conversation as Markdown'
+    copyButton.onclick = (event) => {
+      event.stopPropagation()
+      void copyThreadById(thread.id)
     }
 
     const rename = document.createElement('button')
@@ -1394,7 +2157,7 @@ const renderThreads = () => {
       await refreshThreads()
     }
 
-    actions.append(rename, remove, exportButton)
+    actions.append(rename, remove, exportButton, copyButton)
     item.append(actions)
     list.append(item)
   }
@@ -1738,10 +2501,13 @@ const renderSaved = (runState, interrupted = false) => {
         continue
       }
 
-      const text = partsText(message.content)
+      const fullText = partsText(message.content)
+      const split = splitAttachedText(fullText)
+      const text = split.text
       const images = partsImages(message.content)
-      if (text.trim() || images.length) {
+      if (text.trim() || images.length || split.attachments.length) {
         addUserMessage(text, images, {
+          attachments: split.attachments,
           onBranch: sourceThreadId
             ? () => branchFromPrompt(sourceThreadId, index, text, images)
             : undefined,
@@ -1784,7 +2550,26 @@ const renderSaved = (runState, interrupted = false) => {
           input = { input }
         }
       }
-      const card = addToolCard(part.toolName ?? part.name ?? 'tool', input)
+      const toolName = part.toolName ?? part.name ?? 'tool'
+      if (toolName === 'write_todos') {
+        upsertTodoPanel(input)
+        finishTurn()
+        drawn += 1
+        continue
+      }
+      if (toolName === 'suggest_followups') {
+        addFollowupChips(input)
+        finishTurn()
+        drawn += 1
+        continue
+      }
+      if (toolName === 'ask_user') {
+        renderAskUserStatic(input)
+        finishTurn()
+        drawn += 1
+        continue
+      }
+      const card = addToolCard(toolName, input)
       card.classList.add('ok')
       finishTurn()
       drawn += 1
@@ -1856,8 +2641,11 @@ const startThread = () => {
   resetThreadSearchState()
   state.threadId = null
   state.live = null
+  state.todoPanel = null
+  state.askCards = new Map()
   state.checkpoints = []
   resetUsage()
+  hideComposerMenus()
   transcript().innerHTML = ''
   renderThreads()
   renderCheckpoints()
@@ -1874,6 +2662,8 @@ const openThread = async (threadId) => {
   const interrupted = loaded?.interrupted === true
   state.threadId = threadId
   state.live = null
+  state.todoPanel = null
+  state.askCards = new Map()
   state.checkpoints = []
   resetUsage()
   state.contextTokens =
@@ -1897,40 +2687,198 @@ const openThread = async (threadId) => {
 
 const openSettings = () => el('settings').showModal()
 
-const sendPrompt = async (event) => {
-  event.preventDefault()
-  if (state.running) return
+const savePromptHistory = (text) => {
+  const entry = String(text ?? '').trim()
+  if (!entry) return
+  const history = state.promptHistory
+  if (history[history.length - 1] !== entry) history.push(entry)
+  if (history.length > 100) history.splice(0, history.length - 100)
+  try {
+    localStorage.setItem('turbocode.promptHistory', JSON.stringify(history))
+  } catch {
+    // History is a convenience; storage failures must not block sending.
+  }
+  resetPromptHistoryNav()
+}
 
-  const typed = el('prompt').value.trim()
-  const pending = [...state.pendingImages]
-  if (!typed && !pending.length) return
-  const prompt = typed || 'See attached image(s)'
+const resetPromptHistoryNav = () => {
+  state.historyIndex = -1
+  state.historyDraft = ''
+}
+
+const moveCaretEnd = (box) => {
+  if (typeof box?.setSelectionRange === 'function') {
+    try {
+      box.setSelectionRange(box.value.length, box.value.length)
+    } catch {
+      // Ignore a box that cannot select text.
+    }
+  }
+}
+
+const recallPromptHistory = (direction) => {
+  const box = el('prompt')
+  const history = state.promptHistory
+  if (direction === 'up') {
+    if (!history.length) return false
+    if (state.historyIndex === -1) {
+      state.historyDraft = box.value
+      state.historyIndex = history.length - 1
+    } else if (state.historyIndex > 0) {
+      state.historyIndex -= 1
+    }
+    box.value = history[state.historyIndex] ?? ''
+    autosize()
+    moveCaretEnd(box)
+    return true
+  }
+  if (state.historyIndex === -1) return false
+  if (state.historyIndex < history.length - 1) {
+    state.historyIndex += 1
+    box.value = history[state.historyIndex] ?? ''
+  } else {
+    state.historyIndex = -1
+    box.value = state.historyDraft
+  }
+  autosize()
+  moveCaretEnd(box)
+  return true
+}
+
+const renderQueue = () => {
+  const panel = el('queue-panel')
+  if (!panel) return
+  panel.innerHTML = ''
+  panel.hidden = state.queue.length === 0
+  if (!state.queue.length) return
+  const head = document.createElement('div')
+  head.className = 'queue-head'
+  head.textContent = `Queued (${state.queue.length})`
+  panel.append(head)
+  for (const item of state.queue) {
+    const row = document.createElement('div')
+    row.className = 'queue-item'
+    const text = document.createElement('span')
+    text.className = 'queue-text'
+    const parts = []
+    if (item.typed) parts.push(item.typed)
+    if (item.images?.length) {
+      parts.push(`${item.images.length} image${item.images.length === 1 ? '' : 's'}`)
+    }
+    if (item.texts?.length) {
+      parts.push(`${item.texts.length} pasted text${item.texts.length === 1 ? '' : 's'}`)
+    }
+    text.textContent = parts.join(' · ') || 'Empty message'
+    text.title = text.textContent
+    const edit = document.createElement('button')
+    edit.type = 'button'
+    edit.className = 'queue-edit'
+    edit.textContent = 'Edit'
+    edit.title = 'Move this queued message back into the composer'
+    edit.onclick = () => editQueued(item.id)
+    const remove = document.createElement('button')
+    remove.type = 'button'
+    remove.className = 'queue-remove'
+    remove.textContent = 'Remove'
+    remove.title = 'Remove this queued message'
+    remove.onclick = () => removeQueued(item.id)
+    row.append(text, edit, remove)
+    panel.append(row)
+  }
+}
+
+const queueStatus = () => {
+  if (state.running) {
+    setStatus(state.queue.length ? `Queued (${state.queue.length})` : 'Working…')
+  } else if (!state.queue.length) {
+    setStatus('Ready')
+  }
+}
+
+const editQueued = (id) => {
+  const index = state.queue.findIndex((item) => item.id === id)
+  if (index < 0) return
+  const [item] = state.queue.splice(index, 1)
+  renderQueue()
+  el('prompt').value = item.typed || ''
+  state.pendingImages = [...item.images, ...state.pendingImages]
+  state.pendingTexts = [...item.texts, ...state.pendingTexts]
+  renderImagePreviews()
+  renderTextPreviews()
+  autosize()
+  resetPromptHistoryNav()
+  focusPrompt()
+  queueStatus()
+}
+
+const removeQueued = (id) => {
+  state.queue = state.queue.filter((item) => item.id !== id)
+  renderQueue()
+  queueStatus()
+}
+
+const drainQueue = () => {
+  if (state.running || !state.queue.length) return
+  const next = state.queue.shift()
+  renderQueue()
+  void startTurn({
+    typed: next.typed,
+    images: next.images,
+    texts: next.texts,
+    clearDraft: false,
+  })
+}
+
+const startTurn = async ({ typed = '', images = [], texts = [], clearDraft = true }) => {
+  const cleanTyped = String(typed ?? '').trim()
+  const pending = [...images]
+  const pendingTexts = [...texts]
+  if (!cleanTyped && !pending.length && !pendingTexts.length) return false
 
   if (!state.cwd) {
     notice('Choose a folder to work in first.')
-    return
+    return false
   }
 
   const connectionId = el('connection-select').value
   if (!connectionId) {
     openSettings()
     notice('Add a provider connection first.')
-    return
+    return false
   }
+
+  const fallback = pendingTexts.length
+    ? pending.length
+      ? 'See attached text and images'
+      : 'See attached text'
+    : 'See attached image(s)'
+  const displayPrompt = cleanTyped || fallback
+  const prompt = pendingTexts.length
+    ? composePromptWithAttachments(displayPrompt, pendingTexts)
+    : displayPrompt
 
   state.retrying = false
   el('status').title = ''
+  el('status').classList.remove('retrying')
   clearRetryActions()
+  closeAllAskCards()
+  hideComposerMenus()
   if (transcript().querySelector('.empty')) transcript().innerHTML = ''
   // The interrupted notice is history once the user sends the next turn.
   for (const button of transcript().querySelectorAll('.interrupted .continue-button')) {
     button.remove()
   }
-  addUserMessage(prompt, pending)
-  el('prompt').value = ''
-  state.pendingImages = []
-  renderImagePreviews()
-  autosize()
+  addUserMessage(displayPrompt, pending, { attachments: pendingTexts })
+  savePromptHistory(cleanTyped)
+  if (clearDraft) {
+    el('prompt').value = ''
+    state.pendingImages = []
+    state.pendingTexts = []
+    renderImagePreviews()
+    renderTextPreviews()
+    autosize()
+    resetPromptHistoryNav()
+  }
 
   state.live = null
   state.reasoningBody = null
@@ -1963,19 +2911,89 @@ const sendPrompt = async (event) => {
     setStatus('Ready')
     await refreshCheckpoints()
     await refreshThreads()
+    if (result?.output?.type !== 'error') drainQueue()
+    return result?.output?.type !== 'error'
   } catch (error) {
     notice(String(error?.message ?? error))
-    if (!el('prompt').value.trim() && typed) {
-      el('prompt').value = typed
-      autosize()
-    }
-    if (!state.pendingImages.length && pending.length) {
-      state.pendingImages = pending
-      renderImagePreviews()
+    if (clearDraft) {
+      if (!el('prompt').value.trim() && cleanTyped) {
+        el('prompt').value = cleanTyped
+        autosize()
+      }
+      if (!state.pendingImages.length && pending.length) {
+        state.pendingImages = pending
+        renderImagePreviews()
+      }
+      if (!state.pendingTexts.length && pendingTexts.length) {
+        state.pendingTexts = pendingTexts
+        renderTextPreviews()
+      }
     }
     setRunning(false)
     setStatus('Ready')
+    return false
   }
+}
+
+const queueMessage = ({ typed = '', images = [], texts = [] }) => {
+  state.queue.push({
+    id: `queue-${++queueSequence}`,
+    typed,
+    images: [...images],
+    texts: [...texts],
+  })
+  renderQueue()
+}
+
+const sendSuggestion = async (prompt) => {
+  const text = String(prompt ?? '').trim()
+  if (!text) return
+  if (state.running) {
+    queueMessage({ typed: text, images: [], texts: [] })
+    setStatus(`Queued (${state.queue.length})`)
+    return
+  }
+  await startTurn({ typed: text, images: [], texts: [], clearDraft: false })
+}
+
+const sendPrompt = async (event) => {
+  event.preventDefault()
+  const typed = el('prompt').value.trim()
+  const pending = [...state.pendingImages]
+  const pendingTexts = [...state.pendingTexts]
+  if (!typed && !pending.length && !pendingTexts.length) return
+
+  const exact = /^\/([a-zA-Z-]+)$/.exec(typed)
+  if (
+    exact &&
+    !pending.length &&
+    !pendingTexts.length &&
+    SLASH_COMMANDS.some((command) => command.name === exact[1].toLowerCase())
+  ) {
+    const name = exact[1].toLowerCase()
+    el('prompt').value = ''
+    hideComposerMenus()
+    resetPromptHistoryNav()
+    autosize()
+    executeSlashCommand(name)
+    return
+  }
+
+  if (state.running) {
+    queueMessage({ typed, images: pending, texts: pendingTexts })
+    el('prompt').value = ''
+    state.pendingImages = []
+    state.pendingTexts = []
+    renderImagePreviews()
+    renderTextPreviews()
+    autosize()
+    resetPromptHistoryNav()
+    hideComposerMenus()
+    setStatus(`Queued (${state.queue.length})`)
+    return
+  }
+
+  await startTurn({ typed, images: pending, texts: pendingTexts, clearDraft: true })
 }
 
 /* ---------------------------------------------------------------- events */
@@ -1984,11 +3002,30 @@ const handleHarnessEvent = (event) => {
   switch (event.type) {
     case 'tool_call': {
       clearRetrying()
+      if (event.toolName === 'write_todos') {
+        upsertTodoPanel(event.input)
+        break
+      }
+      if (event.toolName === 'suggest_followups') {
+        addFollowupChips(event.input)
+        break
+      }
+      if (event.toolName === 'ask_user') {
+        // The interactive form arrives in the ask-user event with a request id.
+        break
+      }
       const card = addToolCard(event.toolName, event.input)
       if (state.live) state.live.tools.set(event.toolCallId, card)
       break
     }
     case 'tool_result': {
+      if (
+        event.toolName === 'write_todos' ||
+        event.toolName === 'suggest_followups' ||
+        event.toolName === 'ask_user'
+      ) {
+        break
+      }
       const card = state.live?.tools.get(event.toolCallId)
       if (!card) break
       card.classList.add('ok')
@@ -2021,9 +3058,32 @@ const handleHarnessEvent = (event) => {
         el('status').title = event.message || ''
       }
       break
-    case 'subagent_start':
+    case 'subagent_start': {
+      clearRetrying()
+      const block = ensureSubagentBlock(
+        event.agentId,
+        event.agentType,
+        event.displayName,
+        event.name,
+      )
+      block.status.textContent = 'running'
       setStatus(event.displayName ? `${event.displayName}…` : 'Working…')
       break
+    }
+    case 'subagent_finish': {
+      const block = ensureSubagentBlock(
+        event.agentId,
+        event.agentType,
+        event.displayName,
+        event.name,
+      )
+      const status = event.status ?? 'completed'
+      block.status.textContent = status
+      block.details.classList.toggle('failed', status === 'failed')
+      if (event.detail) block.details.title = event.detail
+      if (state.running) setStatus('Working…')
+      break
+    }
     default:
       break
   }
@@ -2044,14 +3104,22 @@ api.onEvent((event) => {
       break
     case 'subagent-text-delta': {
       clearRetrying()
-      const live = ensureLive()
-      endTextBlock()
-      const block = document.createElement('pre')
-      block.className = 'md-code'
-      block.textContent = `${event.agentType}: ${event.text}`
-      live.body.append(block)
+      const block = ensureSubagentBlock(event.agentId, event.agentType)
+      block.text += event.text
+      block.body.textContent = block.text
       scrollToEnd()
-      setStatus(`${event.agentType}…`)
+      setStatus(`${block.name || event.agentType}…`)
+      break
+    }
+    case 'ask-user':
+      renderAskUserForm(event)
+      break
+    case 'ask-user-closed': {
+      const record = state.askCards.get(event.requestId)
+      if (record) {
+        if (!record.answering && !record.settled) closeAskCard(record)
+        state.askCards.delete(event.requestId)
+      }
       break
     }
     case 'reasoning-delta': {
@@ -2105,6 +3173,7 @@ api.onEvent((event) => {
     case 'turn-error':
       state.retrying = false
       el('status').title = ''
+      closeAllAskCards()
       notice(event.message, { canRetry: event.canRetry === true })
       finishTurn()
       setRunning(false)
@@ -2126,6 +3195,7 @@ api.onEvent((event) => {
     case 'turn-end':
       state.retrying = false
       el('status').title = ''
+      closeAllAskCards()
       finishTurn()
       setRunning(false)
       setStatus('Ready')
@@ -2302,6 +3372,200 @@ const toggleExplorer = async (force) => {
   }
 }
 
+/* ------------------------------------------------------- composer menus */
+
+let projectFilesLoading = false
+
+const hideSlashMenu = () => {
+  state.slashOpen = false
+  state.slashItems = []
+  state.slashIndex = 0
+  const list = el('slash-menu')
+  if (list) {
+    list.innerHTML = ''
+    list.hidden = true
+  }
+}
+
+const hideFileMenu = () => {
+  state.fileOpen = false
+  state.fileItems = []
+  state.fileIndex = 0
+  state.fileMatch = null
+  const list = el('file-menu')
+  if (list) {
+    list.innerHTML = ''
+    list.hidden = true
+  }
+}
+
+const hideComposerMenus = () => {
+  hideSlashMenu()
+  hideFileMenu()
+}
+
+const renderSlashMenu = () => {
+  const list = el('slash-menu')
+  if (!list) return
+  list.innerHTML = ''
+  if (!state.slashOpen || !state.slashItems.length) {
+    list.hidden = true
+    return
+  }
+  list.hidden = false
+  state.slashItems.forEach((command, index) => {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = `composer-menu-item${index === state.slashIndex ? ' active' : ''}`
+    button.setAttribute('role', 'option')
+    const name = document.createElement('span')
+    name.className = 'composer-menu-command'
+    name.textContent = `/${command.name}`
+    const description = document.createElement('span')
+    description.className = 'composer-menu-desc'
+    description.textContent = command.description
+    button.append(name, description)
+    button.onclick = () => selectSlashCommand(command)
+    list.append(button)
+  })
+}
+
+const updateSlashMenu = () => {
+  const value = el('prompt').value
+  const match = /^\/([a-zA-Z-]*)$/.exec(value)
+  if (!match) {
+    hideSlashMenu()
+    return
+  }
+  const query = match[1].toLowerCase()
+  const items = SLASH_COMMANDS.filter((command) =>
+    command.name.startsWith(query),
+  )
+  state.slashItems = items
+  state.slashIndex = 0
+  state.slashOpen = items.length > 0
+  renderSlashMenu()
+}
+
+const selectSlashCommand = (command) => {
+  el('prompt').value = ''
+  hideComposerMenus()
+  resetPromptHistoryNav()
+  autosize()
+  executeSlashCommand(command.name)
+}
+
+const fileTriggerAt = (value, caret) => {
+  const before = value.slice(0, caret)
+  const match = /(^|\s)@([^\s@]*)$/.exec(before)
+  if (!match) return null
+  return {
+    query: match[2],
+    start: before.length - match[2].length - 1,
+    end: caret,
+  }
+}
+
+const loadProjectFiles = async (cwd) => {
+  projectFilesLoading = true
+  let entries = []
+  try {
+    const result = await api.listFiles({ cwd })
+    if (Array.isArray(result)) entries = result
+  } catch {
+    entries = []
+  }
+  if (state.cwd !== cwd) {
+    projectFilesLoading = false
+    return
+  }
+  projectFilesLoading = false
+  state.projectFiles = { cwd, entries }
+  if (state.fileMatch) updateFileMenu()
+}
+
+const renderFileMenu = () => {
+  const list = el('file-menu')
+  if (!list) return
+  list.innerHTML = ''
+  if (!state.fileOpen) {
+    list.hidden = true
+    return
+  }
+  list.hidden = false
+  if (!state.fileItems.length) {
+    const note = document.createElement('div')
+    note.className = 'composer-menu-note'
+    note.textContent = projectFilesLoading
+      ? 'Loading project files…'
+      : 'No project files match.'
+    list.append(note)
+    return
+  }
+  state.fileItems.forEach((path, index) => {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = `composer-menu-item file-item${index === state.fileIndex ? ' active' : ''}`
+    button.setAttribute('role', 'option')
+    button.textContent = path
+    button.title = path
+    button.onclick = () => selectFileSuggestion(path)
+    list.append(button)
+  })
+}
+
+function updateFileMenu() {
+  const box = el('prompt')
+  if (!box) return
+  const value = box.value
+  const caret =
+    typeof box.selectionStart === 'number' ? box.selectionStart : value.length
+  const trigger = fileTriggerAt(value, caret)
+  if (!trigger || !state.cwd) {
+    hideFileMenu()
+    return
+  }
+  state.fileMatch = trigger
+  if (!state.projectFiles || state.projectFiles.cwd !== state.cwd) {
+    void loadProjectFiles(state.cwd)
+  }
+  const entries =
+    state.projectFiles?.cwd === state.cwd ? state.projectFiles.entries : []
+  const query = trigger.query.toLowerCase()
+  const items = entries
+    .filter((entry) => entry && entry.type === 'file' && typeof entry.path === 'string')
+    .map((entry) => entry.path)
+    .filter((path) => !query || path.toLowerCase().includes(query))
+    .sort((a, b) => a.length - b.length || a.localeCompare(b))
+    .slice(0, 30)
+  state.fileItems = items
+  state.fileIndex = Math.min(state.fileIndex, Math.max(0, items.length - 1))
+  state.fileOpen = true
+  renderFileMenu()
+}
+
+const selectFileSuggestion = (path) => {
+  const box = el('prompt')
+  const match = state.fileMatch
+  const value = box.value
+  if (match) {
+    const inserted = `@${path} `
+    box.value = `${value.slice(0, match.start)}${inserted}${value.slice(match.end)}`
+    const caret = match.start + inserted.length
+    if (typeof box.setSelectionRange === 'function') {
+      try {
+        box.setSelectionRange(caret, caret)
+      } catch {
+        // Selection is cosmetic here.
+      }
+    }
+  }
+  hideFileMenu()
+  autosize()
+  resetPromptHistoryNav()
+  focusPrompt()
+}
+
 /* ------------------------------------------------------------------ wire */
 
 const refreshConnections = async () => {
@@ -2321,11 +3585,96 @@ const renderProject = () => {
   el('project-chip').title = state.cwd || 'Choose the folder to work in'
 }
 
-el('composer').addEventListener('submit', sendPrompt)
+el('composer').addEventListener('submit', (event) => {
+  void sendPrompt(event)
+})
 
-el('prompt').addEventListener('input', autosize)
+el('prompt').addEventListener('input', () => {
+  autosize()
+  resetPromptHistoryNav()
+  updateSlashMenu()
+  if (state.slashOpen) hideFileMenu()
+  else updateFileMenu()
+})
 
 el('prompt').addEventListener('keydown', (event) => {
+  if (state.slashOpen && state.slashItems.length) {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      state.slashIndex = (state.slashIndex + 1) % state.slashItems.length
+      renderSlashMenu()
+      return
+    }
+    if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      state.slashIndex =
+        (state.slashIndex - 1 + state.slashItems.length) % state.slashItems.length
+      renderSlashMenu()
+      return
+    }
+    if ((event.key === 'Enter' && !event.shiftKey) || event.key === 'Tab') {
+      event.preventDefault()
+      selectSlashCommand(state.slashItems[state.slashIndex])
+      return
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      event.stopPropagation?.()
+      hideSlashMenu()
+      return
+    }
+  }
+
+  if (state.fileOpen && state.fileItems.length) {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      state.fileIndex = (state.fileIndex + 1) % state.fileItems.length
+      renderFileMenu()
+      return
+    }
+    if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      state.fileIndex =
+        (state.fileIndex - 1 + state.fileItems.length) % state.fileItems.length
+      renderFileMenu()
+      return
+    }
+    if (event.key === 'Enter' || event.key === 'Tab') {
+      event.preventDefault()
+      selectFileSuggestion(state.fileItems[state.fileIndex])
+      return
+    }
+  }
+  if (state.fileOpen && event.key === 'Escape') {
+    event.preventDefault()
+    event.stopPropagation?.()
+    hideFileMenu()
+    return
+  }
+
+  if (
+    event.key === 'ArrowUp' &&
+    !event.shiftKey &&
+    !state.slashOpen &&
+    !(state.fileOpen && state.fileItems.length)
+  ) {
+    if (recallPromptHistory('up')) {
+      event.preventDefault()
+      return
+    }
+  }
+  if (
+    event.key === 'ArrowDown' &&
+    !event.shiftKey &&
+    !state.slashOpen &&
+    !(state.fileOpen && state.fileItems.length)
+  ) {
+    if (recallPromptHistory('down')) {
+      event.preventDefault()
+      return
+    }
+  }
+
   if (event.key === 'Enter' && !event.shiftKey) {
     event.preventDefault()
     el('composer').requestSubmit()
@@ -2334,9 +3683,23 @@ el('prompt').addEventListener('keydown', (event) => {
 
 el('prompt').addEventListener('paste', (event) => {
   const files = imagesFromClipboard(event.clipboardData)
-  if (!files.length) return
-  event.preventDefault()
-  return addImageFiles(files)
+  if (files.length) {
+    event.preventDefault()
+    return addImageFiles(files)
+  }
+  const text =
+    typeof event.clipboardData?.getData === 'function'
+      ? event.clipboardData.getData('text/plain')
+      : ''
+  if (
+    typeof text === 'string' &&
+    (text.length >= PASTED_TEXT_THRESHOLD ||
+      (text.length >= 300 && text.split(/\r?\n/).length >= 12))
+  ) {
+    event.preventDefault()
+    addTextAttachment(text)
+    focusPrompt()
+  }
 })
 
 el('attach-image').onclick = () => {
@@ -2421,6 +3784,8 @@ el('stop').onclick = async () => {
   if (state.threadId) await api.abort(state.threadId)
 }
 
+el('copy-thread').onclick = () => void copyThreadById(state.threadId)
+
 el('open-settings').onclick = openSettings
 
 el('toggle-terminal').onclick = () => void toggleTerminal()
@@ -2478,6 +3843,8 @@ el('project-chip').onclick = async () => {
   if (!selected) return
   state.cwd = selected
   localStorage.setItem('turbocode.cwd', selected)
+  state.projectFiles = null
+  hideComposerMenus()
   renderProject()
   if (transcript().querySelector('.empty')) startThread()
   if (!el('explorer').hidden) {
@@ -2491,6 +3858,10 @@ document.addEventListener('keydown', (event) => {
     event.preventDefault()
     startThread()
     focusPrompt()
+  }
+  if (event.key === 'Escape' && (state.slashOpen || state.fileOpen)) {
+    hideComposerMenus()
+    return
   }
   if (event.key === 'Escape' && state.running) el('stop').click()
 })

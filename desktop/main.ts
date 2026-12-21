@@ -9,11 +9,12 @@ import { writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, shell } from 'electron'
 
 import { HarnessHost } from './harness/host'
 import type {
   AddConnectionInput,
+  AskUserAnswerInput,
   HarnessEvent,
   McpServerInput,
   RunTurnInput,
@@ -287,6 +288,13 @@ const registerHandlers = () => {
     return { saved: true, path: filePath, format }
   })
 
+  ipcMain.handle('threads:copy', async (_event, raw: { threadId: string }) => {
+    const threadId = requireString(raw?.threadId, 'A conversation')
+    const markdown = await host.exportThread({ threadId, format: 'markdown' })
+    clipboard.writeText(markdown.content)
+    return { copied: true, length: markdown.content.length }
+  })
+
   ipcMain.handle(
     'threads:branch',
     (_event, raw: { threadId: string; messageIndex: number; includeMessage: boolean }) =>
@@ -319,6 +327,17 @@ const registerHandlers = () => {
 
   ipcMain.handle('harness:abort', (_event, threadId: string) => {
     host.stop(requireString(threadId, 'A conversation'))
+  })
+
+  ipcMain.handle('harness:answer-ask-user', (_event, raw: AskUserAnswerInput) => {
+    const input = raw ?? ({} as AskUserAnswerInput)
+    return host.answerAskUser({
+      requestId: requireString(input.requestId, 'A question'),
+      skipped: input.skipped === true,
+      ...(input.skipped === true
+        ? {}
+        : { answers: Array.isArray(input.answers) ? input.answers : [] }),
+    } as AskUserAnswerInput)
   })
 
   ipcMain.handle('models:scan', () => host.scanLocalModels())

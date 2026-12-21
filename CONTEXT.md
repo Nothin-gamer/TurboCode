@@ -557,6 +557,11 @@ the terminal.
 | D18 | MCP env values and headers are saved in `mcp.json` and returned in the view, but the settings list paints only key names | The config file is user-owned and the form needs values to round-trip; the list keeps secrets off screen while still showing which values exist. |
 | D19 | Hosted/account-only shared modules are swapped at desktop bundle time, not deleted from the SDK | The CLI and SDK still support hosted accounts; the desktop build plugin replaces those modules with `desktop/stubs/` and the build fails if a hosted module marker, analytics client or sign-in endpoint returns to `dist/main.cjs`. |
 | D20 | The desktop bundle has no hosted web environment schema; source tests get neutral placeholders from a preload | The hosted schema and its defaults are not part of the app. Only tests that load shared runtime source directly need well-formed values, so `desktop/bunfig.toml` preloads `desktop/test-env.ts`. |
+| D21 | `ask_user` is a host `overrideTools` handler that pauses on a pending request and resolves from a renderer bridge call | The runtime already delegates the tool to the client; the host owns the pending promise, emits `ask-user` with a request id, validates the answer or skip in `answerAskUser`, and resolves pending requests as skipped on stop, delete or dispose so a turn cannot stay stuck. |
+| D22 | Todo, follow-up, subagent and help panels are derived in the renderer from existing tool calls and events | `write_todos`, `suggest_followups`, subagent start/finish/delta and tool calls already cross the bridge; grouping them in the renderer keeps saved history replay working without new host storage or protocol fields. |
+| D23 | Pasted text attachments travel as `<attached-text>` blocks appended to the prompt and are split back for display | This keeps the long log in the same text turn already understood by the runtime and provider without changing the run contract; the composer shows a removable chip and saved history shows the chip instead of raw text. |
+| D24 | Queueing is renderer state and drains only after a successful turn | The host stays single-turn; editing a queued item returns it to the composer with its attachments, removing drops it, and failed or stopped turns leave queued items for the user to edit or retry manually. |
+| D25 | Copy as Markdown exports through the host in main and writes the system clipboard there | Reuses the existing Markdown export builder, avoids renderer clipboard permissions, and keeps the same content for the title-bar copy button, history copy button and `/copy` command. |
 
 ---
 
@@ -676,6 +681,25 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
 ---
 
 ## 10. Verification log
+
+- 2026-12-21 — Desktop productivity features (12 requested): live retry status for dropped streams,
+  todo checklist panel, clickable follow-up chips, interactive `ask_user` form, search history
+  time and message count, slash-command menu and `/help`, copy as Markdown, message queue with
+  edit/remove, collapsible subagent blocks, composer input history, large pasted-text
+  attachments, and `@` project file suggestions. Host/protocol: added `ask_user` override in
+  `desktop/harness/host.ts` with pending request map, `answerAskUser` and cancellation on stop,
+  delete and dispose; added `ask-user`/`ask-user-closed` events, answer types, `copyThread`
+  bridge method (title-bar, history action and `/copy`) and IPC/preload wiring in `main.ts` and
+  `preload.ts`; `threads:copy` uses `host.exportThread` Markdown and Electron clipboard.
+  Renderer: added todo/follow-up/ask-user/subagent/help rendering, queue panel, pasted-text
+  preview strip and prompt attachment blocks, slash and `@` menus with keyboard selection,
+  composer history in `localStorage`, time/count metadata in history and search results, and
+  matching styles plus `mock.js` stand-ins. Checks: `cd desktop && bun test harness` -> 81
+  pass, 0 fail (842 assertions across 16 files), including 11 new renderer tests and a real
+  scripted-fetch host test that pauses on `ask_user`, rejects an unknown request and passes the
+  submitted answer back to the provider; `bun run --cwd=desktop build` succeeded. Not viewed in
+  a live Electron window; the Electron binary is absent here, so layout, native clipboard and
+  real pointer interactions were not visually checked.
 
 - 2026-12-21 — M6 cleanup: hosted and account-only paths removed from the desktop bundle.
   Deleted `desktop/harness/env.ts`; added `desktop/test-env.ts` and `desktop/bunfig.toml`

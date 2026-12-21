@@ -59,6 +59,16 @@ export type HarnessEvent =
   | { type: 'terminal-exit'; id: string; exitCode: number | null }
   /** A workspace changed outside the app, so the file tree should refresh. */
   | { type: 'files-changed'; cwd: string }
+  /** The running agent asked the user questions and waits for the answers. */
+  | {
+      type: 'ask-user'
+      requestId: string
+      threadId: string
+      toolCallId?: string
+      questions: AskUserQuestion[]
+    }
+  /** A pending question was answered, skipped, or closed by stopping the turn. */
+  | { type: 'ask-user-closed'; requestId: string }
 
 export type CompactionData = {
   trigger: string
@@ -170,6 +180,37 @@ export type RunImage = {
   name?: string
 }
 
+export type AskUserValidation = {
+  maxLength?: number
+  minLength?: number
+  pattern?: string
+  patternError?: string
+}
+
+export type AskUserOption = {
+  label: string
+  description?: string
+}
+
+export type AskUserQuestion = {
+  question: string
+  header?: string
+  options: AskUserOption[]
+  multiSelect?: boolean
+  validation?: AskUserValidation
+}
+
+export type AskUserAnswer = {
+  questionIndex: number
+  selectedOption?: string
+  selectedOptions?: string[]
+  otherText?: string
+}
+
+export type AskUserAnswerInput =
+  | { requestId: string; skipped: true }
+  | { requestId: string; skipped?: false; answers: AskUserAnswer[] }
+
 export type RunTurnInput = {
   threadId?: string
   prompt: string
@@ -229,6 +270,8 @@ export type DesktopBridge = {
     path?: string
     format?: import('./session-tools').ExportFormat
   }>
+  /** Copy an open conversation to the system clipboard as Markdown. */
+  copyThread(input: { threadId: string }): Promise<{ copied: boolean; length: number }>
   /** Create a new conversation from an earlier saved message. */
   branchThread(input: {
     threadId: string
@@ -239,6 +282,8 @@ export type DesktopBridge = {
   /** Retry the last failed turn from the state before it started. */
   retryLastTurn(input: { threadId: string }): Promise<RunTurnResult>
   abort(threadId: string): Promise<void>
+  /** Submit or skip the answers to a pending ask_user question. */
+  answerAskUser(input: AskUserAnswerInput): Promise<void>
   /** Probe local Ollama and LM Studio servers for their model lists. */
   scanLocalModels(): Promise<import('./local-models').LocalModelServer[]>
 

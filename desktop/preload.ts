@@ -35,11 +35,13 @@ const bridge: DesktopBridge = {
   renameThread: (input) => ipcRenderer.invoke('threads:rename', input),
   removeThread: (input) => ipcRenderer.invoke('threads:remove', input),
   exportThread: (input) => ipcRenderer.invoke('threads:export', input),
+  copyThread: (input) => ipcRenderer.invoke('threads:copy', input),
   branchThread: (input) => ipcRenderer.invoke('threads:branch', input),
 
   runTurn: (input) => ipcRenderer.invoke('harness:run', input),
   retryLastTurn: (input) => ipcRenderer.invoke('harness:retry', input),
   abort: (threadId) => ipcRenderer.invoke('harness:abort', threadId),
+  answerAskUser: (input) => ipcRenderer.invoke('harness:answer-ask-user', input),
   scanLocalModels: () => ipcRenderer.invoke('models:scan'),
 
   listCheckpoints: (input) => ipcRenderer.invoke('checkpoints:list', input),

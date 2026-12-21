@@ -229,3 +229,75 @@ test('a finished conversation survives a restart', async () => {
   expect(loaded.interrupted).toBe(false)
   expect(JSON.stringify(loaded.runState?.sessionState)).toContain('The answer is in src/index.ts.')
 }, 30_000)
+
+test('ask_user pauses the turn, accepts an answer and passes it back to the provider', async () => {
+  const workspace = await mkdtemp(path.join(tmpdir(), 'turbocode-ask-ws-'))
+  const dataDir = await mkdtemp(path.join(tmpdir(), 'turbocode-ask-data-'))
+  const events: HarnessEvent[] = []
+  const requestBodies: string[] = []
+  let requests = 0
+  globalThis.fetch = (async (_url: unknown, init?: { body?: unknown }) => {
+    requests += 1
+    if (typeof init?.body === 'string') requestBodies.push(init.body)
+    return requests === 1
+      ? toolCallChunk('ask_user', {
+          questions: [
+            {
+              header: 'Auth',
+              question: 'Which auth method?',
+              options: [{ label: 'JWT tokens' }, { label: 'Session cookies' }],
+            },
+          ],
+        })
+      : textChunk('Using session cookies.')
+  }) as unknown as typeof fetch
+
+  const host = new HarnessHost({
+    dataDir,
+    emit: (event) => events.push(event),
+    secretStore: memorySecrets(),
+  })
+  const connection = await host.addConnection({
+    name: 'Mock',
+    provider: 'openai-compatible',
+    model: 'mock',
+    baseUrl: 'http://127.0.0.1:9/v1',
+    apiKey: 'mock-key',
+  })
+
+  const running = host.runTurn({
+    prompt: 'Ask which auth to use.',
+    connectionId: connection.id,
+    cwd: workspace,
+  })
+  let askEvent: Extract<HarnessEvent, { type: 'ask-user' }> | undefined
+  for (let tries = 0; tries < 200 && !askEvent; tries += 1) {
+    askEvent = events.find(
+      (event): event is Extract<HarnessEvent, { type: 'ask-user' }> =>
+        event.type === 'ask-user',
+    )
+    if (!askEvent) await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+  expect(askEvent).toBeDefined()
+  expect(askEvent!.questions[0]!.question).toBe('Which auth method?')
+  await expect(
+    host.answerAskUser({ requestId: 'missing', skipped: true }),
+  ).rejects.toThrow(/no longer waiting/i)
+
+  await host.answerAskUser({
+    requestId: askEvent!.requestId,
+    answers: [{ questionIndex: 0, selectedOption: 'Session cookies' }],
+  })
+  const result = await running
+  expect(result.output.type).not.toBe('error')
+  expect(requests).toBe(2)
+  expect(requestBodies.at(-1) ?? '').toContain('Session cookies')
+  expect(requestBodies.at(-1) ?? '').toContain('Which auth method?')
+  expect(
+    events.some(
+      (event) => event.type === 'ask-user-closed' && event.requestId === askEvent!.requestId,
+    ),
+  ).toBe(true)
+}, 30_000)
+
+

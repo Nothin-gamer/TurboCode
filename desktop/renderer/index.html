@@ -15,6 +15,7 @@
         </button>
         <div class="titlebar-spacer"></div>
         <span id="status" class="status">Ready</span>
+        <button id="copy-thread" class="icon-button" title="Copy conversation as Markdown" aria-label="Copy conversation as Markdown">⧉</button>
         <button id="toggle-terminal" class="icon-button" title="Terminal" aria-label="Terminal">&gt;_</button>
         <button id="toggle-files" class="icon-button" title="Project files" aria-label="Project files">▤</button>
         <button id="open-settings" class="icon-button" title="Providers and settings" aria-label="Settings">⚙</button>
@@ -49,13 +50,17 @@
       <main class="main">
         <div id="transcript" class="transcript" aria-live="polite"></div>
         <form id="composer" class="composer">
+          <div id="queue-panel" class="queue-panel" hidden></div>
           <div id="image-previews" class="image-previews" hidden></div>
+          <div id="text-previews" class="text-previews" hidden></div>
+          <div id="slash-menu" class="composer-menu slash-menu" role="listbox" aria-label="Commands" hidden></div>
+          <div id="file-menu" class="composer-menu file-menu" role="listbox" aria-label="Project files" hidden></div>
           <input id="image-picker" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden />
-          <textarea id="prompt" rows="1" placeholder="Ask for a change, a fix, or an explanation…" spellcheck="false"></textarea>
+          <textarea id="prompt" rows="1" placeholder="Ask for a change, a fix, or an explanation… Use / for commands and @ for files" spellcheck="false"></textarea>
           <div class="composer-bar">
             <select id="connection-select" class="model-select" title="Provider connection"></select>
             <select id="effort-select" class="effort-select" title="Reasoning effort"></select>
-            <div class="composer-hint"><kbd>Enter</kbd> to send · <kbd>Shift Enter</kbd> for a new line</div>
+            <div class="composer-hint"><kbd>Enter</kbd> to send · <kbd>/</kbd> commands · <kbd>@</kbd> files · <kbd>↑</kbd> history</div>
             <button id="stop" type="button" class="stop" hidden>Stop</button>
             <button id="attach-image" type="button" class="icon-button attach-image" title="Attach images" aria-label="Attach images">＋</button>
             <button id="send" type="submit" class="send">Send</button>

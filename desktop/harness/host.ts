@@ -5,6 +5,7 @@ import path from 'node:path'
 import { compactionThreshold } from '../../common/src/constants/compaction-policy'
 import { byokReasoningEfforts } from '../../common/src/constants/reasoning-effort'
 import type { MCPConfig } from '../../common/src/types/mcp'
+import type { ToolResultOutput } from '../../common/src/types/messages/content-part'
 import type { AgentDefinition } from '../../common/src/templates/initial-agents-dir/types/agent-definition'
 import { TurboCodeClient } from '../../sdk/src/client'
 import {
@@ -47,6 +48,8 @@ import {
 } from './checkpoints'
 import type {
   AddConnectionInput,
+  AskUserAnswer,
+  AskUserAnswerInput,
   CheckpointView,
   ConnectionView,
   FileEntry,
@@ -84,6 +87,31 @@ import {
  * There is no server, no account and no key of ours: a run either reaches the
  * endpoint the user configured or it does not run at all.
  */
+
+const normalizeAskAnswers = (answers: AskUserAnswer[] | undefined): AskUserAnswer[] => {
+  if (!Array.isArray(answers)) return []
+  const clean: AskUserAnswer[] = []
+  for (const answer of answers) {
+    if (!answer || typeof answer !== 'object') continue
+    const index = Number(answer.questionIndex)
+    if (!Number.isInteger(index) || index < 0) continue
+    const entry: AskUserAnswer = { questionIndex: index }
+    if (typeof answer.selectedOption === 'string' && answer.selectedOption) {
+      entry.selectedOption = answer.selectedOption.slice(0, 500)
+    }
+    if (Array.isArray(answer.selectedOptions)) {
+      const selected = answer.selectedOptions
+        .filter((option): option is string => typeof option === 'string' && option.length > 0)
+        .map((option) => option.slice(0, 500))
+      if (selected.length) entry.selectedOptions = selected
+    }
+    if (typeof answer.otherText === 'string' && answer.otherText.trim()) {
+      entry.otherText = answer.otherText.slice(0, 20_000)
+    }
+    clean.push(entry)
+  }
+  return clean
+}
 
 const titleFrom = (prompt: string) => {
   const firstLine = prompt.trim().split('\n')[0]?.trim() ?? ''
@@ -132,6 +160,11 @@ export class HarnessHost {
   private readonly agentDefinitions: AgentDefinition[]
   private readonly agentId: string
   private readonly running = new Map<string, AbortController>()
+  private readonly askRequests = new Map<
+    string,
+    { threadId: string; resolve: (payload: AskUserAnswerInput) => void }
+  >()
+  private askSequence = 0
   private readonly retryDelaysMs: readonly number[]
   private readonly waitForRetry: (ms: number, signal: AbortSignal) => Promise<boolean>
   private readonly createClient: (
@@ -247,8 +280,64 @@ export class HarnessHost {
 
   /** Stop anything the app started before it closes. */
   dispose(): void {
+    for (const pending of [...this.askRequests.values()]) {
+      pending.resolve({ requestId: '', skipped: true })
+    }
+    this.askRequests.clear()
     this.stopWatching()
     this.terminal.killAll()
+  }
+
+  /** Resolve one pending ask_user question with the renderer's answers. */
+  async answerAskUser(input: AskUserAnswerInput): Promise<void> {
+    const requestId = String(input?.requestId ?? '').trim()
+    const pending = this.askRequests.get(requestId)
+    if (!pending) throw new Error('That question is no longer waiting for an answer.')
+    const payload: AskUserAnswerInput =
+      input.skipped === true
+        ? { requestId, skipped: true }
+        : { requestId, skipped: false, answers: normalizeAskAnswers(input.answers) }
+    pending.resolve(payload)
+  }
+
+  private cancelAskRequests(threadId: string): void {
+    for (const [requestId, pending] of [...this.askRequests]) {
+      if (pending.threadId === threadId) pending.resolve({ requestId, skipped: true })
+    }
+  }
+
+  private requestAskUser(
+    threadId: string,
+    input: { questions?: unknown },
+    toolCallId?: string,
+  ): Promise<ToolResultOutput[]> {
+    const questions = Array.isArray(input?.questions) ? input.questions : []
+    const requestId = `ask-${++this.askSequence}-${crypto.randomUUID()}`
+    return new Promise<ToolResultOutput[]>((resolve) => {
+      this.askRequests.set(requestId, {
+        threadId,
+        resolve: (payload) => {
+          if (!this.askRequests.has(requestId)) return
+          this.askRequests.delete(requestId)
+          this.emit({ type: 'ask-user-closed', requestId })
+          resolve([
+            {
+              type: 'json',
+              value: payload.skipped
+                ? { skipped: true }
+                : { answers: payload.answers ?? [] },
+            },
+          ])
+        },
+      })
+      this.emit({
+        type: 'ask-user',
+        requestId,
+        threadId,
+        ...(toolCallId ? { toolCallId } : {}),
+        questions: questions as import('./protocol').AskUserQuestion[],
+      })
+    })
   }
 
   runCommand(input: { id: string; cwd: string; command: string }): { started: boolean } {
@@ -478,6 +567,7 @@ export class HarnessHost {
 
   async removeThread(input: { threadId: string }): Promise<void> {
     this.running.get(input.threadId)?.abort(new Error('Conversation closed.'))
+    this.cancelAskRequests(input.threadId)
     this.lastFailed.delete(input.threadId)
     await this.threads.remove(input.threadId)
     await this.checkpoints.removeThread(input.threadId).catch(() => {})
@@ -517,6 +607,7 @@ export class HarnessHost {
     this.running
       .get(threadId)
       ?.abort(new Error('Stopped by the user.'))
+    this.cancelAskRequests(threadId)
   }
 
   private scheduleFilesChanged(root: string): void {
@@ -671,6 +762,10 @@ export class HarnessHost {
             agentDefinitions: definitions,
             disableAgentRegistry: true,
             byok: resolved,
+            overrideTools: {
+              ask_user: (toolInput, context) =>
+                this.requestAskUser(threadId!, toolInput, context?.toolCallId),
+            },
             handleEvent: (event) => {
               if (event.type === 'error') {
                 // A sourceless error is followed by the final turn-error. Keep
