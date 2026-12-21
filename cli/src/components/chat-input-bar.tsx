@@ -243,6 +243,9 @@ export const ChatInputBar = ({
   if (sponsoredAccountAsk) {
     return (
       <SponsoredAccountPrompt
+        // A new question mounts clean: a cursor left on one question's Yes
+        // never carries into the next.
+        key={sponsoredAccountAsk.kind}
         ask={sponsoredAccountAsk}
         onAnswer={(answer) =>
           sponsoredRunFor(getProjectRoot()).answerAccountStep(answer)
@@ -368,6 +371,7 @@ export const ChatInputBar = ({
         }}
       >
         <MultipleChoiceForm
+          key={askUserState.toolCallId}
           questions={askUserState.questions}
           onSubmit={handleFormSubmit}
           onSkip={handleFormSkip}

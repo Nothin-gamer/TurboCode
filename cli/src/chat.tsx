@@ -1865,7 +1865,6 @@ export const Chat = ({
       onOpenChatHistory: () => useChatHistoryStore.getState().openChatHistory(),
       onHistoryUp: navigateUp,
       onHistoryDown: navigateDown,
-      onToggleAgentMode: toggleAgentMode,
       onUnfocusAgent: () => {
         setFocusedAgentId(null)
         setInputFocused(true)

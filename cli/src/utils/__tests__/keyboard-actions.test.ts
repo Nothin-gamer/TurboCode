@@ -346,10 +346,10 @@ describe('resolveChatKeyboardAction', () => {
     })
   })
 
-  describe('agent mode toggle', () => {
-    test('shift-tab toggles agent mode when not in menus', () => {
+  describe('tab keys outside menus', () => {
+    test('shift-tab is swallowed when not in menus', () => {
       expect(resolveChatKeyboardAction(shiftTabKey, defaultState)).toEqual({
-        type: 'toggle-agent-mode',
+        type: 'swallow-key',
       })
     })
 
@@ -384,13 +384,13 @@ describe('resolveChatKeyboardAction', () => {
       })
     })
 
-    test('tab toggles agent mode when disableSlashSuggestions is true', () => {
+    test('tab is swallowed when disableSlashSuggestions is true', () => {
       const state: ChatKeyboardState = {
         ...defaultState,
         disableSlashSuggestions: true,
       }
       expect(resolveChatKeyboardAction(tabKey, state)).toEqual({
-        type: 'toggle-agent-mode',
+        type: 'swallow-key',
       })
     })
   })

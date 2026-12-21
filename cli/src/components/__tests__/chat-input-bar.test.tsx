@@ -128,3 +128,41 @@ describe('ChatInputBar queue title', () => {
     expect(clicks).toBe(0)
   })
 })
+
+ test('a new ask_user request mounts a clean form', async () => {
+  const ask = (toolCallId: string) => ({
+    toolCallId,
+    questions: [{ question: 'Pick one?', options: ['Alpha', 'Beta'] }],
+    selectedAnswers: [-1],
+    otherTexts: [''],
+  })
+  const input = await mountInput(() => {})
+  const settle = async () => {
+    await input.renderOnce()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    await input.renderOnce()
+  }
+  useChatStore.setState({ askUserState: ask('ask-1') })
+  await settle()
+  await input.mockInput.pressArrow('left')
+  await settle()
+  expect(input.captureCharFrame()).toContain('(click to answer)')
+
+  await input.mockInput.pressArrow('right')
+  await settle()
+  await input.mockInput.pressArrow('down')
+  await settle()
+  await input.mockInput.pressEnter()
+  await settle()
+  await input.mockInput.pressArrow('left')
+  await settle()
+  expect(input.captureCharFrame()).toContain('"Beta"')
+  expect(input.captureCharFrame()).not.toContain('(click to answer)')
+
+  useChatStore.setState({ askUserState: ask('ask-2') })
+  await settle()
+  await input.mockInput.pressArrow('left')
+  await settle()
+  expect(input.captureCharFrame()).toContain('(click to answer)')
+  expect(input.captureCharFrame()).not.toContain('"Beta"')
+})

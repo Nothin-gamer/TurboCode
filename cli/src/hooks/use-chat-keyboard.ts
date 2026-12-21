@@ -65,7 +65,6 @@ export type ChatKeyboardHandlers = {
   onHistoryDown: () => void
 
   // Agent handlers
-  onToggleAgentMode: () => void
   onUnfocusAgent: () => void
 
   // Queue handlers
@@ -184,21 +183,16 @@ function dispatchAction(
     case 'mention-menu-complete':
       handlers.onMentionMenuComplete()
       return true
-    case 'open-file-menu-with-tab': {
-      const opened = handlers.onOpenFileMenuWithTab()
-      if (!opened) {
-        handlers.onToggleAgentMode()
-      }
+    case 'open-file-menu-with-tab':
+      handlers.onOpenFileMenuWithTab()
       return true
-    }
     case 'history-up':
       handlers.onHistoryUp()
       return true
     case 'history-down':
       handlers.onHistoryDown()
       return true
-    case 'toggle-agent-mode':
-      handlers.onToggleAgentMode()
+    case 'swallow-key':
       return true
     case 'unfocus-agent':
       handlers.onUnfocusAgent()

@@ -118,8 +118,9 @@ export type ChatKeyboardAction =
   | { type: 'history-up' }
   | { type: 'history-down' }
 
-  // Agent mode
-  | { type: 'toggle-agent-mode' }
+  // Tab and shift-tab outside the menus do nothing, and must not reach the
+  // composer as a tab character.
+  | { type: 'swallow-key' }
   | { type: 'unfocus-agent' }
 
   // Toggle all collapsed/expanded
@@ -425,13 +426,13 @@ export function resolveChatKeyboardAction(
     return { type: 'toggle-all' }
   }
 
-  // Priority 12: Agent mode toggle (tab or shift-tab when not in menus)
+  // Priority 12: tab or shift-tab when not in menus
   if (
     (isShiftTab || isTab) &&
     !state.slashMenuActive &&
     !state.mentionMenuActive
   ) {
-    return { type: 'toggle-agent-mode' }
+    return { type: 'swallow-key' }
   }
 
   // Priority 13: Unfocus agent
