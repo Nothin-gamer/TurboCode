@@ -24,6 +24,8 @@ async function fixture() {
     claudeDir: join(home, '.claude'),
     codexDir: join(home, '.codex'),
     cursorDir: join(home, '.cursor'),
+    antigravityDir: join(home, '.gemini', 'config'),
+    geminiDir: join(home, '.gemini'),
   }
 }
 afterEach(async () => {
@@ -199,6 +201,63 @@ test('server URLs get Desktop normal form before binding credentials', async () 
     url: 'https://example.test/',
     headers: { Authorization: 'fixture' },
   })
+})
+
+test('Antigravity imports GEMINI.md, always-on rules and MCP config', async () => {
+  const options = await fixture()
+  await mkdir(join(options.antigravityDir!, 'rules'), { recursive: true })
+  await mkdir(options.geminiDir!, { recursive: true })
+  await writeFile(join(options.geminiDir!, 'GEMINI.md'), 'Gemini project rules')
+  await writeFile(
+    join(options.antigravityDir!, 'rules', 'style.md'),
+    '---\ntrigger: always_on\n---\nKeep the code short',
+  )
+  await writeFile(
+    join(options.antigravityDir!, 'rules', 'manual.md'),
+    '---\ntrigger: manual\n---\nOnly when asked',
+  )
+  await writeFile(
+    join(options.antigravityDir!, 'mcp_config.json'),
+    JSON.stringify({
+      mcpServers: { notes: { command: 'notes-mcp', args: ['--quiet'] } },
+    }),
+  )
+
+  const items = (await scanAgentSetup(options)).items.filter(
+    (item) => item.source === 'antigravity',
+  )
+  const gemini = items.find((item) => item.displayName === 'GEMINI.md')
+  const style = items.find((item) => item.displayName === 'style.md')
+  const manual = items.find((item) => item.displayName === 'manual.md')
+  const mcp = items.find((item) => item.kind === 'mcp' && item.displayName === 'notes')
+  expect(gemini?.status).toBe('available')
+  expect(style?.status).toBe('available')
+  expect(manual?.status).toBe('unsupported')
+  expect(manual?.reason).toContain('conditional')
+  expect(mcp?.status).toBe('available')
+
+  const applied: string[] = []
+  const { results } = await applyAgentSetup(
+    options,
+    [gemini!.id, style!.id, mcp!.id],
+    {
+      ...decline,
+      instructions: async (value) => {
+        applied.push(value)
+        return 'imported'
+      },
+      mcp: async (name, config) => {
+        applied.push(`${name}:${config.type}`)
+        return 'imported'
+      },
+    },
+  )
+  expect(results.map((result) => result.status)).toEqual([
+    'imported',
+    'imported',
+    'imported',
+  ])
+  expect(applied).toEqual(['Gemini project rules', 'Keep the code short', 'notes:stdio'])
 })
 
 test('Codex env_vars and positional references request user input without reading the environment', async () => {

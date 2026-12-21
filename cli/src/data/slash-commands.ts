@@ -53,7 +53,7 @@ const TURBOCODE_ONLY_COMMAND_IDS = new Set([
 ])
 
 const ALL_SLASH_COMMANDS: SlashCommand[] = [
-  { id: 'import', label: 'import', description: 'Review and import your Claude Code, Codex, or Cursor settings' },
+  { id: 'import', label: 'import', description: 'Review and import your Claude Code, Codex, Cursor, or Antigravity settings' },
   {
     id: 'help',
     label: 'help',

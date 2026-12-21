@@ -27,7 +27,12 @@ import { withSuspendedRenderer } from '../utils/renderer-cleanup'
 import { getSystemMessage } from '../utils/message-history'
 import type { RouterParams } from './command-registry'
 
-const sourceNames = { claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor' }
+const sourceNames: Record<SetupImportItem['source'], string> = {
+  claude: 'Claude Code',
+  codex: 'Codex',
+  cursor: 'Cursor',
+  antigravity: 'Antigravity',
+}
 const itemTypes = {
   skill: 'Skill',
   command: 'Command',
@@ -149,7 +154,7 @@ export async function runTerminalSetupImport(): Promise<string> {
   const home = await realpath(homedir())
   const { items } = await scanAgentSetup({ home })
   if (!items.length)
-    return 'No Claude Code, Codex, or Cursor setup found on this computer.'
+    return 'No Claude Code, Codex, Cursor, or Antigravity setup found on this computer.'
   let quiet = false
   const output = new Writable({
     write(chunk, _encoding, next) {
