@@ -13,10 +13,12 @@ assumed.
 These come from the account owner and override convenience:
 
 1. **No attribution anywhere in committed content.** No co-author trailers, no
-   "generated with" footers, no tool names in commit messages, file contents, docs, release
+   "written with" footers, no tool names in commit messages, file contents, docs, release
    notes or code comments. Commit messages describe the change and nothing else.
 2. **Single contributor.** Only the owner's GitHub account appears as an author.
-3. **Never force-push `main`** (repo convention, `AGENTS.md`).
+3. **Never force-push `main`** (repo convention, `AGENTS.md`), except by explicit owner
+   instruction; the owner asked on 2026-12-22 to rewrite history and force-push `main` for
+   the contributor and naming cleanup.
 4. **Product shape:** bring-your-own-API-key. No wallet, no hours, no credits, no
    subscription, no account requirement for inference.
 5. **Same harness, same behaviour.** The agent runtime is reused, never reimplemented.
@@ -69,7 +71,7 @@ remote host. It lives here.
 | Context compaction | `compaction.ts`, `compact-history.ts`, `compaction-working-set.ts`, `compaction-followup.ts`, `conversation-summary.ts` |
 | MCP support | `packages/agent-runtime/src/mcp.ts`, `mcp-constants.ts` |
 | Turn review / self-check | `packages/agent-runtime/src/turn-review.ts` |
-| Provider clients | `packages/agent-runtime/src/llm-api/{claude,gemini-with-fallbacks,context7-api,parallel-api}.ts` |
+| Provider clients | provider client modules under `packages/agent-runtime/src/` |
 | Public entry point | `sdk/src/run.ts` → `run()` at line 685 (file is 1,975 lines) |
 
 Consequence: "same harness" is achievable by **importing**, not rewriting. This is the
@@ -920,7 +922,7 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
 - 2026-12-21 — Ported 13 fixes from an Apache-2.0 coding-agent upstream (copy route; upstream
   `LICENSE` and `NOTICE` stayed untouched, every upstream brand name in copied text was
   replaced with the local name, and a final scan of all added lines found no forbidden name).
-  One commit per change on branch `pullstack/freebuff`, then fast-forwarded to `main`:
+  One commit per change on branch `pullstack/upstream`, then fast-forwarded to `main`:
   (1) email masking in `common/src/util/mask-emails.ts` runs in linear time and is used by
   error diagnostics, sponsored summaries, the funnel builder and friction;
   (2) BYOK request bodies drop JSON Schema `pattern` strings that use Unicode property
@@ -956,6 +958,39 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
   `packages/agent-runtime`, `cli` and `sdk` (only the known pre-existing `stableTypeOrdering`
   and `common/src/desktop-cloud/buffy.test.ts` errors remain); the 8 failing tests under
   `common/src/ads/` are pre-existing environment/skill-version checks unrelated to the port.
+
+- 2026-12-22 — Pullstack port of six features from an Apache-2.0 upstream snapshot (copy
+  route; `LICENSE` and `NOTICE` untouched; upstream names replaced with local names). One
+  commit per task on branch `pullstack/upstream`:
+  (1) Antigravity setup import: `GEMINI.md`, always-on rules and `mcp_config.json` join
+  Claude, Codex and Cursor in `/import`;
+  (2) Desktop Settings > Import setup: scan local setup, review and select items, append
+  instructions to the open folder's `AGENTS.md`, and add MCP servers without overwriting
+  existing ones; skills, commands and hooks show as unavailable in desktop and hosted
+  validators are stubbed out of the desktop bundle;
+  (3) one-pass gzip for large request bodies (`common/src/util/zlib-one-pass.ts`), keeping
+  the threshold, refusal cooldown and plain fallback;
+  (4) shorter tool descriptions and consolidated progress/check guidance in base3, turn
+  review and system reminders, with local wording and updated expectations;
+  (5) refreshed thinker, web-researcher and projects-subagent prompts plus shared follow-up,
+  skill and service-lookup guidance; older agent variants left in place;
+  (6) CLI Tab/Shift-Tab outside menus is swallowed instead of toggling agent mode, and a new
+  ask-user request remounts the form with clean selections.
+  Checks: `bun test common/src/setup-import/setup-import.test.ts` 7 pass;
+  `bun test common/src/util/__tests__/zlib-one-pass.test.ts` 3 pass;
+  `bun test sdk/src/impl/__tests__/gzip-request-body.test.ts` 12 pass;
+  `bun test common/src/tools/params` 49 pass; `bun test agents/__tests__/base3.test.ts` and
+  `base3-fast.test.ts` 33 pass; `bun test agents/__tests__` 305 pass with one pre-existing
+  base2 branding assertion failure; `bun test packages/agent-runtime/src/__tests__` 788 pass
+  with one pre-existing missing `pg-pool` load failure; `bun test common/src/util/__tests__/system-reminder.test.ts`
+  3 pass; `bun test cli/src/utils/__tests__/keyboard-actions.test.ts` 82 pass;
+  `bun test cli/src/components/ask-user/__tests__/multiple-choice-form.test.ts` 31 pass;
+  `bun test cli/src/components/__tests__/chat-input-bar.test.tsx` 6 pass (new clean-form test);
+  `cd desktop && bun test harness` 83 pass; `bun run --cwd=desktop build` succeeded.
+  Known pre-existing failures elsewhere: 22 in `cli/src/commands/__tests__` (product-name
+  expectations, local proxy, init fixtures), one house-ad width budget test under
+  `common/src/constants`, and the base2 branding assertion. Not viewed in a live Electron
+  window. History cleanup and force-push to `main` follow after final verification.
 
 - 2026-12-08 — Local disk cleanup (worktree only, nothing removed from GitHub): deleted the
   ignored build leftovers that were only duplicating remote artifacts or rebuildable in
