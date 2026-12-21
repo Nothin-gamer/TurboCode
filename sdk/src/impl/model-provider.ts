@@ -4,7 +4,7 @@
  */
 
 import path from 'path'
-import { gzip } from 'node:zlib'
+import { gzipOnePass } from '../../../common/src/util/zlib-one-pass'
 
 import { BYOK_OPENROUTER_HEADER } from '@turbocode/common/constants/byok'
 import { isFreeMode } from '@turbocode/common/constants/free-agents'
@@ -532,15 +532,6 @@ export function resetGzipRequestBodyRefusalForTests(): void {
   gzipRefusedUntil = 0
 }
 
-function gzipAsync(input: Uint8Array): Promise<Uint8Array<ArrayBuffer>> {
-  return new Promise((resolve, reject) => {
-    gzip(input, { level: GZIP_REQUEST_LEVEL }, (error, result) => {
-      if (error) reject(error)
-      else resolve(new Uint8Array(result.buffer, result.byteOffset, result.byteLength))
-    })
-  })
-}
-
 /**
  * A backend without gzip support (before web's request-body-encoding.ts)
  * parses the compressed bytes as JSON and answers exactly this. Nothing else
@@ -588,7 +579,7 @@ export function withGzipRequestBody(
     // No Content-Length: fetch sets it from the compressed body.
     const response = await send(input, {
       ...init,
-      body: await gzipAsync(bytes),
+      body: await gzipOnePass(bytes, { level: GZIP_REQUEST_LEVEL }),
       headers: { ...headers, 'content-encoding': 'gzip' },
     })
     if (!(await isGzipUnsupportedRefusal(response))) return response
