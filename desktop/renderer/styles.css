@@ -1296,3 +1296,78 @@ kbd {
 .checkpoint-change.modified {
   color: var(--warn);
 }
+
+/* Interrupted turns and system notes in saved conversations */
+
+.thread-flag {
+  flex: none;
+  padding: 1px 5px;
+  border: 1px solid rgba(242, 180, 85, 0.35);
+  border-radius: 999px;
+  color: var(--warn);
+  font-size: 9.5px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.turn.system {
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.system-note {
+  padding: 6px 10px;
+  border-left: 2px solid var(--line);
+  color: var(--faint);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.turn.interrupted {
+  animation: none;
+}
+
+.interrupted-card {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(242, 180, 85, 0.3);
+  border-radius: var(--radius);
+  background: rgba(242, 180, 85, 0.08);
+}
+
+.interrupted-title {
+  flex: none;
+  font-weight: 600;
+  color: var(--warn);
+  white-space: nowrap;
+}
+
+.interrupted-detail {
+  flex: 1 1 240px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.continue-button {
+  flex: none;
+  margin-left: auto;
+  padding: 6px 12px;
+  border: 1px solid rgba(242, 180, 85, 0.4);
+  border-radius: 7px;
+  background: rgba(242, 180, 85, 0.12);
+  color: var(--warn);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.continue-button:hover {
+  background: rgba(242, 180, 85, 0.2);
+  color: #ffd591;
+}

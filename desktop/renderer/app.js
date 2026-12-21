@@ -550,6 +550,17 @@ const renderThreads = () => {
     title.textContent = thread.title
     title.onclick = () => openThread(thread.id)
 
+    if (thread.interrupted) {
+      const flag = document.createElement('span')
+      flag.className = 'thread-flag'
+      flag.textContent = 'Interrupted'
+      flag.title = 'The last turn did not finish. Open this conversation to continue.'
+      flag.onclick = () => openThread(thread.id)
+      item.append(title, flag)
+    } else {
+      item.append(title)
+    }
+
     const actions = document.createElement('div')
     actions.className = 'thread-actions'
 
@@ -576,7 +587,7 @@ const renderThreads = () => {
     }
 
     actions.append(rename, remove)
-    item.append(title, actions)
+    item.append(actions)
     list.append(item)
   }
 }
@@ -718,12 +729,80 @@ const finishTurn = () => {
   state.reasoningBody = null
 }
 
-const renderSaved = (runState) => {
+/** Text inside a `<system>` user note, or null for a normal user message. */
+const systemNoteText = (content) => {
+  const text = partsText(content).trim()
+  const match = /^<system>([\s\S]*?)<\/system>$/.exec(text)
+  return match ? match[1].trim() : null
+}
+
+const addSystemNote = (text) => {
+  const turn = document.createElement('div')
+  turn.className = 'turn system'
+  const note = document.createElement('div')
+  note.className = 'system-note'
+  note.textContent = text
+  turn.append(note)
+  transcript().append(turn)
+  scrollToEnd(true)
+}
+
+const addInterruptedNotice = () => {
+  const turn = document.createElement('div')
+  turn.className = 'turn interrupted'
+
+  const card = document.createElement('div')
+  card.className = 'interrupted-card'
+
+  const title = document.createElement('div')
+  title.className = 'interrupted-title'
+  title.textContent = 'Turn interrupted'
+
+  const detail = document.createElement('div')
+  detail.className = 'interrupted-detail'
+  detail.textContent =
+    'The app closed or restarted before this turn finished. The progress above was saved. Send a message, or continue from here.'
+
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'continue-button'
+  button.textContent = 'Continue'
+  button.title = 'Put a continuation message in the box'
+  button.onclick = () => {
+    const box = el('prompt')
+    if (!box.value.trim()) box.value = 'Continue from where you left off.'
+    autosize()
+    focusPrompt()
+  }
+
+  card.append(title, detail, button)
+  turn.append(card)
+  transcript().append(turn)
+  scrollToEnd(true)
+}
+
+const renderSaved = (runState, interrupted = false) => {
   const messages = runState?.sessionState?.mainAgentState?.messageHistory ?? []
   let drawn = 0
+  let interruptionShown = false
 
-  for (const message of messages) {
+  for (let index = 0; index < messages.length; index += 1) {
+    const message = messages[index]
+
     if (message.role === 'user') {
+      const system = systemNoteText(message.content)
+      if (system !== null) {
+        const isLast = index === messages.length - 1
+        if (interrupted && isLast) {
+          addInterruptedNotice()
+          interruptionShown = true
+        } else {
+          addSystemNote(system)
+        }
+        drawn += 1
+        continue
+      }
+
       const text = partsText(message.content)
       if (text.trim()) {
         addUserMessage(text)
@@ -759,6 +838,12 @@ const renderSaved = (runState) => {
       finishTurn()
       drawn += 1
     }
+  }
+
+  if (interrupted && !interruptionShown) {
+    addInterruptedNotice()
+    interruptionShown = true
+    drawn += 1
   }
 
   if (drawn === 0) {
@@ -825,14 +910,19 @@ const startThread = () => {
 }
 
 const openThread = async (threadId) => {
-  const saved = await api.loadThread({ threadId })
+  const loaded = await api.loadThread({ threadId })
+  const saved =
+    loaded && typeof loaded === 'object' && 'runState' in loaded
+      ? loaded.runState
+      : loaded
+  const interrupted = loaded?.interrupted === true
   state.threadId = threadId
   state.live = null
   state.checkpoints = []
   resetUsage()
   transcript().innerHTML = ''
   await refreshCheckpoints()
-  renderSaved(saved)
+  renderSaved(saved, interrupted)
   renderThreads()
   if (!transcript().childElementCount) startThread()
   setStatus('Ready')
@@ -862,6 +952,10 @@ const sendPrompt = async (event) => {
   }
 
   if (transcript().querySelector('.empty')) transcript().innerHTML = ''
+  // The interrupted notice is history once the user sends the next turn.
+  for (const button of transcript().querySelectorAll('.interrupted .continue-button')) {
+    button.remove()
+  }
   addUserMessage(prompt)
   el('prompt').value = ''
   autosize()

@@ -74,6 +74,14 @@ export type ThreadView = {
   createdAt: string
   updatedAt: string
   messageCount: number
+  /** True when the last saved turn is an unfinished snapshot from a restart. */
+  interrupted: boolean
+}
+
+/** A saved conversation as the history view loads it. */
+export type LoadedThread = {
+  runState: RunState | null
+  interrupted: boolean
 }
 
 export type CheckpointFileChange = 'modified' | 'created' | 'deleted'
@@ -162,7 +170,7 @@ export type DesktopBridge = {
   readFile(input: { cwd: string; path: string }): Promise<WorkspaceFile>
 
   listThreads(): Promise<ThreadView[]>
-  loadThread(input: { threadId: string }): Promise<RunState | null>
+  loadThread(input: { threadId: string }): Promise<LoadedThread>
   renameThread(input: { threadId: string; title: string }): Promise<void>
   removeThread(input: { threadId: string }): Promise<void>
   runTurn(input: RunTurnInput): Promise<RunTurnResult>

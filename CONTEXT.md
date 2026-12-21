@@ -329,11 +329,22 @@ the terminal.
       runtime's own schema, and merged into the root agent's `mcpServers` on every run — so a
       saved server's tools are available in the next turn and a bad one fails that turn loudly
       instead of silently. Untested against a real MCP server.
-- [x] Crash recovery, partly verified: the host checkpoints while a turn runs and saves when
-      it ends, and a second host over the same data directory lists and reloads the conversation
-      with its messages intact (test: "a finished conversation survives a restart"). A restart
-      *during* a turn is still unchecked — the checkpoint path is wired but no test interrupts a
-      live run.
+- [x] Crash recovery: the host snapshots the run state immediately at turn start and every
+      5 s while it runs (`onStateSnapshot`) and saves the final state when the turn ends. A
+      relaunch detects a saved mid-turn snapshot through `harness/recovery.ts`
+      (`isInterruptedRunState` checks the snapshot's output message and trailing `<system>`
+      note against `STATE_SNAPSHOT_INTERRUPTION_MESSAGE`), reports it as
+      `ThreadView.interrupted` and through the new `LoadedThread` result of `loadThread`, marks
+      the conversation with an `Interrupted` badge, renders the trailing system note as a
+      `Turn interrupted` card with a `Continue` button (which puts `Continue from where you left
+      off.` in the composer) instead of showing raw `<system>` tags as a user bubble, and lets
+      the next prompt resume from the saved `previousRun`. Test: "a restart during a turn marks
+      the thread interrupted and resumes from saved work" copies the data folder after a
+      completed tool step while the next request hangs, then checks a second host over the copy
+      sees `interrupted: true`, and a new turn sends the saved history plus the new prompt and
+      clears the flag. Limits: a crash before the first snapshot leaves the thread with no saved
+      state, and file checkpoints for an interrupted turn are only written at turn end, so they
+      are not recoverable after a crash.
 
 ### M6 — Cleanup (optional, only if requested)
 - [ ] Remove account-gated paths from the desktop bundle entirely.
@@ -353,6 +364,7 @@ the terminal.
 | D6 | Harness runs in the Electron main process | Verified Node-compatible (§3.4); avoids a second runtime and a daemon. |
 | D7 | Inject a secret store rather than patch the SDK | The store is designed for injection; keeps the fork surface at zero. |
 | D8 | Snapshot files lazily at `tool_call`, not the whole workspace before a turn | Captures the exact pre-write bytes of files that editing tools touch without copying a large tree on every prompt; checkpoints live in the app data folder, keyed per conversation. |
+| D9 | Detect interrupted turns from the SDK snapshot shape, not a separate persisted running flag | The SDK's `onStateSnapshot` already writes the interruption output and system note every 5 s, and the final save overwrites it; there is no extra lock that could stay stuck as running. |
 
 ---
 
@@ -445,6 +457,30 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
 ---
 
 ## 10. Verification log
+
+- 2026-12-21 — Restart recovery during a turn. Added `desktop/harness/recovery.ts`
+  (`isInterruptedRunState`), `ThreadView.interrupted` and `LoadedThread` (`loadThread` now
+  returns `{ runState, interrupted }`) in `protocol.ts`/`host.ts`. Renderer: history shows an
+  `Interrupted` badge (clicking it opens the thread), `<system>` user notes render as system
+  notes instead of user bubbles, and the final interruption note renders as a `Turn
+  interrupted` card with a `Continue` button that puts `Continue from where you left off.` in
+  the composer and focuses it; sending a new message removes the Continue button. `mock.js`
+  returns the new load shape and marks demo threads `interrupted: false`. Raised the timeout of
+  the two existing host turn tests to 30 s because they exceeded Bun's 5 s default under a
+  loaded suite run; they passed alone before and after. Checks: `cd desktop && bun test harness`
+  -> 23 pass (2 new in `harness/__tests__/recovery.test.ts`: the state classifier, and a crash
+  copy taken after a completed write tool while the next request hangs; the copy lists/loads
+  the thread as interrupted, a second host resumes it, the provider request body contains the
+  saved history plus the new prompt, and the interrupted flag clears). `bun run --cwd=desktop
+  build` succeeded. Browser preview against `mock.js` with a stubbed interrupted thread: the
+  history showed `INTERRUPTED` next to the title, the transcript showed the interrupted card and
+  `Continue` without raw `<system>` text, clicking Continue filled and focused the composer,
+  and sending removed the Continue button and added the user message; no console errors.
+  Targeted `tsc` on the new/changed harness files showed only the known pre-existing errors
+  (`stableTypeOrdering`, `onUsage`/implicit-any in `host.ts`, missing `electron` types in
+  `secure-store.ts`). Not run in a live Electron window, and the crash was simulated by copying
+  the data folder at the snapshot point rather than killing a process. File checkpoints from an
+  interrupted turn are not persisted before turn end.
 
 - 2026-12-21 — File checkpoints and undo. Added `desktop/harness/checkpoints.ts`
   (`TurnCheckpoint`, `CheckpointStore`, `checkpointTargets`), wired it into

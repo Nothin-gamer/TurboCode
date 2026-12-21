@@ -134,7 +134,7 @@ test('runs a turn, streams text and writes a file', async () => {
   expect(streamed).toContain('Wrote note.txt.')
   expect(JSON.stringify(events)).toContain('write_file')
   expect((await host.listThreads()).length).toBe(1)
-})
+}, 30_000)
 
 test('updates a saved connection in place and reports its effort rungs', async () => {
   const dataDir = await mkdtemp(path.join(tmpdir(), 'turbocode-edit-'))
@@ -218,7 +218,9 @@ test('a finished conversation survives a restart', async () => {
   expect(threads).toHaveLength(1)
   expect(threads[0]!.id).toBe(result.threadId)
   expect(threads[0]!.messageCount).toBeGreaterThan(0)
+  expect(threads[0]!.interrupted).toBe(false)
 
-  const restored = await second.loadThread({ threadId: result.threadId })
-  expect(JSON.stringify(restored?.sessionState)).toContain('The answer is in src/index.ts.')
-})
+  const loaded = await second.loadThread({ threadId: result.threadId })
+  expect(loaded.interrupted).toBe(false)
+  expect(JSON.stringify(loaded.runState?.sessionState)).toContain('The answer is in src/index.ts.')
+}, 30_000)

@@ -38,6 +38,7 @@ import type {
   ConnectionView,
   FileEntry,
   HarnessEvent,
+  LoadedThread,
   RunTurnInput,
   RunTurnResult,
   ThreadView,
@@ -45,6 +46,7 @@ import type {
   ValidateConnectionResult,
   WorkspaceFile,
 } from './protocol'
+import { isInterruptedRunState } from './recovery'
 import { createVaultSecretStore } from './secure-store'
 import { ThreadStore } from './sessions'
 import { TerminalRunner } from './terminal'
@@ -232,13 +234,15 @@ export class HarnessHost {
         createdAt: record.createdAt,
         updatedAt: record.updatedAt,
         messageCount: ThreadStore.messageCount(state),
+        interrupted: isInterruptedRunState(state),
       })
     }
     return views
   }
 
-  async loadThread(input: { threadId: string }): Promise<RunState | null> {
-    return this.threads.get(input.threadId)
+  async loadThread(input: { threadId: string }): Promise<LoadedThread> {
+    const runState = await this.threads.get(input.threadId)
+    return { runState, interrupted: isInterruptedRunState(runState) }
   }
 
   async renameThread(input: { threadId: string; title: string }): Promise<void> {

@@ -102,7 +102,7 @@
 
     listThreads: async () => threads,
 
-    loadThread: async () => null,
+    loadThread: async () => ({ runState: null, interrupted: false }),
 
     renameThread: async ({ threadId, title }) => {
       const thread = threads.find((entry) => entry.id === threadId)
@@ -169,6 +169,7 @@
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
           messageCount: 1,
+          interrupted: false,
         })
       }
 
