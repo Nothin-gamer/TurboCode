@@ -9,6 +9,11 @@ export type {
 } from './mcp'
 export type { LocalModelServer } from './local-models'
 export type { ExportFormat, ThreadSearchResult } from './session-tools'
+export type {
+  SetupImportItem,
+  SetupImportOutcome,
+  SetupImportResult,
+} from '../../common/src/setup-import/types'
 
 /**
  * The wire contract between the harness (main process) and any renderer.
@@ -249,6 +254,14 @@ export type DesktopBridge = {
   removeMcpServer(input: { name: string }): Promise<import('./mcp').McpServerView[]>
   /** Connect to one saved server and return the list with its fresh status and tools. */
   checkMcpServer(input: { name: string }): Promise<import('./mcp').McpServerView[]>
+
+  /** Find setup files from other coding tools on this computer. */
+  scanSetupImport(): Promise<{ items: import('./protocol').SetupImportItem[] }>
+  /** Import reviewed setup items into this app and the chosen working folder. */
+  applySetupImport(input: {
+    ids: string[]
+    cwd: string
+  }): Promise<{ results: import('./protocol').SetupImportResult[] }>
 
   /** Read-only view of the working folder, for the file panel. */
   listFiles(input: { cwd: string }): Promise<FileEntry[]>

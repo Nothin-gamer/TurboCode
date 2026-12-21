@@ -93,6 +93,36 @@
       },
     ],
 
+    scanSetupImport: async () => ({
+      items: [
+        {
+          id: 'preview-claude-instructions',
+          source: 'claude',
+          kind: 'instructions',
+          displayName: 'CLAUDE.md',
+          status: 'available',
+        },
+        {
+          id: 'preview-codex-mcp',
+          source: 'codex',
+          kind: 'mcp',
+          displayName: 'notes',
+          status: 'available',
+        },
+        {
+          id: 'preview-cursor-skill',
+          source: 'cursor',
+          kind: 'skill',
+          displayName: 'tidy',
+          status: 'available',
+        },
+      ],
+    }),
+
+    applySetupImport: async ({ ids }) => ({
+      results: (ids ?? []).map((id) => ({ id, status: 'imported' })),
+    }),
+
     listMcpServers: async () => mcpServers,
 
     addMcpServer: async (input) => {

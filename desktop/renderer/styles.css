@@ -1233,6 +1233,138 @@ kbd {
   margin: 0;
 }
 
+.setup-import {
+  padding: 0 18px 14px;
+}
+
+.setup-import-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 14px 0 4px;
+}
+
+.setup-import-head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.setup-import .settings-note {
+  margin: 0 0 8px;
+}
+
+.setup-import .ghost {
+  flex: none;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.setup-import .ghost:hover:not(:disabled) {
+  color: var(--text);
+  border-color: #2b3446;
+  background: #171d27;
+}
+
+.setup-import .ghost:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.setup-import-result {
+  display: grid;
+  gap: 8px;
+}
+
+.setup-import-result[hidden] {
+  display: none;
+}
+
+.setup-import .form-error {
+  margin: 0;
+}
+
+.setup-import-list {
+  display: grid;
+  gap: 6px;
+}
+
+.setup-import-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.setup-import-item:hover:not(:disabled) {
+  border-color: #2b3446;
+  background: #171d27;
+}
+
+.setup-import-item.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.setup-import-item:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.setup-import-meta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.setup-import-meta strong {
+  font-size: 12.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.setup-import-meta small,
+.setup-import-note {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.setup-import-note {
+  flex: none;
+  max-width: 55%;
+  text-align: right;
+}
+
+.setup-import-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.setup-import-actions .send:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.setup-import-actions .settings-note {
+  margin: 0;
+}
+
 .local-server {
   display: grid;
   gap: 7px;

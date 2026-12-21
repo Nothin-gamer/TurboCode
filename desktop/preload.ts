@@ -24,6 +24,9 @@ const bridge: DesktopBridge = {
   removeMcpServer: (input) => ipcRenderer.invoke('mcp:remove', input),
   checkMcpServer: (input) => ipcRenderer.invoke('mcp:check', input),
 
+  scanSetupImport: () => ipcRenderer.invoke('setup-import:scan'),
+  applySetupImport: (input) => ipcRenderer.invoke('setup-import:apply', input),
+
   listFiles: (input) => ipcRenderer.invoke('files:list', input),
   readFile: (input) => ipcRenderer.invoke('files:read', input),
   openFileExternal: (input) => ipcRenderer.invoke('files:open-external', input),

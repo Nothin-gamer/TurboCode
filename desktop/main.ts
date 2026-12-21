@@ -199,6 +199,20 @@ const registerHandlers = () => {
     host.checkMcpServer({ name: requireString(raw?.name, 'A server') }),
   )
 
+  ipcMain.handle('setup-import:scan', () => host.scanSetupImport())
+  ipcMain.handle(
+    'setup-import:apply',
+    (_event, raw: { ids?: unknown; cwd?: unknown }) => {
+      const ids = Array.isArray(raw?.ids)
+        ? raw.ids.filter((id): id is string => typeof id === 'string').slice(0, 200)
+        : []
+      return host.applySetupImport({
+        ids,
+        cwd: requireString(raw?.cwd, 'A working folder'),
+      })
+    },
+  )
+
   ipcMain.handle(
     'terminal:run',
     (_event, raw: { id: string; cwd: string; command: string }) =>

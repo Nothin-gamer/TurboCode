@@ -119,6 +119,21 @@
         <p class="settings-note">Checks Ollama and LM Studio on this computer only.</p>
         <div id="local-scan-result" class="local-scan-result" hidden></div>
       </section>
+      <section class="setup-import">
+        <div class="setup-import-head">
+          <h3>Import setup</h3>
+          <button id="scan-setup-import" type="button" class="ghost" title="Look for setup files from Claude Code, Codex, Cursor and Antigravity on this computer">Scan this computer</button>
+        </div>
+        <p class="settings-note">Find instructions and MCP servers from other coding tools. Instructions are appended to AGENTS.md in the open folder; MCP servers are added to your list without overwriting existing ones. Skills, commands and hooks are not available in this app.</p>
+        <div id="setup-import-result" class="setup-import-result" hidden>
+          <div id="setup-import-error" class="form-error" hidden></div>
+          <div id="setup-import-list" class="setup-import-list"></div>
+          <div class="setup-import-actions">
+            <button id="apply-setup-import" type="button" class="send" disabled>Import selected</button>
+            <span id="setup-import-status" class="settings-note"></span>
+          </div>
+        </div>
+      </section>
       <ul id="connection-list" class="connection-list"></ul>
       <form id="connection-form" class="connection-form">
         <label>Name<input id="field-name" placeholder="My provider" /></label>

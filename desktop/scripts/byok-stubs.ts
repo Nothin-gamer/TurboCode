@@ -47,6 +47,15 @@ export const byokOnlyPlugin: BunPlugin = {
         return { path: stub('web-api.ts') }
       }
 
+      if (importer.includes('/common/src/setup-import/formats')) {
+        if (spec === '../desktop-cloud/project-settings') {
+          return { path: stub('setup-import-project-settings.ts') }
+        }
+        if (spec === '../desktop-cloud/hooks-host') {
+          return { path: stub('setup-import-hooks-host.ts') }
+        }
+      }
+
       if (importer.includes('/sdk/src/')) {
         if (spec === './chatgpt' || spec === '../chatgpt') {
           return { path: stub('chatgpt.ts') }

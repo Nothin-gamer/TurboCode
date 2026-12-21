@@ -5,6 +5,15 @@ import path from 'node:path'
 import { compactionThreshold } from '../../common/src/constants/compaction-policy'
 import { byokReasoningEfforts } from '../../common/src/constants/reasoning-effort'
 import type { MCPConfig } from '../../common/src/types/mcp'
+import {
+  applyAgentSetup,
+  scanAgentSetup,
+  type SetupImportItem,
+  type SetupImportMcp,
+  type SetupImportOptions,
+  type SetupImportOutcome,
+  type SetupImportResult,
+} from '../../common/src/setup-import'
 import type { ToolResultOutput } from '../../common/src/types/messages/content-part'
 import type { AgentDefinition } from '../../common/src/templates/initial-agents-dir/types/agent-definition'
 import { TurboCodeClient } from '../../sdk/src/client'
@@ -182,6 +191,7 @@ export class HarnessHost {
   private mcpServers: Record<string, MCPConfig> = {}
   private readonly mcpChecks = new Map<string, McpServerCheck>()
   private readonly mcpReady: Promise<void>
+  private readonly setupImportRoots: SetupImportOptions
 
   constructor(options: {
     dataDir: string
@@ -202,6 +212,8 @@ export class HarnessHost {
     ) => Pick<TurboCodeClient, 'run'>
     /** Overridden by checks so a slow server does not add a long wait. */
     mcpCheckTimeoutMs?: number
+    /** Overridden by checks so setup import reads a temporary home folder. */
+    setupImportRoots?: SetupImportOptions
   }) {
     this.emit = options.emit
     this.dataDir = options.dataDir
@@ -223,6 +235,7 @@ export class HarnessHost {
     this.retryDelaysMs = options.retry?.delaysMs ?? AUTO_RETRY_DELAYS_MS
     this.waitForRetry = options.retry?.wait ?? waitForRetry
     this.mcpCheckTimeoutMs = options.mcpCheckTimeoutMs ?? MCP_CHECK_TIMEOUT_MS
+    this.setupImportRoots = options.setupImportRoots ?? {}
     this.createClient = options.createClient ?? ((clientOptions) => new TurboCodeClient(clientOptions))
     this.terminal = new TerminalRunner((event) => this.emit(event))
     // A broken or missing file means "no servers", never a failed start.
@@ -276,6 +289,92 @@ export class HarnessHost {
       durationMs: result.durationMs,
     })
     return this.listMcpServers()
+  }
+
+  /** Find setup files from other coding tools on this computer. */
+  async scanSetupImport(): Promise<{ items: SetupImportItem[] }> {
+    return scanAgentSetup(this.setupImportRoots)
+  }
+
+  /**
+   * Apply reviewed setup items. Instructions append to the open folder's
+   * AGENTS.md; MCP servers join the app's own server list without overwriting
+   * an existing entry. Skills, commands and hooks have no local store here.
+   */
+  async applySetupImport(input: {
+    ids: string[]
+    cwd: string
+  }): Promise<{ results: SetupImportResult[] }> {
+    const cwd = String(input.cwd ?? '').trim()
+    if (!cwd) throw new Error('Choose a folder before importing setup.')
+    const root = path.resolve(cwd)
+    const rootStat = await fs.stat(root).catch(() => null)
+    if (!rootStat || !rootStat.isDirectory()) {
+      throw new Error('Choose an existing folder before importing setup.')
+    }
+    await this.mcpReady
+    const ids = Array.isArray(input.ids)
+      ? [...new Set(input.ids.filter((id): id is string => typeof id === 'string'))]
+      : []
+    if (!ids.length) return { results: [] }
+
+    return applyAgentSetup(this.setupImportRoots, ids, {
+      skill: async (): Promise<SetupImportOutcome> => 'unsupported',
+      hook: async (): Promise<SetupImportOutcome> => 'unsupported',
+      instructions: async (text, item) => this.importInstructions(root, text, item),
+      mcp: async (name, config) => this.importMcpServer(name, config),
+    })
+  }
+
+  private async importInstructions(
+    root: string,
+    text: string,
+    item: SetupImportItem,
+  ): Promise<SetupImportOutcome> {
+    const target = path.join(root, 'AGENTS.md')
+    const relative = path.relative(root, target)
+    if (relative.startsWith('..') || path.isAbsolute(relative)) {
+      throw new Error('That file is outside the working folder.')
+    }
+    const stat = await fs.lstat(target).catch(() => null)
+    if (stat?.isSymbolicLink()) throw new Error('Linked instructions cannot be changed.')
+    if (stat && !stat.isFile()) throw new Error('The instructions path is not a file.')
+    const existing = stat ? await fs.readFile(target, 'utf8') : ''
+    const trimmed = text.trim()
+    if (!trimmed) return 'unchanged'
+    if (existing.includes(trimmed)) return 'unchanged'
+    const body = existing.trimEnd()
+    const next = body ? `${body}\n\n${trimmed}\n` : `${trimmed}\n`
+    await fs.writeFile(target, next, 'utf8')
+    return 'imported'
+  }
+
+  private async importMcpServer(
+    name: string,
+    config: SetupImportMcp,
+  ): Promise<SetupImportOutcome> {
+    const input: McpServerInput =
+      config.type === 'stdio'
+        ? {
+            name,
+            type: 'stdio',
+            command: config.command,
+            args: config.args,
+            env: config.env,
+          }
+        : {
+            name,
+            type: 'http',
+            url: config.url,
+            headers: config.headers,
+          }
+    const existing = this.mcpServers[name]
+    if (existing) {
+      return JSON.stringify(existing) === JSON.stringify(config) ? 'unchanged' : 'conflict'
+    }
+    this.mcpServers = await writeMcpServer(this.dataDir, input)
+    this.mcpChecks.delete(name)
+    return 'imported'
   }
 
   /** Stop anything the app started before it closes. */

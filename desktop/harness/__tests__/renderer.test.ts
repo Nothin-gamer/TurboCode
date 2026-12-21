@@ -101,6 +101,8 @@ const makeBridge = (
     listFiles?: (input: any) => Promise<any[]>
     mcpServers?: any[]
     checkMcpServer?: (input: any) => Promise<any[]>
+    setupImport?: any[]
+    applySetupImport?: (input: any) => Promise<any>
     chooseDirectory?: string
   } = {},
 ) => {
@@ -222,6 +224,17 @@ const makeBridge = (
       const index = mcpServers.findIndex((entry) => entry.name === input?.name)
       if (index >= 0) mcpServers.splice(index, 1)
       return mcpServers.map((server) => ({ ...server }))
+    },
+    async scanSetupImport() {
+      record('scanSetupImport')
+      return { items: (options.setupImport ?? []).map((item) => ({ ...item })) }
+    },
+    async applySetupImport(input: any) {
+      record('applySetupImport', input)
+      if (options.applySetupImport) return options.applySetupImport(input)
+      return {
+        results: (input.ids ?? []).map((id: string) => ({ id, status: 'imported' })),
+      }
     },
     async checkMcpServer(input: any) {
       record('checkMcpServer', input)
@@ -2571,6 +2584,65 @@ test('inserts an @ project file suggestion into the composer', async () => {
   await renderer.flush()
   expect(box.value).toBe('Look at @src/app.ts ')
   expect(menu.hidden).toBe(true)
+})
+
+test('scans local setup, selects items and applies the import from settings', async () => {
+  const bridge = makeBridge({
+    connections: [connection()],
+    mcpServers: [],
+    setupImport: [
+      {
+        id: 'item-1',
+        source: 'claude',
+        kind: 'instructions',
+        displayName: 'CLAUDE.md',
+        status: 'available',
+      },
+      {
+        id: 'item-2',
+        source: 'antigravity',
+        kind: 'mcp',
+        displayName: 'notes',
+        status: 'available',
+      },
+      {
+        id: 'item-3',
+        source: 'cursor',
+        kind: 'skill',
+        displayName: 'tidy',
+        status: 'available',
+      },
+    ],
+  })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  await renderer.flush()
+  const doc = renderer.document
+  await doc.getElementById('scan-setup-import')!.click()
+  await renderer.flush(20)
+  expect(bridge.calls.scanSetupImport).toHaveLength(1)
+  const box = doc.getElementById('setup-import-result')!
+  expect(box.hidden).toBe(false)
+  const items = doc.getElementById('setup-import-list')!.querySelectorAll('.setup-import-item')
+  expect(items.length).toBeGreaterThanOrEqual(3)
+  expect(norm(doc.getElementById('setup-import-list'))).toContain('CLAUDE.md')
+  expect(norm(doc.getElementById('setup-import-list'))).toContain('notes')
+  expect(norm(doc.getElementById('setup-import-list'))).toContain('tidy')
+
+  const rowFor = (text: string) =>
+    items.find((item) => norm(item).includes(text))!
+  await rowFor('CLAUDE.md').click()
+  await rowFor('notes').click()
+  await doc.getElementById('apply-setup-import')!.click()
+  await renderer.flush(40)
+  expect(bridge.calls.applySetupImport?.[0]).toEqual({
+    ids: ['item-1', 'item-2'],
+    cwd: 'C:/workspace',
+  })
+  expect(norm(box)).toContain('Imported')
+  expect(norm(rowFor('tidy'))).toContain('not available')
 })
 
 

@@ -48,6 +48,11 @@ const state = {
   searchTimer: null,
   searchSeq: 0,
   viewerPath: null,
+  setupImport: [],
+  setupImportSelected: new Set(),
+  setupImportResults: new Map(),
+  setupImportError: '',
+  setupImportStatus: '',
 }
 
 /* ---------------------------------------------------------------- helpers */
@@ -1671,6 +1676,166 @@ const scanLocalModels = async () => {
   } finally {
     button.disabled = false
     button.textContent = 'Scan local models'
+  }
+}
+
+/* ----------------------------------------------------------- setup import */
+
+const setupSourceLabels = {
+  claude: 'Claude Code',
+  codex: 'Codex',
+  cursor: 'Cursor',
+  antigravity: 'Antigravity',
+}
+const setupKindLabels = {
+  instructions: 'Instructions',
+  mcp: 'MCP server',
+  skill: 'Skill',
+  command: 'Command',
+  hook: 'Hook',
+}
+const setupApplyLabels = {
+  imported: 'Imported',
+  unchanged: 'Already imported',
+  conflict: 'Not changed — a different entry with this name already exists',
+  unsupported: 'Not supported here',
+  stale: 'Source changed — scan again',
+  failed: 'Could not import',
+  declined: 'Skipped',
+}
+const setupKindSupported = (kind) => kind === 'instructions' || kind === 'mcp'
+
+const renderSetupImport = () => {
+  const list = el('setup-import-list')
+  const errorLine = el('setup-import-error')
+  const statusLine = el('setup-import-status')
+  const applyButton = el('apply-setup-import')
+  list.innerHTML = ''
+  errorLine.hidden = !state.setupImportError
+  errorLine.textContent = state.setupImportError
+  statusLine.textContent = state.setupImportStatus
+  applyButton.disabled = !state.setupImportSelected.size
+
+  if (!state.setupImport.length) {
+    const empty = document.createElement('p')
+    empty.className = 'settings-note'
+    empty.textContent =
+      'No setup files found for Claude Code, Codex, Cursor, or Antigravity on this computer.'
+    list.append(empty)
+    return
+  }
+
+  for (const item of state.setupImport) {
+    const supported = item.status === 'available' && setupKindSupported(item.kind)
+    const row = document.createElement('button')
+    row.type = 'button'
+    row.className = 'setup-import-item'
+    row.classList.toggle('selected', state.setupImportSelected.has(item.id))
+    row.disabled = !supported
+
+    const meta = document.createElement('span')
+    meta.className = 'setup-import-meta'
+    const name = document.createElement('strong')
+    name.textContent = item.displayName
+    const detail = document.createElement('small')
+    detail.textContent = `${setupSourceLabels[item.source] ?? item.source} · ${setupKindLabels[item.kind] ?? item.kind}`
+    meta.append(name, detail)
+
+    const note = document.createElement('small')
+    note.className = 'setup-import-note'
+    const result = state.setupImportResults.get(item.id)
+    if (result) {
+      note.textContent = setupApplyLabels[result.status] ?? result.status
+      if (result.reason) note.title = result.reason
+    } else if (item.status !== 'available') {
+      note.textContent = item.reason || 'This item is not available.'
+    } else if (!setupKindSupported(item.kind)) {
+      note.textContent = `${setupKindLabels[item.kind] ?? item.kind} import is not available in this app.`
+    } else if (state.setupImportSelected.has(item.id)) {
+      note.textContent = 'Selected'
+    } else if (item.kind === 'instructions') {
+      note.textContent = 'Appends to AGENTS.md in the open folder'
+    } else {
+      note.textContent = 'Adds to MCP servers'
+    }
+
+    row.append(meta, note)
+    row.onclick = () => {
+      if (!supported) return
+      if (state.setupImportSelected.has(item.id)) state.setupImportSelected.delete(item.id)
+      else state.setupImportSelected.add(item.id)
+      renderSetupImport()
+    }
+    list.append(row)
+  }
+}
+
+const scanSetupImport = async () => {
+  const button = el('scan-setup-import')
+  const box = el('setup-import-result')
+  if (!button || button.disabled) return
+  button.disabled = true
+  button.textContent = 'Scanning…'
+  state.setupImport = []
+  state.setupImportSelected.clear()
+  state.setupImportResults.clear()
+  state.setupImportError = ''
+  state.setupImportStatus = ''
+  box.hidden = false
+  const list = el('setup-import-list')
+  list.innerHTML = ''
+  const waiting = document.createElement('p')
+  waiting.className = 'settings-note'
+  waiting.textContent = 'Checking this computer for setup files…'
+  list.append(waiting)
+  try {
+    const result = await api.scanSetupImport()
+    state.setupImport = Array.isArray(result?.items) ? result.items : []
+  } catch (error) {
+    state.setupImportError = String(error?.message ?? error)
+  } finally {
+    button.disabled = false
+    button.textContent = 'Scan this computer'
+    renderSetupImport()
+  }
+}
+
+const applySetupImport = async () => {
+  const button = el('apply-setup-import')
+  if (!button || button.disabled) return
+  const ids = [...state.setupImportSelected]
+  if (!ids.length) return
+  const cwd = String(state.cwd || '').trim()
+  if (!cwd) {
+    state.setupImportError = 'Choose a folder before importing setup.'
+    renderSetupImport()
+    return
+  }
+  state.setupImportError = ''
+  state.setupImportStatus = ''
+  button.disabled = true
+  button.textContent = 'Importing…'
+  try {
+    const result = await api.applySetupImport({ ids, cwd })
+    const results = Array.isArray(result?.results) ? result.results : []
+    state.setupImportResults = new Map(results.map((entry) => [entry.id, entry]))
+    state.setupImportSelected.clear()
+    const imported = results.filter((entry) => entry.status === 'imported').length
+    state.setupImportStatus = imported
+      ? `Imported ${imported} item${imported === 1 ? '' : 's'}.`
+      : 'Nothing changed.'
+    const changedMcp = state.setupImport.some(
+      (item) =>
+        item.kind === 'mcp' &&
+        ids.includes(item.id) &&
+        state.setupImportResults.get(item.id)?.status === 'imported',
+    )
+    if (changedMcp) await refreshMcp()
+  } catch (error) {
+    state.setupImportError = String(error?.message ?? error)
+  } finally {
+    button.textContent = 'Import selected'
+    renderSetupImport()
   }
 }
 
@@ -3980,6 +4145,8 @@ el('mcp-type').addEventListener('change', () => {
 el('field-provider').addEventListener('change', syncProviderFields)
 
 el('scan-local-models').onclick = () => void scanLocalModels()
+el('scan-setup-import').onclick = () => void scanSetupImport()
+el('apply-setup-import').onclick = () => void applySetupImport()
 
 el('cancel-edit').onclick = () => fillForm(null)
 

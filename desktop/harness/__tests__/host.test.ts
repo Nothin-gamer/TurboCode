@@ -4,7 +4,7 @@ const realFetch = globalThis.fetch
 afterAll(() => {
   globalThis.fetch = realFetch
 })
-import { mkdtemp, readFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, realpath, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -299,5 +299,91 @@ test('ask_user pauses the turn, accepts an answer and passes it back to the prov
     ),
   ).toBe(true)
 }, 30_000)
+
+test('desktop setup import scans local app settings and imports instructions and MCP servers', async () => {
+  const home = await realpath(await mkdtemp(path.join(tmpdir(), 'turbocode-import-home-')))
+  const workspace = await mkdtemp(path.join(tmpdir(), 'turbocode-import-ws-'))
+  const dataDir = await mkdtemp(path.join(tmpdir(), 'turbocode-import-data-'))
+  const geminiDir = path.join(home, '.gemini')
+  const antigravityDir = path.join(geminiDir, 'config')
+  await mkdir(path.join(antigravityDir, 'rules'), { recursive: true })
+  await mkdir(geminiDir, { recursive: true })
+  await writeFile(path.join(geminiDir, 'GEMINI.md'), 'Use concise replies')
+  await writeFile(
+    path.join(antigravityDir, 'rules', 'style.md'),
+    '---\ntrigger: always_on\n---\nPrefer small functions',
+  )
+  await writeFile(
+    path.join(antigravityDir, 'mcp_config.json'),
+    JSON.stringify({
+      mcpServers: { notes: { command: 'notes-mcp', args: ['--quiet'] } },
+    }),
+  )
+
+  const host = new HarnessHost({
+    dataDir,
+    emit: () => {},
+    secretStore: memorySecrets(),
+    setupImportRoots: {
+      home,
+      claudeDir: path.join(home, '.claude'),
+      codexDir: path.join(home, '.codex'),
+      cursorDir: path.join(home, '.cursor'),
+      antigravityDir,
+      geminiDir,
+    },
+  })
+  const scan = await host.scanSetupImport()
+  const gemini = scan.items.find((item) => item.displayName === 'GEMINI.md')
+  const rule = scan.items.find((item) => item.displayName === 'style.md')
+  const mcp = scan.items.find(
+    (item) => item.kind === 'mcp' && item.displayName === 'notes',
+  )
+  expect(gemini?.status).toBe('available')
+  expect(rule?.status).toBe('available')
+  expect(mcp?.status).toBe('available')
+
+  const applied = await host.applySetupImport({
+    ids: [gemini!.id, rule!.id, mcp!.id],
+    cwd: workspace,
+  })
+  expect(applied.results.map((result) => result.status)).toEqual([
+    'imported',
+    'imported',
+    'imported',
+  ])
+  const instructions = await readFile(path.join(workspace, 'AGENTS.md'), 'utf8')
+  expect(instructions).toContain('Use concise replies')
+  expect(instructions).toContain('Prefer small functions')
+  const servers = await host.listMcpServers()
+  expect(servers.some((server) => server.name === 'notes' && server.command === 'notes-mcp')).toBe(
+    true,
+  )
+
+  const repeated = await host.applySetupImport({
+    ids: [gemini!.id, mcp!.id],
+    cwd: workspace,
+  })
+  expect(repeated.results.map((result) => result.status)).toEqual([
+    'unchanged',
+    'unchanged',
+  ])
+
+  await writeFile(
+    path.join(antigravityDir, 'mcp_config.json'),
+    JSON.stringify({ mcpServers: { notes: { command: 'other-mcp' } } }),
+  )
+  const rescanned = await host.scanSetupImport()
+  const changedMcp = rescanned.items.find(
+    (item) => item.kind === 'mcp' && item.displayName === 'notes',
+  )
+  const conflict = await host.applySetupImport({
+    ids: [changedMcp!.id],
+    cwd: workspace,
+  })
+  expect(conflict.results[0]?.status).toBe('conflict')
+  const kept = await host.listMcpServers()
+  expect(kept.find((server) => server.name === 'notes')?.command).toBe('notes-mcp')
+})
 
 
