@@ -126,7 +126,28 @@
       truncated: false,
     }),
 
+    openFileExternal: async () => {},
+
+    watchFiles: async () => {},
+
     listThreads: async () => threads,
+
+    searchThreads: async ({ query }) => {
+      const needle = String(query ?? '').trim().toLowerCase()
+      if (!needle) return []
+      return threads
+        .filter((thread) => String(thread.title).toLowerCase().includes(needle))
+        .map((thread) => ({
+          threadId: thread.id,
+          title: thread.title,
+          updatedAt: thread.updatedAt,
+          messageCount: thread.messageCount,
+          matchedMessages: 0,
+          messageIndex: null,
+          snippet: 'Preview conversation',
+          titleMatch: true,
+        }))
+    },
 
     loadThread: async () => ({ runState: null, interrupted: false }),
 
@@ -141,6 +162,27 @@
       for (let i = checkpoints.length - 1; i >= 0; i -= 1) {
         if (checkpoints[i].threadId === threadId) checkpoints.splice(i, 1)
       }
+    },
+
+    exportThread: async ({ threadId }) => {
+      const thread = threads.find((entry) => entry.id === threadId)
+      const name = String(thread?.title ?? 'conversation').replace(/[^a-zA-Z0-9._-]+/g, '-')
+      return { saved: true, path: `C:/Users/preview/Documents/${name || 'conversation'}.md`, format: 'markdown' }
+    },
+
+    branchThread: async ({ threadId }) => {
+      const source = threads.find((entry) => entry.id === threadId)
+      const id = `thread-${++sequence}`
+      const title = `Branch: ${source?.title ?? 'Conversation'}`
+      threads.unshift({
+        id,
+        title,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        messageCount: 0,
+        interrupted: false,
+      })
+      return { threadId: id, title }
     },
 
     abort: async () => {},

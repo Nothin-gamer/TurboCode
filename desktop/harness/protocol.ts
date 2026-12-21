@@ -3,6 +3,7 @@ import type { PrintModeEvent } from '../../common/src/types/print-mode'
 
 export type { McpServerInput, McpServerView } from './mcp'
 export type { LocalModelServer } from './local-models'
+export type { ExportFormat, ThreadSearchResult } from './session-tools'
 
 /**
  * The wire contract between the harness (main process) and any renderer.
@@ -51,6 +52,8 @@ export type HarnessEvent =
   /** A command in the terminal pane wrote something. */
   | { type: 'terminal-output'; id: string; chunk: string }
   | { type: 'terminal-exit'; id: string; exitCode: number | null }
+  /** A workspace changed outside the app, so the file tree should refresh. */
+  | { type: 'files-changed'; cwd: string }
 
 export type CompactionData = {
   trigger: string
@@ -202,11 +205,29 @@ export type DesktopBridge = {
   /** Read-only view of the working folder, for the file panel. */
   listFiles(input: { cwd: string }): Promise<FileEntry[]>
   readFile(input: { cwd: string; path: string }): Promise<WorkspaceFile>
+  /** Open a workspace file in the system editor (the default app for its type). */
+  openFileExternal(input: { cwd: string; path: string }): Promise<void>
+  /** Watch the open folder for changes made outside the app. */
+  watchFiles(input: { cwd: string | null }): Promise<void>
 
   listThreads(): Promise<ThreadView[]>
+  /** Search titles and visible message text across saved conversations. */
+  searchThreads(input: { query: string }): Promise<import('./session-tools').ThreadSearchResult[]>
   loadThread(input: { threadId: string }): Promise<LoadedThread>
   renameThread(input: { threadId: string; title: string }): Promise<void>
   removeThread(input: { threadId: string }): Promise<void>
+  /** Save an open conversation as Markdown or JSON through the system dialog. */
+  exportThread(input: { threadId: string }): Promise<{
+    saved: boolean
+    path?: string
+    format?: import('./session-tools').ExportFormat
+  }>
+  /** Create a new conversation from an earlier saved message. */
+  branchThread(input: {
+    threadId: string
+    messageIndex: number
+    includeMessage: boolean
+  }): Promise<{ threadId: string; title: string }>
   runTurn(input: RunTurnInput): Promise<RunTurnResult>
   /** Retry the last failed turn from the state before it started. */
   retryLastTurn(input: { threadId: string }): Promise<RunTurnResult>

@@ -364,6 +364,32 @@ The largest item. Build in this order so the app is usable early:
       (`openai-compatible`, server base URL, model, and key `local` if blank). The bridge and
       IPC gained `retryLastTurn`/`harness:retry` and `scanLocalModels`/`models:scan`; `mock.js`
       supplies stand-ins for browser preview.
+- [x] Session tools and file refresh: `harness/session-tools.ts` holds pure helpers that read
+      saved history without calling a provider. `matchThread` scans the title and visible text
+      of user and assistant messages (system notes and tool content are skipped),
+      case-insensitive with normalized whitespace, and returns a snippet, match count and first
+      matching index. `host.searchThreads` runs it over saved threads, sorts title matches
+      first then newest, and limits results to 50 by default (max 100); the sidebar search box
+      (`#thread-search-form`, `#thread-search`, `#clear-thread-search`, `#thread-search-results`)
+      is debounced and opens a clicked result. `buildThreadExport` writes Markdown (headings,
+      tool-call JSON blocks, tool-result blocks, image placeholders without base64) or JSON
+      (`version: 1`, title, timestamps, output, messages) with no provider call. A per-thread
+      export button calls `threads:export`, which opens the native save dialog, picks JSON for a
+      `.json` path and Markdown otherwise, writes the file and returns `{ saved, path?, format? }`.
+      `buildBranchState` copies history up to a message boundary: branching from a saved user
+      prompt keeps earlier messages and refills the composer with that prompt and its images;
+      branching from a finished assistant reply includes that reply. The host rejects a cut that
+      ends on an assistant tool-call message and rejects branching while the source thread runs;
+      the branch is a new thread titled `Branch: <title>` with token counts, compaction state,
+      agent context, subagents, child run ids and output reset, `stepsRemaining` back to 600 and
+      a new `traceSessionId`. Empty-history branches still save state so the new thread id opens.
+      `files:open-external` validates the path inside the selected folder with
+      `resolveWorkspaceFile`, then main calls `shell.openPath`; smoke mode skips the launch.
+      `files:watch` starts a recursive `fs.watch` on the open folder with a 200 ms debounce and a
+      nested non-recursive fallback, ignoring noise folders (`node_modules`, `.git`, `dist` and
+      similar), and emits `files-changed` with the resolved folder; the renderer compares paths
+      ignoring slash direction, case and a trailing slash, refreshes the tree, and also refreshes
+      on window focus. `mock.js` supplies stand-ins for browser preview.
 
 Acceptance: a full task (read → edit → run a command → explain) is doable without touching
 the terminal.
@@ -443,6 +469,13 @@ the terminal.
       cover retry status clearing, the error-card retry button (one user bubble, bridge call),
       clearing stale retry actions on a new turn, and scan chips filling the form. Verified with
       scripted clients/fetch only, not live providers or real Ollama/LM Studio servers.
+- [x] Session tools and file refresh checks: `harness/__tests__/session-tools.test.ts`
+      covers search matching and skipping of system/tool text, Markdown and JSON export output,
+      branch boundaries and state reset, and a real `fs.watch` event plus `dispose` cleanup on a
+      temp folder. `renderer.test.ts` covers sidebar search, export, prompt and reply branching,
+      external-change refresh and the open-in-editor button. Verified with fake bridges and a
+      temp folder only; not tried in a live Electron window, through the native save dialog, with
+      a real external editor or from a packaged build.
 
 ### M6 — Cleanup (optional, only if requested)
 - [ ] Remove account-gated paths from the desktop bundle entirely.
@@ -468,6 +501,8 @@ the terminal.
 | D12 | Attachments travel as base64 image parts on the user message and are validated in the host | Matches the shared runtime's existing vision message shape, keeps screenshots in saved history and replays them on later turns, and lets the host reject bad type, base64, size or count before a turn starts. The renderer uses the same limits for immediate feedback and canvas compression so no image-processing dependency is added. |
 | D13 | Auto-retry only attempts with no output or tool progress; manual retry replays the pre-turn state | A failed attempt that streamed text or ran tools may already have visible or side effects, so repeating it could duplicate work. Resolving the connection on every attempt lets the user fix a key or model and retry without starting a new conversation. |
 | D14 | Local model scan is loopback-only, user-triggered and fills the existing compatible form | No arbitrary host or port crosses the bridge, there is no background network traffic, and a missing server is a normal result. Model chips reuse the existing `openai-compatible` provider path instead of adding another provider branch. |
+| D15 | Session search, export and branch read saved state only and never call a provider | These tools work on history the app already has, so they cannot spend tokens or change a conversation behind the user's back; branching writes a new thread and leaves the source untouched. |
+| D16 | The folder watcher is main-process only, debounced and keyed by the open folder | A single watcher per open folder catches external edits without a poll loop; the renderer ignores events for another folder and compares normalized paths before refreshing the tree. |
 
 ---
 
@@ -581,6 +616,23 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
 ---
 
 ## 10. Verification log
+
+- 2026-12-21 — Session tools and file work. Added `desktop/harness/session-tools.ts`
+  (`matchThread`, `buildThreadExport`, `buildBranchState`) and
+  `desktop/harness/__tests__/session-tools.test.ts` (4 tests). `protocol.ts` gained the
+  `files-changed` event and `openFileExternal`, `watchFiles`, `searchThreads`, `exportThread`
+  and `branchThread` bridge methods; `workspace.ts` exports `resolveWorkspaceFile`; `host.ts`
+  gained the matching host methods and a debounced workspace watcher that `dispose()` stops.
+  `preload.ts`/`main.ts` added IPC handlers `threads:search`, `threads:export` (native save
+  dialog), `threads:branch`, `files:open-external` (`shell.openPath`) and `files:watch`.
+  Renderer (`index.html`, `app.js`, `styles.css`, `mock.js`) adds sidebar search with results,
+  a per-thread export button, prompt/answer Branch buttons with composer refill, an
+  `Open in editor` file button, external-change refresh and focus refresh. Renderer tests grew
+  to 16. Checks: `cd desktop && bun test harness` -> 60 pass (521 assertions);
+  `bun run --cwd=desktop build` succeeded. Not run in a live Electron window, through the
+  native save dialog, with a real external editor, or from a packaged build; the new search
+  results, branch actions and file button were not viewed live. The watcher was exercised on
+  this Windows machine against a temporary folder.
 
 - 2026-12-21 — Provider retry, manual retry and local model scan. Added `desktop/harness/retry.ts`
   (`AUTO_RETRY_DELAYS_MS = [1000, 3000]`, `isRetryableProviderFailure`, `waitForRetry`) and

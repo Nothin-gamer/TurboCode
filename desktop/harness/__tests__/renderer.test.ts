@@ -93,6 +93,10 @@ const makeBridge = (
       emit: (event: any) => void,
     ) => Promise<any>
     scanLocalModels?: () => Promise<any[]>
+    searchThreads?: (input: any) => Promise<any[]>
+    exportThread?: (input: any) => Promise<any>
+    branchThread?: (input: any) => Promise<any>
+    listFiles?: (input: any) => Promise<any[]>
     chooseDirectory?: string
   } = {},
 ) => {
@@ -194,16 +198,29 @@ const makeBridge = (
     async removeMcpServer() {
       return []
     },
-    async listFiles() {
-      record('listFiles')
+    async listFiles(input: any) {
+      record('listFiles', input)
+      if (options.listFiles) return options.listFiles(input)
       return []
     },
     async readFile(input: any) {
+      record('readFile', input)
       return { path: input.path, text: 'preview\n', truncated: false }
+    },
+    async openFileExternal(input: any) {
+      record('openFileExternal', input)
+    },
+    async watchFiles(input: any) {
+      record('watchFiles', input)
     },
     async listThreads() {
       record('listThreads')
       return threads.map((item) => ({ ...item }))
+    },
+    async searchThreads(input: any) {
+      record('searchThreads', input)
+      if (options.searchThreads) return options.searchThreads(input)
+      return []
     },
     async loadThread(input: any) {
       record('loadThread', input)
@@ -223,6 +240,16 @@ const makeBridge = (
       record('removeThread', input)
       const index = threads.findIndex((item) => item.id === input.threadId)
       if (index >= 0) threads.splice(index, 1)
+    },
+    async exportThread(input: any) {
+      record('exportThread', input)
+      if (options.exportThread) return options.exportThread(input)
+      return { saved: true, path: 'C:/exports/chat.md', format: 'markdown' }
+    },
+    async branchThread(input: any) {
+      record('branchThread', input)
+      if (options.branchThread) return options.branchThread(input)
+      return { threadId: 't_branch', title: 'Branch' }
     },
     async listCheckpoints(input: any) {
       record('listCheckpoints', input)
@@ -1364,4 +1391,289 @@ test('scans local models and fills the form from a model chip', async () => {
     'http://127.0.0.1:11434/v1',
   )
   expect(doc.getElementById('field-key')!.value).toBe('local')
+})
+
+test('searches conversations, opens a result and clears the search', async () => {
+  const loaded = {
+    t1: {
+      interrupted: false,
+      runState: {
+        output: { type: 'lastMessage', value: [] },
+        sessionState: {
+          mainAgentState: {
+            messageHistory: [
+              { role: 'user', content: [{ type: 'text', text: 'Check the totals' }] },
+              { role: 'assistant', content: [{ type: 'text', text: 'The total is never rounded.' }] },
+            ],
+          },
+        },
+      },
+    },
+  }
+  const bridge = makeBridge({
+    connections: [connection()],
+    threads: [
+      {
+        id: 't1',
+        title: 'Checkout bug',
+        createdAt: now,
+        updatedAt: now,
+        messageCount: 2,
+      },
+    ],
+    loaded,
+    searchThreads: async (input) =>
+      input.query === 'rounded'
+        ? [
+            {
+              threadId: 't1',
+              title: 'Checkout bug',
+              updatedAt: now,
+              messageCount: 2,
+              matchedMessages: 1,
+              messageIndex: 1,
+              role: 'assistant',
+              snippet: 'The total is never rounded.',
+              titleMatch: false,
+            },
+          ]
+        : [],
+  })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  await renderer.flush()
+  const doc = renderer.document
+  const input = doc.getElementById('thread-search')!
+  const results = doc.getElementById('thread-search-results')!
+  const history = doc.getElementById('thread-list')!
+  expect(results.hidden).toBe(true)
+  expect(history.hidden).toBe(false)
+
+  input.value = 'rounded'
+  await fire(input, { type: 'input' })
+  await renderer.flush(240)
+  expect(bridge.calls.searchThreads?.[0]).toEqual({ query: 'rounded' })
+  expect(results.hidden).toBe(false)
+  expect(history.hidden).toBe(true)
+  expect(norm(results)).toContain('Checkout bug')
+  expect(norm(results)).toContain('The total is never rounded.')
+  expect(norm(results)).toContain('1 message')
+  expect(doc.getElementById('clear-thread-search')!.hidden).toBe(false)
+
+  const result = results.querySelector('.search-result')!
+  await result.click()
+  await renderer.flush()
+  expect(bridge.calls.loadThread?.[0]).toEqual({ threadId: 't1' })
+  expect(results.hidden).toBe(true)
+  expect(history.hidden).toBe(false)
+  expect(input.value).toBe('')
+  expect(norm(doc.getElementById('transcript'))).toContain('The total is never rounded.')
+
+  input.value = 'missing'
+  await fire(input, { type: 'input' })
+  await renderer.flush(240)
+  expect(norm(results)).toContain('No conversations match "missing".')
+  await doc.getElementById('clear-thread-search')!.click()
+  await renderer.flush()
+  expect(input.value).toBe('')
+  expect(results.hidden).toBe(true)
+  expect(history.hidden).toBe(false)
+})
+
+test('exports a conversation from the history actions', async () => {
+  const bridge = makeBridge({
+    connections: [connection()],
+    threads: [
+      {
+        id: 't1',
+        title: 'Checkout bug',
+        createdAt: now,
+        updatedAt: now,
+        messageCount: 2,
+      },
+    ],
+    exportThread: async () => ({
+      saved: true,
+      path: 'C:/exports/checkout.md',
+      format: 'markdown',
+    }),
+  })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  await renderer.flush()
+  const doc = renderer.document
+  const exportButton = doc
+    .getElementById('thread-list')!
+    .querySelectorAll('button')
+    .find((button) => button.title === 'Export conversation')!
+  expect(exportButton).toBeDefined()
+  await exportButton.click()
+  await renderer.flush()
+  expect(bridge.calls.exportThread?.[0]).toEqual({ threadId: 't1' })
+  expect(doc.getElementById('status')!.textContent).toBe(
+    'Exported to C:/exports/checkout.md',
+  )
+})
+
+test('branches from an older prompt or finished reply', async () => {
+  const messages = [
+    { role: 'user', content: [{ type: 'text', text: 'First prompt' }] },
+    { role: 'assistant', content: [{ type: 'text', text: 'First answer' }] },
+    { role: 'user', content: [{ type: 'text', text: 'Second prompt' }] },
+    { role: 'assistant', content: [{ type: 'text', text: 'Second answer' }] },
+  ]
+  const loaded = {
+    t1: {
+      interrupted: false,
+      runState: {
+        output: { type: 'lastMessage', value: [] },
+        sessionState: { mainAgentState: { messageHistory: messages } },
+      },
+    },
+    t_branch_prompt: {
+      interrupted: false,
+      runState: {
+        output: { type: 'lastMessage', value: [] },
+        sessionState: {
+          mainAgentState: {
+            messageHistory: messages.slice(0, 2),
+          },
+        },
+      },
+    },
+    t_branch_reply: {
+      interrupted: false,
+      runState: {
+        output: { type: 'lastMessage', value: [] },
+        sessionState: {
+          mainAgentState: {
+            messageHistory: messages.slice(0, 1),
+          },
+        },
+      },
+    },
+  }
+  const thread = (id: string, title: string) => ({
+    id,
+    title,
+    createdAt: now,
+    updatedAt: now,
+    messageCount: 2,
+  })
+  const bridge = makeBridge({
+    connections: [connection()],
+    threads: [
+      thread('t1', 'Source conversation'),
+      thread('t_branch_prompt', 'Branch: Source conversation'),
+      thread('t_branch_reply', 'Branch: Source conversation'),
+    ],
+    loaded,
+    branchThread: async (input) =>
+      input.includeMessage
+        ? { threadId: 't_branch_reply', title: 'Branch: Source conversation' }
+        : { threadId: 't_branch_prompt', title: 'Branch: Source conversation' },
+  })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  await renderer.flush()
+  const doc = renderer.document
+  const list = doc.getElementById('thread-list')!
+  const sourceTitle = list
+    .querySelectorAll('.thread-title')
+    .find((node) => norm(node) === 'Source conversation')!
+  await sourceTitle.click()
+  await renderer.flush()
+
+  let buttons = doc.getElementById('transcript')!.querySelectorAll('.branch-button')
+  expect(buttons).toHaveLength(4)
+  const promptBranch = buttons.find(
+    (button) => button.title === 'Branch from this prompt',
+  )!
+  await promptBranch.click()
+  await renderer.flush()
+  expect(bridge.calls.branchThread?.[0]).toEqual({
+    threadId: 't1',
+    messageIndex: 0,
+    includeMessage: false,
+  })
+  expect(doc.getElementById('prompt')!.value).toBe('First prompt')
+  expect(doc.getElementById('status')!.textContent).toContain('Branched')
+
+  const sourceAgain = doc
+    .getElementById('thread-list')!
+    .querySelectorAll('.thread-title')
+    .find((node) => norm(node) === 'Source conversation')!
+  await sourceAgain.click()
+  await renderer.flush()
+  doc.getElementById('prompt')!.value = ''
+  buttons = doc.getElementById('transcript')!.querySelectorAll('.branch-button')
+  const replyBranch = buttons.find(
+    (button) => button.title === 'Branch from this reply',
+  )!
+  await replyBranch!.click()
+  await renderer.flush()
+  expect(bridge.calls.branchThread?.[1]).toEqual({
+    threadId: 't1',
+    messageIndex: 1,
+    includeMessage: true,
+  })
+  expect(doc.getElementById('prompt')!.value).toBe('')
+  expect(doc.getElementById('status')!.textContent).toContain('Branched')
+})
+
+test('refreshes the file tree for external changes and opens a file in the system editor', async () => {
+  let files = [
+    { path: 'src', type: 'dir', depth: 0 },
+    { path: 'src/app.ts', type: 'file', depth: 1 },
+  ]
+  const bridge = makeBridge({
+    connections: [connection()],
+    listFiles: async () => files.map((entry) => ({ ...entry })),
+  })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  await renderer.flush()
+  const doc = renderer.document
+
+  await doc.getElementById('toggle-files')!.click()
+  await renderer.flush()
+  expect(doc.getElementById('explorer')!.hidden).toBe(false)
+  expect(bridge.calls.watchFiles?.[0]).toEqual({ cwd: 'C:/workspace' })
+  expect(doc.getElementById('file-list')!.querySelectorAll('.file-row')).toHaveLength(2)
+
+  files = [...files, { path: 'src/new.ts', type: 'file', depth: 1 }]
+  bridge.emit({ type: 'files-changed', cwd: 'c:\\WORKSPACE\\' })
+  await renderer.flush()
+  expect(doc.getElementById('file-list')!.querySelectorAll('.file-row')).toHaveLength(3)
+  expect(norm(doc.getElementById('file-list'))).toContain('new.ts')
+
+  const row = doc
+    .getElementById('file-list')!
+    .querySelectorAll('.file-row')
+    .find((node) => norm(node) === 'app.ts')!
+  await row.click()
+  await renderer.flush()
+  expect(bridge.calls.readFile?.[0]).toEqual({ cwd: 'C:/workspace', path: 'src/app.ts' })
+  expect(doc.getElementById('viewer')!.open).toBe(true)
+  expect(doc.getElementById('open-external')!.textContent).toBe('Open in system editor')
+
+  await doc.getElementById('open-external')!.click()
+  await renderer.flush()
+  expect(bridge.calls.openFileExternal?.[0]).toEqual({
+    cwd: 'C:/workspace',
+    path: 'src/app.ts',
+  })
+  expect(doc.getElementById('status')!.textContent).toContain('Opened src/app.ts')
+
+  await doc.getElementById('close-files')!.click()
+  await renderer.flush()
+  expect(bridge.calls.watchFiles?.at(-1)).toEqual({ cwd: null })
 })

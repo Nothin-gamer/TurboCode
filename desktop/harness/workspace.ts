@@ -94,10 +94,10 @@ export async function listWorkspaceFiles(rootInput: string): Promise<FileEntry[]
   return entries
 }
 
-export async function readWorkspaceFile(
+export async function resolveWorkspaceFile(
   rootInput: string,
   target: string,
-): Promise<{ path: string; text: string; truncated: boolean }> {
+): Promise<string> {
   const root = path.resolve(rootInput)
   const full = path.resolve(root, target)
 
@@ -107,6 +107,15 @@ export async function readWorkspaceFile(
 
   const stat = await fs.stat(full).catch(() => null)
   if (!stat || !stat.isFile()) throw new Error('That file no longer exists.')
+  return full
+}
+
+export async function readWorkspaceFile(
+  rootInput: string,
+  target: string,
+): Promise<{ path: string; text: string; truncated: boolean }> {
+  const full = await resolveWorkspaceFile(rootInput, target)
+  const stat = await fs.stat(full)
 
   const size = Math.min(stat.size, MAX_FILE_BYTES)
   const handle = await fs.open(full, 'r')

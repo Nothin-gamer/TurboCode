@@ -26,6 +26,13 @@ const state = {
   compactionNote: null,
   pendingImages: [],
   retrying: false,
+  searchQuery: '',
+  searchResults: [],
+  searchError: '',
+  searching: false,
+  searchTimer: null,
+  searchSeq: 0,
+  viewerPath: null,
 }
 
 /* ---------------------------------------------------------------- helpers */
@@ -132,6 +139,10 @@ const base64ByteLength = (base64) => {
 
 const imageDataUrl = (image) =>
   `data:${image.mediaType || 'image/png'};base64,${image.data}`
+
+const samePath = (a, b) =>
+  String(a ?? '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase() ===
+  String(b ?? '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
 
 const imageFileName = (file, mediaType) => {
   const raw = String(file?.name ?? '').trim()
@@ -447,7 +458,7 @@ const retryLastTurn = async (button) => {
   }
 }
 
-const addUserMessage = (text, images = []) => {
+const addUserMessage = (text, images = [], options = {}) => {
   const turn = document.createElement('div')
   turn.className = 'turn user'
   const bubble = document.createElement('div')
@@ -471,9 +482,40 @@ const addUserMessage = (text, images = []) => {
     label.textContent = text
     bubble.append(label)
   }
-  turn.append(bubble)
+  if (typeof options.onBranch === 'function') {
+    const wrap = document.createElement('div')
+    wrap.className = 'user-message'
+    wrap.append(bubble)
+    const row = document.createElement('div')
+    row.className = 'message-actions'
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'message-action branch-button'
+    button.textContent = 'Branch'
+    button.title = 'Branch from this prompt'
+    button.onclick = () => void options.onBranch()
+    row.append(button)
+    wrap.append(row)
+    turn.append(wrap)
+  } else {
+    turn.append(bubble)
+  }
   transcript().append(turn)
   scrollToEnd(true)
+}
+
+const addMessageAction = (turn, title, handler) => {
+  if (!turn) return
+  const row = document.createElement('div')
+  row.className = 'message-actions'
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'message-action branch-button'
+  button.textContent = 'Branch'
+  button.title = title
+  button.onclick = handler
+  row.append(button)
+  turn.append(row)
 }
 
 /* ------------------------------------------------------------- turn frame */
@@ -486,7 +528,7 @@ const ensureLive = () => {
   body.className = 'turn-body'
   turn.append(body)
   transcript().append(turn)
-  state.live = { body, text: '', textNode: null, cursor: null, tools: new Map() }
+  state.live = { turn, body, text: '', textNode: null, cursor: null, tools: new Map() }
   return state.live
 }
 
@@ -1050,8 +1092,140 @@ const refreshMcp = async () => {
 
 /* ---------------------------------------------------------------- threads */
 
+const resetThreadSearchState = () => {
+  if (state.searchTimer) {
+    clearTimeout(state.searchTimer)
+    state.searchTimer = null
+  }
+  state.searchQuery = ''
+  state.searchResults = []
+  state.searchError = ''
+  state.searching = false
+  state.searchSeq += 1
+  const input = el('thread-search')
+  if (input) input.value = ''
+  const clear = el('clear-thread-search')
+  if (clear) clear.hidden = true
+}
+
+const renderThreadSearchResults = () => {
+  const list = el('thread-search-results')
+  if (!list) return
+  list.innerHTML = ''
+  const query = state.searchQuery.trim()
+  if (!query) return
+
+  if (state.searching) {
+    const note = document.createElement('li')
+    note.className = 'notice search-note'
+    note.textContent = 'Searching conversations…'
+    list.append(note)
+    return
+  }
+  if (state.searchError) {
+    const note = document.createElement('li')
+    note.className = 'notice search-note'
+    note.textContent = state.searchError
+    list.append(note)
+    return
+  }
+  if (!state.searchResults.length) {
+    const note = document.createElement('li')
+    note.className = 'notice search-note'
+    note.textContent = `No conversations match "${query}".`
+    list.append(note)
+    return
+  }
+
+  for (const result of state.searchResults) {
+    const item = document.createElement('li')
+    item.className = 'search-result'
+
+    const title = document.createElement('span')
+    title.className = 'search-result-title'
+    title.textContent = result.title
+
+    const snippet = document.createElement('span')
+    snippet.className = 'search-result-snippet'
+    snippet.textContent =
+      result.snippet || (result.titleMatch ? 'Title match' : 'No preview available.')
+
+    const meta = document.createElement('small')
+    meta.className = 'search-result-meta'
+    const bits = []
+    if (result.titleMatch) bits.push('Title match')
+    if (result.matchedMessages > 0) {
+      bits.push(`${result.matchedMessages} message${result.matchedMessages === 1 ? '' : 's'}`)
+    }
+    bits.push(`${result.messageCount} total`)
+    meta.textContent = bits.join(' · ')
+
+    item.append(title, snippet, meta)
+    item.onclick = () => void openThread(result.threadId)
+    list.append(item)
+  }
+}
+
+const runThreadSearch = async (rawQuery) => {
+  if (state.searchTimer) {
+    clearTimeout(state.searchTimer)
+    state.searchTimer = null
+  }
+  const query = String(rawQuery ?? '').trim()
+  state.searchQuery = query
+  state.searchError = ''
+  state.searchResults = []
+  const seq = ++state.searchSeq
+  const clear = el('clear-thread-search')
+  if (clear) clear.hidden = !query
+  if (!query) {
+    state.searching = false
+    renderThreads()
+    return
+  }
+  state.searching = true
+  renderThreads()
+  try {
+    const results = await api.searchThreads({ query })
+    if (seq !== state.searchSeq) return
+    state.searchResults = Array.isArray(results) ? results : []
+  } catch (error) {
+    if (seq !== state.searchSeq) return
+    state.searchResults = []
+    state.searchError = String(error?.message ?? error)
+  }
+  state.searching = false
+  renderThreads()
+}
+
+const clearThreadSearch = (focus = false) => {
+  resetThreadSearchState()
+  renderThreads()
+  if (focus) el('thread-search')?.focus()
+}
+
+const exportThreadById = async (threadId) => {
+  try {
+    const result = await api.exportThread({ threadId })
+    if (!result?.saved) return
+    setStatus(result.path ? `Exported to ${result.path}` : 'Conversation exported')
+    el('status').title = result.path ?? ''
+  } catch (error) {
+    notice(String(error?.message ?? error))
+  }
+}
+
 const renderThreads = () => {
   const list = el('thread-list')
+  const results = el('thread-search-results')
+  const searching = Boolean(state.searchQuery.trim())
+  if (results) {
+    results.hidden = !searching
+    if (searching) renderThreadSearchResults()
+  }
+  if (list) list.hidden = searching
+  if (searching) return
+  if (!list) return
   list.innerHTML = ''
 
   for (const thread of state.threads) {
@@ -1077,6 +1251,14 @@ const renderThreads = () => {
     const actions = document.createElement('div')
     actions.className = 'thread-actions'
 
+    const exportButton = document.createElement('button')
+    exportButton.textContent = '⤓'
+    exportButton.title = 'Export conversation'
+    exportButton.onclick = (event) => {
+      event.stopPropagation()
+      void exportThreadById(thread.id)
+    }
+
     const rename = document.createElement('button')
     rename.textContent = '✎'
     rename.title = 'Rename'
@@ -1099,7 +1281,7 @@ const renderThreads = () => {
       await refreshThreads()
     }
 
-    actions.append(rename, remove)
+    actions.append(rename, remove, exportButton)
     item.append(actions)
     list.append(item)
   }
@@ -1369,7 +1551,59 @@ const addInterruptedNotice = () => {
   scrollToEnd(true)
 }
 
+const branchFromPrompt = async (sourceThreadId, messageIndex, prompt, images) => {
+  if (state.running) {
+    notice('Stop the turn before branching.')
+    return
+  }
+  try {
+    const branch = await api.branchThread({
+      threadId: sourceThreadId,
+      messageIndex,
+      includeMessage: false,
+    })
+    await refreshThreads()
+    await openThread(branch.threadId)
+    el('prompt').value = prompt
+    state.pendingImages = (images ?? []).map((image, index) => ({
+      id: `branch-${Date.now()}-${index}`,
+      name: image.name || `Attached image ${index + 1}`,
+      mediaType: image.mediaType || 'image/png',
+      data: image.data,
+      bytes: base64ByteLength(image.data),
+    }))
+    renderImagePreviews()
+    autosize()
+    focusPrompt()
+    setStatus('Branched — edit the prompt or press Send')
+    el('status').title = ''
+  } catch (error) {
+    notice(String(error?.message ?? error))
+  }
+}
+
+const branchFromAnswer = async (sourceThreadId, messageIndex) => {
+  if (state.running) {
+    notice('Stop the turn before branching.')
+    return
+  }
+  try {
+    const branch = await api.branchThread({
+      threadId: sourceThreadId,
+      messageIndex,
+      includeMessage: true,
+    })
+    await refreshThreads()
+    await openThread(branch.threadId)
+    setStatus('Branched — continue from here')
+    el('status').title = ''
+  } catch (error) {
+    notice(String(error?.message ?? error))
+  }
+}
+
 const renderSaved = (runState, interrupted = false) => {
+  const sourceThreadId = state.threadId
   const messages = runState?.sessionState?.mainAgentState?.messageHistory ?? []
   let drawn = 0
   let interruptionShown = false
@@ -1394,7 +1628,11 @@ const renderSaved = (runState, interrupted = false) => {
       const text = partsText(message.content)
       const images = partsImages(message.content)
       if (text.trim() || images.length) {
-        addUserMessage(text, images)
+        addUserMessage(text, images, {
+          onBranch: sourceThreadId
+            ? () => branchFromPrompt(sourceThreadId, index, text, images)
+            : undefined,
+        })
         drawn += 1
       }
       continue
@@ -1403,12 +1641,23 @@ const renderSaved = (runState, interrupted = false) => {
     if (message.role !== 'assistant') continue
 
     const text = partsText(message.content)
+    const hasToolCall =
+      Array.isArray(message.content) &&
+      message.content.some((part) => part?.type === 'tool-call')
+    const next = messages[index + 1]
+    const canBranch = !hasToolCall && (!next || next.role === 'user')
     if (text.trim()) {
-      ensureLive()
+      const live = ensureLive()
       appendText(text)
-      if (state.live) paintText(state.live)
+      paintText(live)
+      const turn = live.turn
       finishTurn()
       drawn += 1
+      if (canBranch && sourceThreadId) {
+        addMessageAction(turn, 'Branch from this reply', () =>
+          void branchFromAnswer(sourceThreadId, index),
+        )
+      }
     }
 
     if (!Array.isArray(message.content)) continue
@@ -1453,15 +1702,7 @@ const renderSaved = (runState, interrupted = false) => {
 
 /* ------------------------------------------------------------ empty state */
 
-const startThread = () => {
-  state.threadId = null
-  state.live = null
-  state.checkpoints = []
-  resetUsage()
-  transcript().innerHTML = ''
-  renderThreads()
-  renderCheckpoints()
-
+const renderEmptyState = () => {
   const empty = document.createElement('div')
   empty.className = 'empty'
 
@@ -1498,7 +1739,20 @@ const startThread = () => {
   setStatus('Ready')
 }
 
+const startThread = () => {
+  resetThreadSearchState()
+  state.threadId = null
+  state.live = null
+  state.checkpoints = []
+  resetUsage()
+  transcript().innerHTML = ''
+  renderThreads()
+  renderCheckpoints()
+  renderEmptyState()
+}
+
 const openThread = async (threadId) => {
+  resetThreadSearchState()
   const loaded = await api.loadThread({ threadId })
   const saved =
     loaded && typeof loaded === 'object' && 'runState' in loaded
@@ -1518,8 +1772,12 @@ const openThread = async (threadId) => {
   await refreshCheckpoints()
   renderSaved(saved, interrupted)
   renderThreads()
-  if (!transcript().childElementCount) startThread()
-  setStatus('Ready')
+  if (!transcript().childElementCount) {
+    if (saved) renderEmptyState()
+    else startThread()
+  } else {
+    setStatus('Ready')
+  }
 }
 
 /* ------------------------------------------------------------------ send */
@@ -1742,6 +2000,16 @@ api.onEvent((event) => {
     case 'checkpoint':
       void refreshCheckpoints()
       break
+    case 'files-changed':
+      if (
+        !el('explorer').hidden &&
+        event.cwd &&
+        state.cwd &&
+        samePath(event.cwd, state.cwd)
+      ) {
+        void refreshFiles()
+      }
+      break
     case 'turn-end':
       state.retrying = false
       el('status').title = ''
@@ -1831,10 +2099,23 @@ const submitTerminal = async (event) => {
 
 let explorerFiles = []
 
+const openInSystemEditor = async () => {
+  if (!state.cwd || !state.viewerPath) return
+  const path = state.viewerPath
+  try {
+    await api.openFileExternal({ cwd: state.cwd, path })
+    setStatus(`Opened ${path} in the system editor`)
+    el('status').title = ''
+  } catch (error) {
+    notice(String(error?.message ?? error))
+  }
+}
+
 const openFile = async (relative) => {
   if (!state.cwd) return
   try {
     const file = await api.readFile({ cwd: state.cwd, path: relative })
+    state.viewerPath = relative
     el('viewer-title').textContent = relative
     el('viewer-body').textContent = file.text
     const note = el('viewer-note')
@@ -1900,7 +2181,12 @@ const toggleExplorer = async (force) => {
   panel.hidden = !open
   document.querySelector('.app').classList.toggle('exploring', open)
   el('toggle-files').classList.toggle('active', open)
-  if (open) await refreshFiles()
+  if (open) {
+    await api.watchFiles?.({ cwd: state.cwd || null }).catch(() => {})
+    await refreshFiles()
+  } else {
+    await api.watchFiles?.({ cwd: null }).catch(() => {})
+  }
 }
 
 /* ------------------------------------------------------------------ wire */
@@ -1912,7 +2198,8 @@ const refreshConnections = async () => {
 
 const refreshThreads = async () => {
   state.threads = await api.listThreads()
-  renderThreads()
+  if (state.searchQuery.trim()) await runThreadSearch(state.searchQuery)
+  else renderThreads()
 }
 
 const renderProject = () => {
@@ -1985,6 +2272,33 @@ document.addEventListener('drop', (event) => {
   if (images.length) return addImageFiles(images)
 })
 
+el('thread-search-form').addEventListener('submit', (event) => {
+  event.preventDefault()
+  void runThreadSearch(el('thread-search').value)
+})
+
+el('thread-search').addEventListener('input', () => {
+  if (state.searchTimer) {
+    clearTimeout(state.searchTimer)
+    state.searchTimer = null
+  }
+  const query = el('thread-search').value
+  state.searchQuery = query
+  state.searchResults = []
+  state.searchError = ''
+  state.searching = Boolean(query.trim())
+  state.searchSeq += 1
+  el('clear-thread-search').hidden = !query.trim()
+  renderThreads()
+  if (!query.trim()) return
+  state.searchTimer = setTimeout(() => {
+    state.searchTimer = null
+    void runThreadSearch(el('thread-search').value)
+  }, 180)
+})
+
+el('clear-thread-search').onclick = () => clearThreadSearch(true)
+
 el('new-thread').onclick = () => {
   startThread()
   focusPrompt()
@@ -2032,6 +2346,8 @@ el('close-files').onclick = () => void toggleExplorer(false)
 
 el('refresh-files').onclick = () => void refreshFiles()
 
+el('open-external').onclick = () => void openInSystemEditor()
+
 el('close-viewer').onclick = () => el('viewer').close()
 
 el('viewer').addEventListener('click', (event) => {
@@ -2051,7 +2367,10 @@ el('project-chip').onclick = async () => {
   localStorage.setItem('turbocode.cwd', selected)
   renderProject()
   if (transcript().querySelector('.empty')) startThread()
-  if (!el('explorer').hidden) void refreshFiles()
+  if (!el('explorer').hidden) {
+    await api.watchFiles?.({ cwd: selected }).catch(() => {})
+    await refreshFiles()
+  }
 }
 
 document.addEventListener('keydown', (event) => {
@@ -2062,6 +2381,12 @@ document.addEventListener('keydown', (event) => {
   }
   if (event.key === 'Escape' && state.running) el('stop').click()
 })
+
+if (typeof window.addEventListener === 'function') {
+  window.addEventListener('focus', () => {
+    if (!el('explorer').hidden && state.cwd) void refreshFiles()
+  })
+}
 
 el('connection-form').addEventListener('submit', async (event) => {
   event.preventDefault()

@@ -5,6 +5,7 @@ import {
   readFileSync,
   rmSync,
 } from 'node:fs'
+import { writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -210,7 +211,32 @@ const registerHandlers = () => {
     }),
   )
 
+  ipcMain.handle('files:open-external', async (_event, raw: { cwd: string; path: string }) => {
+    const filePath = await host.resolveFileForOpen({
+      cwd: requireString(raw?.cwd, 'A working folder'),
+      path: requireString(raw?.path, 'A file'),
+    })
+    // Smoke runs must not launch an external editor process.
+    if (isSmokeTest) return
+    const error = await shell.openPath(filePath)
+    if (error) throw new Error(error)
+  })
+
+  ipcMain.handle('files:watch', (_event, raw: { cwd: string | null }) =>
+    host.watchFiles({
+      cwd:
+        typeof raw?.cwd === 'string' && raw.cwd.trim()
+          ? requireString(raw.cwd, 'A working folder')
+          : null,
+    }),
+  )
+
   ipcMain.handle('threads:list', () => host.listThreads())
+
+  ipcMain.handle('threads:search', (_event, raw: { query: string }) =>
+    host.searchThreads({ query: typeof raw?.query === 'string' ? raw.query : '' }),
+  )
+
   ipcMain.handle('threads:load', (_event, raw: { threadId: string }) =>
     host.loadThread({ threadId: requireString(raw?.threadId, 'A conversation') }),
   )
@@ -222,6 +248,41 @@ const registerHandlers = () => {
   )
   ipcMain.handle('threads:remove', (_event, raw: { threadId: string }) =>
     host.removeThread({ threadId: requireString(raw?.threadId, 'A conversation') }),
+  )
+
+  ipcMain.handle('threads:export', async (_event, raw: { threadId: string }) => {
+    const threadId = requireString(raw?.threadId, 'A conversation')
+    const markdown = await host.exportThread({ threadId, format: 'markdown' })
+    if (!mainWindow) return { saved: false }
+    const result = await dialog.showSaveDialog(mainWindow, {
+      title: 'Export conversation',
+      defaultPath: path.join(app.getPath('documents'), markdown.filename),
+      filters: [
+        { name: 'Markdown', extensions: ['md'] },
+        { name: 'JSON', extensions: ['json'] },
+      ],
+    })
+    if (result.canceled || !result.filePath) return { saved: false }
+    let filePath = result.filePath
+    const extension = path.extname(filePath).toLowerCase()
+    const format = extension === '.json' ? 'json' : 'markdown'
+    if (!extension) filePath += format === 'json' ? '.json' : '.md'
+    const exported =
+      format === markdown.format
+        ? markdown
+        : await host.exportThread({ threadId, format })
+    await writeFile(filePath, exported.content, 'utf8')
+    return { saved: true, path: filePath, format }
+  })
+
+  ipcMain.handle(
+    'threads:branch',
+    (_event, raw: { threadId: string; messageIndex: number; includeMessage: boolean }) =>
+      host.branchThread({
+        threadId: requireString(raw?.threadId, 'A conversation'),
+        messageIndex: Number(raw?.messageIndex),
+        includeMessage: raw?.includeMessage === true,
+      }),
   )
 
   ipcMain.handle('harness:run', (_event, raw: RunTurnInput) => {

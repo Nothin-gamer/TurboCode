@@ -2,6 +2,8 @@
 // evaluated, so these defaults have to exist before the import below.
 import './env'
 
+import { watch, type FSWatcher } from 'node:fs'
+import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import { compactionThreshold } from '../../common/src/constants/compaction-policy'
@@ -62,9 +64,20 @@ import type {
 } from './protocol'
 import { isInterruptedRunState } from './recovery'
 import { createVaultSecretStore } from './secure-store'
+import {
+  buildBranchState,
+  buildThreadExport,
+  matchThread,
+  type ExportFormat,
+  type ThreadSearchResult,
+} from './session-tools'
 import { ThreadStore } from './sessions'
 import { TerminalRunner } from './terminal'
-import { listWorkspaceFiles, readWorkspaceFile } from './workspace'
+import {
+  listWorkspaceFiles,
+  readWorkspaceFile,
+  resolveWorkspaceFile,
+} from './workspace'
 
 /**
  * The desktop host for the TurboCode agent harness.
@@ -130,6 +143,9 @@ export class HarnessHost {
     string,
     { input: RunTurnInput; previousRun: RunState | null }
   >()
+  private workspaceWatcher: FSWatcher | null = null
+  private watchedCwd: string | null = null
+  private filesChangedTimer: ReturnType<typeof setTimeout> | null = null
   private readonly terminal: TerminalRunner
   private mcpServers: Record<string, MCPConfig> = {}
   private readonly mcpReady: Promise<void>
@@ -200,6 +216,7 @@ export class HarnessHost {
 
   /** Stop anything the app started before it closes. */
   dispose(): void {
+    this.stopWatching()
     this.terminal.killAll()
   }
 
@@ -287,6 +304,51 @@ export class HarnessHost {
     return readWorkspaceFile(input.cwd, input.path)
   }
 
+  /** Resolve a workspace file after checking it is inside the folder. */
+  resolveFileForOpen(input: { cwd: string; path: string }): Promise<string> {
+    return resolveWorkspaceFile(input.cwd, input.path)
+  }
+
+  /** Watch the open folder for external changes; null stops watching. */
+  async watchFiles(input: { cwd: string | null }): Promise<void> {
+    this.stopWatching()
+    const raw = input.cwd?.trim()
+    if (!raw) return
+    const root = path.resolve(raw)
+    const stat = await fs.stat(root).catch(() => null)
+    if (!stat?.isDirectory()) return
+
+    const ignored = (filename: unknown) =>
+      /(^|[\\/])(node_modules|\.git|dist|build|out|\.next|\.nuxt|\.cache|coverage|\.venv|venv|__pycache__|target)([\\/]|$)/.test(
+        String(filename ?? ''),
+      )
+    const start = (recursive: boolean) => {
+      const watcher = watch(
+        root,
+        recursive ? { recursive: true } : {},
+        (_event, filename) => {
+          if (ignored(filename)) return
+          this.scheduleFilesChanged(root)
+        },
+      )
+      watcher.on('error', () => {
+        if (this.workspaceWatcher === watcher) this.stopWatching()
+      })
+      this.workspaceWatcher = watcher
+      this.watchedCwd = root
+    }
+
+    try {
+      start(true)
+    } catch {
+      try {
+        start(false)
+      } catch {
+        this.stopWatching()
+      }
+    }
+  }
+
   async listThreads(): Promise<ThreadView[]> {
     const records = await this.threads.list()
     const views: ThreadView[] = []
@@ -316,6 +378,71 @@ export class HarnessHost {
 
   async renameThread(input: { threadId: string; title: string }): Promise<void> {
     await this.threads.rename(input.threadId, input.title)
+  }
+
+  /** Search titles and visible message text across saved conversations. */
+  async searchThreads(input: { query: string; limit?: number }): Promise<ThreadSearchResult[]> {
+    const query = String(input.query ?? '').trim()
+    if (!query) return []
+    const limit =
+      typeof input.limit === 'number' && Number.isFinite(input.limit)
+        ? Math.min(100, Math.max(1, Math.floor(input.limit)))
+        : 50
+    const records = await this.threads.list()
+    const results: ThreadSearchResult[] = []
+    for (const record of records) {
+      const state = await this.threads.get(record.id)
+      const match = matchThread(state, record.title, query)
+      if (!match) continue
+      results.push({
+        threadId: record.id,
+        title: record.title,
+        updatedAt: record.updatedAt,
+        messageCount: ThreadStore.messageCount(state),
+        ...match,
+      })
+    }
+    results.sort(
+      (a, b) =>
+        Number(b.titleMatch) - Number(a.titleMatch) ||
+        b.updatedAt.localeCompare(a.updatedAt),
+    )
+    return results.slice(0, limit)
+  }
+
+  /** Build the saved conversation as Markdown or JSON for export. */
+  async exportThread(input: {
+    threadId: string
+    format?: ExportFormat
+  }): Promise<{ filename: string; content: string; format: ExportFormat }> {
+    const threadId = input.threadId?.trim()
+    if (!threadId) throw new Error('A conversation is needed to export.')
+    const record = (await this.threads.list()).find((entry) => entry.id === threadId)
+    if (!record) throw new Error('That conversation no longer exists.')
+    const state = await this.threads.get(threadId)
+    return buildThreadExport(record, state, input.format === 'json' ? 'json' : 'markdown')
+  }
+
+  /** Copy saved history up to a message boundary into a new conversation. */
+  async branchThread(input: {
+    threadId: string
+    messageIndex: number
+    includeMessage: boolean
+  }): Promise<{ threadId: string; title: string }> {
+    const sourceId = input.threadId?.trim()
+    if (!sourceId) throw new Error('A conversation is needed to branch.')
+    if (this.running.has(sourceId)) {
+      throw new Error('Stop the turn before branching this conversation.')
+    }
+    const record = (await this.threads.list()).find((entry) => entry.id === sourceId)
+    if (!record) throw new Error('That conversation no longer exists.')
+    const source = await this.threads.get(sourceId)
+    if (!source) throw new Error('This conversation has no saved messages to branch from.')
+    const state = buildBranchState(source, input.messageIndex, input.includeMessage === true)
+    const title = `Branch: ${record.title}`.slice(0, 120)
+    const created = await this.threads.create({ title, cwd: record.cwd })
+    await this.threads.save(created.id, state, { cwd: record.cwd, title })
+    return { threadId: created.id, title }
   }
 
   async removeThread(input: { threadId: string }): Promise<void> {
@@ -359,6 +486,27 @@ export class HarnessHost {
     this.running
       .get(threadId)
       ?.abort(new Error('Stopped by the user.'))
+  }
+
+  private scheduleFilesChanged(root: string): void {
+    if (this.watchedCwd !== root) return
+    if (this.filesChangedTimer) clearTimeout(this.filesChangedTimer)
+    this.filesChangedTimer = setTimeout(() => {
+      this.filesChangedTimer = null
+      if (this.watchedCwd !== root) return
+      this.emit({ type: 'files-changed', cwd: root })
+    }, 200)
+    ;(this.filesChangedTimer as unknown as { unref?: () => void }).unref?.()
+  }
+
+  private stopWatching(): void {
+    if (this.filesChangedTimer) {
+      clearTimeout(this.filesChangedTimer)
+      this.filesChangedTimer = null
+    }
+    this.workspaceWatcher?.close()
+    this.workspaceWatcher = null
+    this.watchedCwd = null
   }
 
   /**

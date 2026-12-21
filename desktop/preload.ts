@@ -25,11 +25,16 @@ const bridge: DesktopBridge = {
 
   listFiles: (input) => ipcRenderer.invoke('files:list', input),
   readFile: (input) => ipcRenderer.invoke('files:read', input),
+  openFileExternal: (input) => ipcRenderer.invoke('files:open-external', input),
+  watchFiles: (input) => ipcRenderer.invoke('files:watch', input),
 
   listThreads: () => ipcRenderer.invoke('threads:list'),
+  searchThreads: (input) => ipcRenderer.invoke('threads:search', input),
   loadThread: (input) => ipcRenderer.invoke('threads:load', input),
   renameThread: (input) => ipcRenderer.invoke('threads:rename', input),
   removeThread: (input) => ipcRenderer.invoke('threads:remove', input),
+  exportThread: (input) => ipcRenderer.invoke('threads:export', input),
+  branchThread: (input) => ipcRenderer.invoke('threads:branch', input),
 
   runTurn: (input) => ipcRenderer.invoke('harness:run', input),
   retryLastTurn: (input) => ipcRenderer.invoke('harness:retry', input),

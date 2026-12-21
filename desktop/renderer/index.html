@@ -23,6 +23,11 @@
       <aside class="sidebar">
         <button id="new-thread" class="new-thread"><span>New chat</span><kbd>Ctrl N</kbd></button>
         <div class="sidebar-label">History</div>
+        <form id="thread-search-form" class="thread-search">
+          <input id="thread-search" type="search" placeholder="Search conversations" spellcheck="false" autocomplete="off" aria-label="Search conversations" />
+          <button id="clear-thread-search" type="button" title="Clear search" aria-label="Clear search" hidden>✕</button>
+        </form>
+        <ul id="thread-search-results" class="thread-list search-results" hidden></ul>
         <ul id="thread-list" class="thread-list"></ul>
         <section id="checkpoints-section" class="checkpoints-section" hidden>
           <div class="sidebar-label">Checkpoints</div>
@@ -88,6 +93,7 @@
     <dialog id="viewer" class="viewer">
       <header class="settings-head">
         <h2 id="viewer-title">File</h2>
+        <button id="open-external" type="button" class="ghost viewer-open" title="Open in system editor">Open in system editor</button>
         <button id="close-viewer" class="icon-button" aria-label="Close">✕</button>
       </header>
       <p id="viewer-note" class="viewer-note" hidden></p>
