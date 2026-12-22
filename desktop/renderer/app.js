@@ -1838,7 +1838,10 @@ const applySetupImport = async () => {
         ids.includes(item.id) &&
         state.setupImportResults.get(item.id)?.status === 'imported',
     )
-    if (changedMcp) await refreshMcp()
+    if (changedMcp) {
+      await refreshMcp()
+      void checkUncheckedMcp()
+    }
   } catch (error) {
     state.setupImportError = String(error?.message ?? error)
   } finally {
@@ -2091,9 +2094,9 @@ const checkUncheckedMcp = async () => {
 }
 
 const refreshMcp = async () => {
+  // Listing saved servers only; probing one needs an explicit user action.
   state.mcp = await api.listMcpServers().catch(() => [])
   renderMcp()
-  void checkUncheckedMcp()
 }
 
 /* ---------------------------------------------------------------- threads */

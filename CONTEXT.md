@@ -566,6 +566,7 @@ the terminal.
 | D25 | Copy as Markdown exports through the host in main and writes the system clipboard there | Reuses the existing Markdown export builder, avoids renderer clipboard permissions, and keeps the same content for the title-bar copy button, history copy button and `/copy` command. |
 | D26 | Conversation switching is blocked while a turn runs, and Stop aborts the tracked running thread | A stream has one live transcript surface and no per-event thread id, so blocking New chat, thread open and deleting the running conversation keeps the live view and pending questions with their turn; a separate turn thread id makes Stop target the turn. Per-thread background rendering remains a larger follow-up. |
 | D27 | A running conversation is claimed before the first await, and closing or reloading stops every active controller | The claim stops a second call for the same thread from overwriting the running controller; `stopAll` aborts in-flight setup and active turns and releases pending questions; the app menu omits Reload and reload keys are blocked, and a renderer reload still stops turns in main. |
+| D28 | Saved MCP servers load as `Not checked` until the user acts | Launch and refresh list saved entries only; probing a stdio command or remote HTTP/SSE server starts from the Check button, adding a server or importing one, so startup makes no background check traffic. |
 
 ---
 
@@ -765,6 +766,14 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
   waiting question), `bun test harness/__tests__/host-retry.test.ts
   harness/__tests__/cleanup.test.ts` 8 pass, `bun run --cwd=desktop build` exit 0. Not viewed
   in a live Electron window; menu and reload keys were not exercised in Electron.
+
+- 2026-12-22 — Desktop audit candidate 3: stop automatic MCP checks at launch. `refreshMcp` now
+  only lists and draws saved servers; it no longer starts `checkUncheckedMcp`, so launch makes
+  no probe calls and saved servers show `Not checked`. Probing still starts from the Check
+  button, adding a server, and importing setup items. Renderer checks: `cd desktop && bun test
+  harness/__tests__/renderer.test.ts` 31 pass (updated MCP test asserts no probe at launch and
+  checks a server only after its Check button is pressed); `bun run --cwd=desktop build` exit
+  0. Live Electron window not checked.
 
 - 2026-12-21 — Desktop productivity features (12 requested): live retry status for dropped streams,
   todo checklist panel, clickable follow-up chips, interactive `ask_user` form, search history

@@ -1744,7 +1744,7 @@ test('refreshes the file tree for external changes and opens a file in the syste
   expect(bridge.calls.watchFiles?.at(-1)).toEqual({ cwd: null })
 })
 
-test('saves MCP env values and headers, checks servers and shows status and tools', async () => {
+test('saves MCP env values and headers, checks servers only on request, and shows status and tools', async () => {
   const base = [
     {
       name: 'notes',
@@ -1792,20 +1792,30 @@ test('saves MCP env values and headers, checks servers and shows status and tool
   await renderer.flush(40)
   const doc = renderer.document
 
-  // Only the untested server is checked automatically at startup.
-  expect(bridge.calls.checkMcpServer).toHaveLength(1)
-  expect(bridge.calls.checkMcpServer?.[0]).toEqual({ name: 'notes' })
+  // Launch lists saved servers without probing any of them.
+  expect(bridge.calls.listMcpServers).toHaveLength(1)
+  expect(bridge.calls.checkMcpServer).toBeUndefined()
 
   const list = doc.getElementById('mcp-list')!
   const shown = norm(list)
-  expect(shown).toContain('Ready · 2 tools · 32 ms')
-  expect(shown).toContain('search_notes')
-  expect(shown).toContain('Search saved notes')
+  expect(shown).toContain('Not checked')
   expect(shown).toContain('Env: NOTES_TOKEN')
   expect(shown).toContain('Headers: Authorization')
   expect(shown).toContain('Failed: Connection refused')
   expect(shown).not.toContain('saved-token')
   expect(shown).not.toContain('Bearer old')
+
+  const notesRow = list
+    .querySelectorAll('li')
+    .find((item) => norm(item).includes('notes'))!
+  await findButton(notesRow, 'Check').click()
+  await renderer.flush(40)
+  expect(bridge.calls.checkMcpServer).toHaveLength(1)
+  expect(bridge.calls.checkMcpServer?.[0]).toEqual({ name: 'notes' })
+  const checked = norm(list)
+  expect(checked).toContain('Ready · 2 tools · 32 ms')
+  expect(checked).toContain('search_notes')
+  expect(checked).toContain('Search saved notes')
 
   const brokenRow = list
     .querySelectorAll('li')
