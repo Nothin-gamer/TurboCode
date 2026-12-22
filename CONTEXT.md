@@ -1302,3 +1302,29 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
 4. **`.exe` flavour** — installer only, or installer plus portable, as the current shell does?
 5. **Session storage location** — `%APPDATA%` via Electron `userData`, or alongside the
    project being worked on?
+
+---
+
+## 12. Ranked remaining follow-ups
+
+Recorded 2026-12-22 after the audit candidates. None of these are started yet.
+
+1. **Verify the desktop window live in Electron.** No interface change was seen in a running
+   window. Candidate 12 made the window frameless, so a broken control would block minimize,
+   maximize or close; also check window restore, focus rings, code-block Copy, dotfile rows
+   and the Other box.
+2. **Keep a live turn per conversation instead of blocking navigation.** Candidate 1 blocks
+   New chat, thread open and delete while a turn runs (D26). Long turns block history work.
+3. **Run one end-to-end pass with a real provider, a local model server, the packaged exe and
+   the native dialogs.** Hosted rows in `PROVIDERS.md`, the packaged smoke test, the save
+   dialog and open-in-editor were never exercised in this tree.
+4. **Cap saved history growth.** Image bytes live inside thread files with no size or count
+   cap, so long conversations slow list, search and open and grow the data folder.
+5. **Remove parked `turbocode.com` strings from shared prompt copy in the bundle.** The
+   desktop is local-only and those prompts still point at a dead domain.
+6. **Close the durability gaps in recovery.** A crash before the first snapshot leaves no
+   saved state, and terminal command side effects are not checkpointed.
+7. **Fix the known failing repository checks.** base2 branding, missing `pg-pool`, house-ad
+   width and 22 CLI tests fail now, so new breakage hides in the noise.
+8. **Settle the open product questions in §11 when the owner decides.** Update channel,
+   local-model defaults, installer flavour and session folder are choices, not defects.
