@@ -1,12 +1,21 @@
+import { randomUUID } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 
 import type { ByokSecretStore } from '../../sdk/src/byok'
 
+type VaultCipher = Pick<
+  typeof import('electron').safeStorage,
+  'isEncryptionAvailable' | 'encryptString' | 'decryptString'
+>
+
 // Resolved on use, not on load: harness checks run outside a window where the
 // keychain module is absent.
-const keychain = () =>
+const platformKeychain = () =>
   (require('electron') as typeof import('electron')).safeStorage
+
+const vaultDamagedMessage =
+  'The saved credentials file is damaged or unreadable. Fix or move credentials.vault, then try again.'
 
 /**
  * Provider keys at rest, protected by the operating system.
@@ -18,9 +27,14 @@ const keychain = () =>
  * There is deliberately no plaintext fallback. If the OS cannot encrypt, the
  * app refuses to store a key rather than writing one in the clear.
  */
-export function createVaultSecretStore(vaultDir: string): ByokSecretStore {
+export function createVaultSecretStore(
+  vaultDir: string,
+  options: { cipher?: VaultCipher } = {},
+): ByokSecretStore {
   const vaultPath = path.join(vaultDir, 'credentials.vault')
+  const keychain = () => options.cipher ?? platformKeychain()
   let loaded = false
+  let loading: Promise<void> | null = null
   let entries: Record<string, string> = {}
   let queue: Promise<unknown> = Promise.resolve()
 
@@ -32,30 +46,64 @@ export function createVaultSecretStore(vaultDir: string): ByokSecretStore {
     }
   }
 
+  const readVault = async () => {
+    let raw: string
+    try {
+      raw = await fs.readFile(vaultPath, 'utf8')
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        entries = {}
+        return
+      }
+      throw new Error(vaultDamagedMessage)
+    }
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(raw)
+    } catch {
+      throw new Error(vaultDamagedMessage)
+    }
+    if (
+      !parsed ||
+      typeof parsed !== 'object' ||
+      Array.isArray(parsed) ||
+      Object.values(parsed as Record<string, unknown>).some(
+        (value) => typeof value !== 'string',
+      )
+    ) {
+      throw new Error(vaultDamagedMessage)
+    }
+    entries = { ...(parsed as Record<string, string>) }
+  }
+
+  // `loaded` turns true only after a successful read. A failed read leaves the
+  // store unloaded, so later calls retry instead of writing an empty vault.
   const load = async () => {
     if (loaded) return
-    loaded = true
-    try {
-      const raw = await fs.readFile(vaultPath, 'utf8')
-      const parsed = JSON.parse(raw)
-      entries =
-        parsed && typeof parsed === 'object'
-          ? (parsed as Record<string, string>)
-          : {}
-    } catch (error) {
-      const code = (error as NodeJS.ErrnoException).code
-      if (code !== 'ENOENT') throw error
-      entries = {}
+    if (!loading) {
+      loading = readVault()
+        .then(() => {
+          loaded = true
+        })
+        .finally(() => {
+          loading = null
+        })
     }
+    await loading
   }
 
   // Writes are serialized and atomic: a crash mid-write must never leave a
   // half-rewritten vault behind.
   const persist = async () => {
     await fs.mkdir(vaultDir, { recursive: true })
-    const temporary = `${vaultPath}.${process.pid}.tmp`
-    await fs.writeFile(temporary, JSON.stringify(entries), { mode: 0o600 })
-    await fs.rename(temporary, vaultPath)
+    const temporary = `${vaultPath}.${process.pid}.${randomUUID().slice(0, 8)}.tmp`
+    try {
+      await fs.writeFile(temporary, JSON.stringify(entries), { mode: 0o600 })
+      await fs.rename(temporary, vaultPath)
+    } catch (error) {
+      await fs.rm(temporary, { force: true }).catch(() => {})
+      throw error
+    }
   }
 
   const serialized = <T>(operation: () => Promise<T>): Promise<T> => {

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -109,4 +109,40 @@ test('a hand-broken file means no servers instead of a failed start', async () =
   )
   const loaded = await loadMcpServers(dir)
   expect(Object.keys(loaded)).toEqual(['ok'])
+})
+
+test('refuses to overwrite a damaged mcp.json and writes atomically', async () => {
+  const dir = await dataDir()
+  const file = path.join(dir, 'mcp.json')
+  await writeFile(file, '{ not json', 'utf8')
+  expect(await loadMcpServers(dir)).toEqual({})
+
+  await expect(
+    addMcpServer(dir, { name: 'notes', type: 'stdio', command: 'bun' }),
+  ).rejects.toThrow(/damaged/)
+  expect(await readFile(file, 'utf8')).toBe('{ not json')
+  await expect(removeMcpServer(dir, 'notes')).rejects.toThrow(/damaged/)
+  expect(await readFile(file, 'utf8')).toBe('{ not json')
+  expect(await readdir(dir)).toEqual(['mcp.json'])
+
+  // A file with one bad entry still loads for startup, but saving would drop
+  // that entry, so a write refuses it as well.
+  const partial = JSON.stringify({
+    mcpServers: {
+      ok: { type: 'stdio', command: 'run' },
+      bad: { nope: true },
+    },
+  })
+  await writeFile(file, partial, 'utf8')
+  expect(Object.keys(await loadMcpServers(dir))).toEqual(['ok'])
+  await expect(
+    addMcpServer(dir, { name: 'notes', type: 'stdio', command: 'bun' }),
+  ).rejects.toThrow(/damaged/)
+  expect(await readFile(file, 'utf8')).toBe(partial)
+  expect(await readdir(dir)).toEqual(['mcp.json'])
+
+  // A valid save leaves only mcp.json behind; the temporary file is renamed.
+  await writeFile(file, JSON.stringify({ mcpServers: {} }), 'utf8')
+  await addMcpServer(dir, { name: 'notes', type: 'stdio', command: 'bun' })
+  expect(await readdir(dir)).toEqual(['mcp.json'])
 })

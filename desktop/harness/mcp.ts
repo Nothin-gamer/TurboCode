@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
@@ -148,6 +149,42 @@ export const toView = (
   }
 }
 
+const mcpDamagedMessage =
+  'The saved MCP server file is damaged. Fix or move mcp.json in the app data folder, then try again.'
+
+type ParsedMcpFile = {
+  servers: Record<string, MCPConfig>
+  damaged: boolean
+}
+
+const parseMcpFile = (raw: string): ParsedMcpFile => {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    return { servers: {}, damaged: true }
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return { servers: {}, damaged: true }
+  }
+  const record = (parsed as { mcpServers?: unknown }).mcpServers
+  if (record === undefined && Object.keys(parsed).length === 0) {
+    return { servers: {}, damaged: false }
+  }
+  if (!record || typeof record !== 'object' || Array.isArray(record)) {
+    return { servers: {}, damaged: true }
+  }
+
+  const servers: Record<string, MCPConfig> = {}
+  let damaged = false
+  for (const [name, value] of Object.entries(record as Record<string, unknown>)) {
+    const result = mcpConfigSchema.safeParse(value)
+    if (result.success) servers[name] = result.data
+    else damaged = true
+  }
+  return { servers, damaged }
+}
+
 export async function loadMcpServers(dataDir: string): Promise<Record<string, MCPConfig>> {
   let raw: string
   try {
@@ -155,28 +192,23 @@ export async function loadMcpServers(dataDir: string): Promise<Record<string, MC
   } catch {
     return {}
   }
+  // A hand-edited file with a syntax error must not brick the app; keep the
+  // file as it is and run without servers until it is fixed.
+  return parseMcpFile(raw).servers
+}
 
-  let parsed: unknown
+/** Reads the file for a write and refuses to rewrite a damaged or partial file. */
+async function readMcpForWrite(dataDir: string): Promise<Record<string, MCPConfig>> {
+  let raw: string
   try {
-    parsed = JSON.parse(raw)
-  } catch {
-    // A hand-edited file with a syntax error must not brick the app; keep the
-    // file as it is and run without servers until it is fixed.
-    return {}
+    raw = await fs.readFile(mcpFile(dataDir), 'utf8')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {}
+    throw new Error(mcpDamagedMessage)
   }
-
-  const record =
-    parsed && typeof parsed === 'object' && 'mcpServers' in parsed
-      ? (parsed as { mcpServers?: unknown }).mcpServers
-      : {}
-  if (!record || typeof record !== 'object') return {}
-
-  const servers: Record<string, MCPConfig> = {}
-  for (const [name, value] of Object.entries(record as Record<string, unknown>)) {
-    const result = mcpConfigSchema.safeParse(value)
-    if (result.success) servers[name] = result.data
-  }
-  return servers
+  const parsed = parseMcpFile(raw)
+  if (parsed.damaged) throw new Error(mcpDamagedMessage)
+  return parsed.servers
 }
 
 async function writeMcpServers(
@@ -184,19 +216,28 @@ async function writeMcpServers(
   servers: Record<string, MCPConfig>,
 ): Promise<void> {
   await fs.mkdir(dataDir, { recursive: true })
-  await fs.writeFile(
-    mcpFile(dataDir),
-    `${JSON.stringify({ mcpServers: servers }, null, 2)}\n`,
-    'utf8',
-  )
+  const file = mcpFile(dataDir)
+  const temporary = `${file}.${process.pid}.${randomUUID().slice(0, 8)}.tmp`
+  try {
+    await fs.writeFile(
+      temporary,
+      `${JSON.stringify({ mcpServers: servers }, null, 2)}\n`,
+      'utf8',
+    )
+    await fs.rename(temporary, file)
+  } catch (error) {
+    await fs.rm(temporary, { force: true }).catch(() => {})
+    throw error
+  }
 }
 
 export async function addMcpServer(
   dataDir: string,
   input: McpServerInput,
 ): Promise<Record<string, MCPConfig>> {
-  const servers = await loadMcpServers(dataDir)
-  servers[input.name.trim()] = toConfig(input)
+  const config = toConfig(input)
+  const servers = await readMcpForWrite(dataDir)
+  servers[input.name.trim()] = config
   await writeMcpServers(dataDir, servers)
   return servers
 }
@@ -205,7 +246,7 @@ export async function removeMcpServer(
   dataDir: string,
   name: string,
 ): Promise<Record<string, MCPConfig>> {
-  const servers = await loadMcpServers(dataDir)
+  const servers = await readMcpForWrite(dataDir)
   delete servers[name]
   await writeMcpServers(dataDir, servers)
   return servers

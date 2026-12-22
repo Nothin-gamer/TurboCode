@@ -574,6 +574,7 @@ the terminal.
 | D33 | Local OpenAI-compatible providers accept a blank API key, and the composer remembers the selected provider by id | Blank keys become the `local` placeholder in the renderer, the main IPC handler and the host; the key field placeholder explains when a key can stay blank; composer options show `name · model` so same-model providers differ; `turbocode.connection` stores the chosen id, restores it on boot, and falls back to the first provider when the saved id is gone. |
 | D34 | Terminal stop ends the whole process tree and keeps the terminal busy until the old child closes | `TerminalRunner` runs each command as an `ActiveCommand` entry; on Windows kill uses `taskkill /pid <pid> /T /F` (with `child.kill()` fallback), and on POSIX it signals the detached process group; `kill` marks the entry stopping and leaves it in the map, and the `close` handler only cleans up and emits `terminal-exit` when the map still holds that exact entry. |
 | D35 | Turn checkpoints flush to disk after each file-editing tool and update one record per turn | The turn keeps one checkpoint id, writes changed captured files after each edit tool result through a serialized queue, skips unchanged signatures, removes the record if all files return to their pre-turn content, and `CheckpointStore.save` accepts an existing id with fresh blob names and prunes old blobs after the metadata swap. |
+| D36 | Damaged MCP and vault files are never overwritten, and both writes are atomic | `loadMcpServers` still starts empty on a bad file, but `addMcpServer`/`removeMcpServer` read strictly and refuse to rewrite a file that is unparseable, has a bad shape or contains entries the schema drops; MCP writes use a unique temp file and rename. The vault marks itself loaded only after a successful read, dedupes concurrent loads, rejects get/set/delete on a damaged or unreadable file without touching it, retries the read after the file is fixed, and writes through a unique temp file; an optional cipher lets tests run without Electron. |
 
 ---
 
@@ -880,6 +881,25 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
   disk through a second host while the turn is still running, then finishes the turn and
   reverts the file from the second host), `bun run --cwd=desktop build` exit 0. Live Electron
   window not checked.
+
+- 2026-12-22 — Desktop audit candidate 11: fail safe on damaged MCP and vault files. `mcp.ts`
+  now parses the file into servers plus a damaged flag: `loadMcpServers` stays tolerant so
+  startup still runs with no servers, but `addMcpServer` and `removeMcpServer` use a strict
+  read that rejects a present file when it is unreadable, not valid JSON, lacks a usable
+  `mcpServers` object, or has entries the schema would drop, so the file is never rewritten
+  from an empty or partial view. MCP writes now use a unique temp file and rename, removing
+  the temp file on failure. `secure-store.ts` now only sets `loaded` after a successful read,
+  shares one in-flight load, validates that the parsed vault is a plain object of strings,
+  and leaves the store unloaded after a failure so later calls retry; `get`, `set` and
+  `delete` reject with a damaged/unreadable message while the file stays untouched, and
+  writes use a unique temp file. `createVaultSecretStore` accepts an optional `cipher` so
+  checks can run without Electron. Checks: `cd desktop && bun test
+  harness/__tests__/mcp.test.ts harness/__tests__/secure-store.test.ts` 6 pass (new MCP test
+  covers corrupt JSON, a partial invalid file and atomic save leftovers; new vault test
+  covers rejected get/set/delete on a damaged file, an untouched file, repair then reload
+  keeping the old key, and no leftover temp files), `bun test
+  harness/__tests__/mcp-real.test.ts` 3 pass, `bun run --cwd=desktop build` exit 0. Live
+  Electron window not checked.
 
 - 2026-12-21 — Desktop productivity features (12 requested): live retry status for dropped streams,
   todo checklist panel, clickable follow-up chips, interactive `ask_user` form, search history
