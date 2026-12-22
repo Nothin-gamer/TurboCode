@@ -6,20 +6,27 @@ import { spawn, type ChildProcess } from 'node:child_process'
  * Each command is a separate child process in the conversation's working folder,
  * streamed back through the same event channel the harness uses. Output is capped
  * so a runaway command (`yes`, a chatty build) cannot fill memory one line at a
- * time, and `kill` stops whatever is still running.
+ * time, and `kill` stops whatever is still running, including child processes.
  */
 
 export type TerminalEvent =
   | { type: 'terminal-output'; id: string; chunk: string }
   | { type: 'terminal-exit'; id: string; exitCode: number | null }
 
+type ActiveCommand = {
+  child: ChildProcess
+  output: number
+  pending: string
+  timer: NodeJS.Timeout | null
+  stopping: boolean
+}
+
 const MAX_OUTPUT = 300_000
 const FLUSH_MS = 24
 
 export class TerminalRunner {
   private readonly emit: (event: TerminalEvent) => void
-  private readonly running = new Map<string, ChildProcess>()
-  private readonly output = new Map<string, number>()
+  private readonly running = new Map<string, ActiveCommand>()
 
   constructor(emit: (event: TerminalEvent) => void) {
     this.emit = emit
@@ -40,32 +47,34 @@ export class TerminalRunner {
           cwd: input.cwd,
           windowsHide: true,
         })
-      : spawn('/bin/sh', ['-lc', input.command], { cwd: input.cwd })
+      : spawn('/bin/sh', ['-lc', input.command], { cwd: input.cwd, detached: true })
 
-    this.running.set(input.id, child)
-    this.output.set(input.id, 0)
-
-    let pending = ''
-    let timer: NodeJS.Timeout | null = null
+    const entry: ActiveCommand = {
+      child,
+      output: 0,
+      pending: '',
+      timer: null,
+      stopping: false,
+    }
+    this.running.set(input.id, entry)
 
     const flush = () => {
-      timer = null
-      if (!pending) return
-      this.emit({ type: 'terminal-output', id: input.id, chunk: pending })
-      pending = ''
+      entry.timer = null
+      if (!entry.pending) return
+      this.emit({ type: 'terminal-output', id: input.id, chunk: entry.pending })
+      entry.pending = ''
     }
 
     const push = (text: string) => {
-      const seen = this.output.get(input.id) ?? 0
-      if (seen >= MAX_OUTPUT) return
-      const room = MAX_OUTPUT - seen
+      if (entry.output >= MAX_OUTPUT) return
+      const room = MAX_OUTPUT - entry.output
       const slice = text.length > room ? text.slice(0, room) : text
-      this.output.set(input.id, seen + slice.length)
-      pending += slice
-      if (seen + slice.length >= MAX_OUTPUT) {
-        pending += '\n[output truncated]\n'
+      entry.output += slice.length
+      entry.pending += slice
+      if (entry.output >= MAX_OUTPUT) {
+        entry.pending += '\n[output truncated]\n'
       }
-      if (!timer) timer = setTimeout(flush, FLUSH_MS)
+      if (!entry.timer) entry.timer = setTimeout(flush, FLUSH_MS)
     }
 
     child.stdout?.setEncoding('utf8')
@@ -78,10 +87,13 @@ export class TerminalRunner {
     })
 
     child.on('close', (code) => {
-      if (timer) clearTimeout(timer)
+      if (entry.timer) clearTimeout(entry.timer)
+      entry.timer = null
+      // The terminal entry stays until its own child closes, so a late close
+      // from an older command can never clear a newer command's state.
+      if (this.running.get(input.id) !== entry) return
       flush()
       this.running.delete(input.id)
-      this.output.delete(input.id)
       this.emit({ type: 'terminal-exit', id: input.id, exitCode: code })
     })
 
@@ -89,13 +101,46 @@ export class TerminalRunner {
   }
 
   kill(id: string): void {
-    const child = this.running.get(id)
-    if (!child) return
-    child.kill()
-    this.running.delete(id)
+    const entry = this.running.get(id)
+    if (!entry || entry.stopping) return
+    entry.stopping = true
+    this.terminate(entry.child)
+    // Keep the running entry until the close event fires. That blocks a new
+    // command on this id until the old process tree is gone and its exit is sent.
   }
 
   killAll(): void {
     for (const id of [...this.running.keys()]) this.kill(id)
+  }
+
+  private terminate(child: ChildProcess): void {
+    if (process.platform === 'win32') {
+      if (typeof child.pid !== 'number') {
+        child.kill()
+        return
+      }
+      // cmd.exe starts the real command as a child, so killing only cmd.exe
+      // leaves the command running. taskkill /T ends the whole process tree.
+      const killer = spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], {
+        windowsHide: true,
+        stdio: 'ignore',
+      })
+      killer.on('error', () => {
+        if (child.exitCode === null) child.kill()
+      })
+      killer.on('exit', (code) => {
+        if (code !== 0 && child.exitCode === null) child.kill()
+      })
+      return
+    }
+    if (typeof child.pid === 'number') {
+      try {
+        process.kill(-child.pid, 'SIGTERM')
+        return
+      } catch {
+        // Fall through to the direct child signal.
+      }
+    }
+    child.kill()
   }
 }

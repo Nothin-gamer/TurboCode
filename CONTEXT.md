@@ -572,6 +572,7 @@ the terminal.
 | D31 | Session mutations run through one per-store queue with unique temp files, and damaged history files are skipped | `ThreadStore` queues `create`/`save`/`rename`/`remove` so snapshot and final saves cannot share a temp name; atomic writes use a process and UUID suffix and remove the temp file on failure; malformed index entries are dropped and a missing or corrupt index lists as empty; host list and search skip damaged thread files, load shows a plain damaged-history message, and renderer open and boot survive refresh or load errors. |
 | D32 | Rename and destructive confirmations use one in-app dialog with inline errors | `#action-dialog` replaces `window.prompt` for thread rename and `window.confirm` for deletes; rename validates a non-empty title; thread delete, provider remove and MCP server remove ask first, show a busy label, keep errors in the dialog, and ignore Escape, backdrop and Cancel while the request runs; the test DOM no longer supplies prompt or confirm. |
 | D33 | Local OpenAI-compatible providers accept a blank API key, and the composer remembers the selected provider by id | Blank keys become the `local` placeholder in the renderer, the main IPC handler and the host; the key field placeholder explains when a key can stay blank; composer options show `name · model` so same-model providers differ; `turbocode.connection` stores the chosen id, restores it on boot, and falls back to the first provider when the saved id is gone. |
+| D34 | Terminal stop ends the whole process tree and keeps the terminal busy until the old child closes | `TerminalRunner` runs each command as an `ActiveCommand` entry; on Windows kill uses `taskkill /pid <pid> /T /F` (with `child.kill()` fallback), and on POSIX it signals the detached process group; `kill` marks the entry stopping and leaves it in the map, and the `close` handler only cleans up and emits `terminal-exit` when the map still holds that exact entry. |
 
 ---
 
@@ -850,6 +851,20 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
   same-model labels; new host test for a blank-key OpenAI-compatible add and rejection of a
   blank OpenRouter key), `bun run --cwd=desktop build` exit 0. Live Electron window not
   checked.
+
+- 2026-12-22 — Desktop audit candidate 8: make terminal stop reliable. `TerminalRunner` now
+  stores each command as an active entry with its child process, output count, pending chunk,
+  timer and stopping flag. On Windows `kill` runs `taskkill /pid <pid> /T /F` to end the whole
+  command tree, falling back to `child.kill()` if taskkill cannot run or returns nonzero; on
+  POSIX the shell starts in its own process group and gets a group signal, with a direct child
+  signal fallback. `kill` no longer deletes the running entry; the entry stays until the
+  child's `close` event, so a new command on the same terminal id is refused while the old
+  process stops, and a late `close` from an older child cannot delete a newer entry or emit a
+  stale `terminal-exit`. Checks: `cd desktop && bun test harness/__tests__/terminal.test.ts`
+  3 pass (new test starts a child process that holds a timer, kills it, confirms the entry
+  stays busy and a second run is refused, waits for the exit, confirms the child process is
+  gone, then runs a second command on the same id and confirms both exits and the second
+  output), `bun run --cwd=desktop build` exit 0. Live Electron window not checked.
 
 - 2026-12-21 — Desktop productivity features (12 requested): live retry status for dropped streams,
   todo checklist panel, clickable follow-up chips, interactive `ask_user` form, search history
