@@ -222,6 +222,20 @@ export class CheckpointStore {
     return path.join(this.root, checkpointId)
   }
 
+  private async pruneBlobs(dir: string, keep: Set<string>): Promise<void> {
+    let entries: string[]
+    try {
+      entries = await fsp.readdir(dir)
+    } catch (error) {
+      if (isMissing(error)) return
+      throw error
+    }
+    for (const name of entries) {
+      if (name === META_FILE || keep.has(name) || !name.endsWith('.bin')) continue
+      await fsp.rm(path.join(dir, name), { force: true }).catch(() => {})
+    }
+  }
+
   private async readRecord(checkpointId: string): Promise<CheckpointRecord | null> {
     const dir = this.dirFor(checkpointId)
     try {
@@ -254,23 +268,33 @@ export class CheckpointStore {
     return records
   }
 
+  /**
+   * Writes a checkpoint record, or updates the record already created for the
+   * same turn when `id` is given. Each update uses fresh blob names, so a crash
+   * before the metadata swap leaves the previous record and its blobs readable.
+   */
   async save(input: {
+    id?: string
+    createdAt?: string
     threadId: string
     cwd: string
     prompt: string
     files: ChangedFile[]
   }): Promise<CheckpointView> {
-    const id = `cp_${randomUUID().replace(/-/g, '').slice(0, 16)}`
+    const id = input.id ?? `cp_${randomUUID().replace(/-/g, '').slice(0, 16)}`
+    const existing = input.id ? await this.readRecord(input.id) : null
     const dir = this.dirFor(id)
     await fsp.mkdir(dir, { recursive: true })
 
     const files: StoredFile[] = []
+    const keep = new Set<string>()
     for (let index = 0; index < input.files.length; index += 1) {
       const file = input.files[index]!
       let blob: string | null = null
       if (file.existed && file.before) {
-        blob = `${index}.bin`
+        blob = `${index}-${randomUUID().slice(0, 8)}.bin`
         await writeAtomic(path.join(dir, blob), file.before)
+        keep.add(blob)
       }
       files.push({
         path: file.path,
@@ -289,11 +313,16 @@ export class CheckpointStore {
       threadId: input.threadId,
       cwd: path.resolve(input.cwd),
       prompt: input.prompt.trim().slice(0, 160),
-      createdAt: new Date().toISOString(),
+      createdAt: existing?.createdAt ?? input.createdAt ?? new Date().toISOString(),
       files,
     }
     await writeAtomic(path.join(dir, META_FILE), JSON.stringify(record, null, 2))
+    await this.pruneBlobs(dir, keep)
     return toView(record)
+  }
+
+  async remove(checkpointId: string): Promise<void> {
+    await fsp.rm(this.dirFor(checkpointId), { recursive: true, force: true })
   }
 
   /** Checkpoints for one conversation, newest first. */

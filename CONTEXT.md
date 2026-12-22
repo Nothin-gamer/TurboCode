@@ -573,6 +573,7 @@ the terminal.
 | D32 | Rename and destructive confirmations use one in-app dialog with inline errors | `#action-dialog` replaces `window.prompt` for thread rename and `window.confirm` for deletes; rename validates a non-empty title; thread delete, provider remove and MCP server remove ask first, show a busy label, keep errors in the dialog, and ignore Escape, backdrop and Cancel while the request runs; the test DOM no longer supplies prompt or confirm. |
 | D33 | Local OpenAI-compatible providers accept a blank API key, and the composer remembers the selected provider by id | Blank keys become the `local` placeholder in the renderer, the main IPC handler and the host; the key field placeholder explains when a key can stay blank; composer options show `name · model` so same-model providers differ; `turbocode.connection` stores the chosen id, restores it on boot, and falls back to the first provider when the saved id is gone. |
 | D34 | Terminal stop ends the whole process tree and keeps the terminal busy until the old child closes | `TerminalRunner` runs each command as an `ActiveCommand` entry; on Windows kill uses `taskkill /pid <pid> /T /F` (with `child.kill()` fallback), and on POSIX it signals the detached process group; `kill` marks the entry stopping and leaves it in the map, and the `close` handler only cleans up and emits `terminal-exit` when the map still holds that exact entry. |
+| D35 | Turn checkpoints flush to disk after each file-editing tool and update one record per turn | The turn keeps one checkpoint id, writes changed captured files after each edit tool result through a serialized queue, skips unchanged signatures, removes the record if all files return to their pre-turn content, and `CheckpointStore.save` accepts an existing id with fresh blob names and prunes old blobs after the metadata swap. |
 
 ---
 
@@ -865,6 +866,20 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
   stays busy and a second run is refused, waits for the exit, confirms the child process is
   gone, then runs a second command on the same id and confirms both exits and the second
   output), `bun run --cwd=desktop build` exit 0. Live Electron window not checked.
+
+- 2026-12-22 — Desktop audit candidate 10: save file checkpoints during a turn. `HarnessHost`
+  now tracks file-editing tool calls by `toolCallId`; when the matching `tool_result` event
+  arrives it queues a checkpoint flush, so changed files reach disk before the turn ends. The
+  turn keeps one checkpoint id and serializes flushes through a promise queue; repeated
+  changed-file signatures skip rewrites, and when every captured file matches its pre-turn
+  hash again the record is removed. `CheckpointStore.save` accepts an optional existing `id`
+  and `createdAt`, keeps one record per turn, writes uniquely named blobs before the atomic
+  metadata swap, and prunes unreferenced blobs afterwards; `CheckpointStore.remove` deletes a
+  record directory. Checks: `cd desktop && bun test harness/__tests__/checkpoints.test.ts`
+  6 pass (new test pauses the second model call after one edit, confirms the checkpoint is on
+  disk through a second host while the turn is still running, then finishes the turn and
+  reverts the file from the second host), `bun run --cwd=desktop build` exit 0. Live Electron
+  window not checked.
 
 - 2026-12-21 — Desktop productivity features (12 requested): live retry status for dropped streams,
   todo checklist panel, clickable follow-up chips, interactive `ask_user` form, search history

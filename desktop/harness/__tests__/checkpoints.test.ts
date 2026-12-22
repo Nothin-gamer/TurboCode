@@ -99,6 +99,16 @@ const connect = async (host: HarnessHost) =>
     apiKey: 'mock-key',
   })
 
+const waitFor = async (check: () => boolean, timeoutMs = 10_000) => {
+  const started = Date.now()
+  while (!check()) {
+    if (Date.now() - started > timeoutMs) {
+      throw new Error('Timed out waiting for the checkpoint check.')
+    }
+    await new Promise((resolve) => setTimeout(resolve, 20))
+  }
+}
+
 test('snapshots an edited file before the write and restores it after a restart', async () => {
   const { workspace, dataDir } = await setup({
     'app.ts': 'export const value = 1\n',
@@ -312,3 +322,84 @@ test('a turn snapshot records a deleted file and restores it', async () => {
   expect(await readFile(path.join(workspace, 'old.txt'), 'utf8')).toBe('keep me\n')
   expect(await store.list('t_test')).toEqual([])
 })
+test('writes the checkpoint during the turn so a crash keeps undo', async () => {
+  const { workspace, dataDir } = await setup({
+    'app.ts': 'export const value = 1\n',
+  })
+  const events: HarnessEvent[] = []
+  let calls = 0
+  let releaseSecond: (response: Response) => void = () => {}
+  let released = false
+  globalThis.fetch = (async () => {
+    calls += 1
+    if (calls === 1) {
+      return toolCallChunk('str_replace', {
+        path: 'app.ts',
+        replacements: [
+          { oldString: 'export const value = 1', newString: 'export const value = 2' },
+        ],
+      })
+    }
+    return new Promise<Response>((resolve) => {
+      releaseSecond = resolve
+    })
+  }) as unknown as typeof fetch
+
+  const host = new HarnessHost({
+    dataDir,
+    emit: (event) => events.push(event),
+    secretStore: memorySecrets(),
+  })
+  const connection = await connect(host)
+  const turn = host.runTurn({
+    prompt: 'Bump the value.',
+    connectionId: connection.id,
+    cwd: workspace,
+  })
+
+  const release = () => {
+    if (released) return
+    released = true
+    releaseSecond(textChunk('Updated app.ts.'))
+  }
+
+  try {
+    await waitFor(() => events.some((event) => event.type === 'checkpoint'))
+    await waitFor(() => calls >= 2)
+    const early = events.find((event) => event.type === 'checkpoint')
+    if (!early || early.type !== 'checkpoint') {
+      throw new Error('Checkpoint event missing.')
+    }
+    const threadId = early.checkpoint.threadId
+    expect(events.some((event) => event.type === 'turn-end')).toBe(false)
+    expect(await readFile(path.join(workspace, 'app.ts'), 'utf8')).toBe(
+      'export const value = 2\n',
+    )
+
+    const relaunched = new HarnessHost({
+      dataDir,
+      emit: () => {},
+      secretStore: memorySecrets(),
+    })
+    const saved = await relaunched.listCheckpoints({ threadId })
+    expect(saved).toHaveLength(1)
+    expect(saved[0]!.files).toEqual([{ path: 'app.ts', change: 'modified' }])
+
+    release()
+    const result = await turn
+    expect(result.output.type).not.toBe('error')
+
+    const afterTurn = await relaunched.listCheckpoints({ threadId })
+    expect(afterTurn).toHaveLength(1)
+    const remaining = await relaunched.revertCheckpointFile({
+      checkpointId: afterTurn[0]!.id,
+      path: 'app.ts',
+    })
+    expect(remaining).toEqual([])
+    expect(await readFile(path.join(workspace, 'app.ts'), 'utf8')).toBe(
+      'export const value = 1\n',
+    )
+  } finally {
+    release()
+  }
+}, 30_000)

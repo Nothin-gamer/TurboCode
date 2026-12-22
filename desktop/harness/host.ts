@@ -879,23 +879,45 @@ export class HarnessHost {
         .catch(() => {})
     }
 
-    // File snapshots are captured before each editing tool runs, then kept
-    // only for paths that actually changed when the turn ends.
+    // File snapshots are captured before each editing tool runs. Each edit
+    // flushes the changed files so a crash during the turn still leaves undo.
     const turnFiles = new TurnCheckpoint(turnCwd)
+    const editingCalls = new Set<string>()
+    let fileCheckpointId: string | null = null
+    let fileCheckpointSignature = ''
+    let checkpointQueue: Promise<void> = Promise.resolve()
     const saveFileCheckpoint = async () => {
-      try {
-        const changed = await turnFiles.finish()
-        if (!changed.length) return
-        const saved = await this.checkpoints.save({
-          threadId: threadId!,
-          cwd: turnCwd,
-          prompt,
-          files: changed,
-        })
-        this.emit({ type: 'checkpoint', checkpoint: saved })
-      } catch (error) {
-        console.error('[checkpoint]', error)
+      const work = async () => {
+        try {
+          const changed = await turnFiles.finish()
+          if (!changed.length) {
+            if (fileCheckpointId) {
+              await this.checkpoints.remove(fileCheckpointId)
+              fileCheckpointId = null
+              fileCheckpointSignature = ''
+            }
+            return
+          }
+          const signature = JSON.stringify(
+            changed.map((file) => [file.path, file.change, file.afterHash]),
+          )
+          if (fileCheckpointId && signature === fileCheckpointSignature) return
+          const saved = await this.checkpoints.save({
+            ...(fileCheckpointId ? { id: fileCheckpointId } : {}),
+            threadId: threadId!,
+            cwd: turnCwd,
+            prompt,
+            files: changed,
+          })
+          fileCheckpointId = saved.id
+          fileCheckpointSignature = signature
+          this.emit({ type: 'checkpoint', checkpoint: saved })
+        } catch (error) {
+          console.error('[checkpoint]', error)
+        }
       }
+      checkpointQueue = checkpointQueue.then(work)
+      return checkpointQueue
     }
 
     // Saved MCP servers belong to the agent this app runs; a subagent's own
@@ -970,8 +992,17 @@ export class HarnessHost {
               if (event.type === 'tool_call') {
                 toolCallHappened = true
                 sawProgress = true
-                for (const target of checkpointTargets(event.toolName, event.input)) {
-                  turnFiles.capture(target)
+                const targets = checkpointTargets(event.toolName, event.input)
+                for (const target of targets) turnFiles.capture(target)
+                if (targets.length && typeof event.toolCallId === 'string') {
+                  editingCalls.add(event.toolCallId)
+                }
+              } else if (event.type === 'tool_result') {
+                if (
+                  typeof event.toolCallId === 'string' &&
+                  editingCalls.delete(event.toolCallId)
+                ) {
+                  void saveFileCheckpoint()
                 }
               } else if (event.type === 'text' && event.text) {
                 sawProgress = true
