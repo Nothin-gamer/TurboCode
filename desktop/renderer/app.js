@@ -829,6 +829,124 @@ const fileChange = (toolName, input) => {
   return null
 }
 
+const toolOutputParts = (output) => {
+  if (Array.isArray(output)) return output
+  if (typeof output === 'string') return [{ type: 'text', value: output }]
+  if (output && typeof output === 'object') return [{ type: 'json', value: output }]
+  return []
+}
+
+const toolOutputValue = (output) => {
+  for (const part of toolOutputParts(output)) {
+    if (part?.type === 'json') return part.value
+  }
+  return null
+}
+
+const terminalCommandText = (value) => {
+  if (!value || typeof value !== 'object') {
+    return typeof value === 'string' ? value : JSON.stringify(value, null, 2)
+  }
+  if (typeof value.errorMessage === 'string' && value.errorMessage.trim()) {
+    return value.errorMessage
+  }
+  if (value.backgroundProcessStatus) {
+    return typeof value.message === 'string' && value.message
+      ? value.message
+      : JSON.stringify(value, null, 2)
+  }
+  const stdout = typeof value.stdout === 'string' ? value.stdout : ''
+  const stderr = typeof value.stderr === 'string' ? value.stderr : ''
+  const combined = `${stdout}${stderr}`.replace(/\s+$/, '')
+  if (combined) return combined
+  if (typeof value.message === 'string' && value.message) return value.message
+  return JSON.stringify(value, null, 2)
+}
+
+const toolOutputText = (toolName, output) => {
+  if (typeof output === 'string') return output
+  const lines = []
+  for (const part of toolOutputParts(output)) {
+    if (!part || typeof part !== 'object') {
+      if (part !== null && part !== undefined) lines.push(String(part))
+      continue
+    }
+    if (part.type === 'json') {
+      if (
+        toolName === 'run_terminal_command' &&
+        part.value &&
+        typeof part.value === 'object' &&
+        !Array.isArray(part.value)
+      ) {
+        lines.push(terminalCommandText(part.value))
+      } else if (typeof part.value === 'string') {
+        lines.push(part.value)
+      } else {
+        lines.push(JSON.stringify(part.value, null, 2))
+      }
+      continue
+    }
+    if (part.type === 'media') {
+      lines.push(`[${String(part.mediaType || 'file')} attached]`)
+      continue
+    }
+    lines.push(String(part.value ?? part.text ?? ''))
+  }
+  return lines.filter((line) => line !== '').join('\n')
+}
+
+const valueLooksFailed = (value, depth = 0) => {
+  if (value === null || value === undefined || depth > 4) return false
+  if (Array.isArray(value)) {
+    return value.some((item) => valueLooksFailed(item, depth + 1))
+  }
+  if (typeof value !== 'object') return false
+  if (typeof value.errorMessage === 'string' && value.errorMessage.trim()) return true
+  if (typeof value.error === 'string' && value.error.trim()) return true
+  if (value.success === false || value.ok === false) return true
+  if (typeof value.exitCode === 'number' && value.exitCode !== 0) return true
+  if (value.backgroundProcessStatus === 'error') return true
+  if (value.value && typeof value.value === 'object') {
+    return valueLooksFailed(value.value, depth + 1)
+  }
+  return false
+}
+
+const toolOutputFailed = (toolName, output) => {
+  if (typeof output === 'string') return /^\s*(error:|failed\b)/i.test(output)
+  for (const part of toolOutputParts(output)) {
+    if (!part || typeof part !== 'object') continue
+    if (part.type === 'json') {
+      if (
+        typeof part.value === 'string' &&
+        /^\s*(error:|failed\b)/i.test(part.value)
+      ) {
+        return true
+      }
+      if (valueLooksFailed(part.value)) return true
+    }
+    if (part.type === 'media') continue
+    const text = String(part.value ?? part.text ?? '')
+    if (/^\s*(error:|failed\b)/i.test(text)) return true
+  }
+  return false
+}
+
+const applyToolResult = (card, toolName, output) => {
+  if (!card) return
+  const failed = toolOutputFailed(toolName, output)
+  card.classList.remove('ok', 'failed')
+  card.classList.add(failed ? 'failed' : 'ok')
+  const text = toolOutputText(toolName, output)
+  const body = card.querySelector('.tool-result') ?? card.querySelector('.tool-body')
+  if (text && body) {
+    body.textContent = text.slice(0, 6000)
+    body.hidden = false
+  }
+  const dot = card.querySelector('.tool-state')
+  if (dot) dot.title = failed ? 'Failed' : 'Completed'
+}
+
 const addToolCard = (toolName, input) => {
   const live = ensureLive()
   endTextBlock()
@@ -1061,6 +1179,31 @@ const validateOtherText = (question, text) => {
   return ''
 }
 
+const formatAskAnswers = (answers) => {
+  if (!Array.isArray(answers)) return []
+  const lines = []
+  for (let index = 0; index < answers.length; index += 1) {
+    const answer = answers[index]
+    if (!answer || typeof answer !== 'object') continue
+    const questionIndex = Number.isInteger(answer.questionIndex)
+      ? answer.questionIndex
+      : index
+    const labels = Array.isArray(answer.selectedOptions)
+      ? answer.selectedOptions.filter(
+          (label) => typeof label === 'string' && label.trim(),
+        )
+      : typeof answer.selectedOption === 'string' && answer.selectedOption.trim()
+        ? [answer.selectedOption]
+        : []
+    const parts = [...labels]
+    if (typeof answer.otherText === 'string' && answer.otherText.trim()) {
+      parts.push(`Other: ${answer.otherText.trim()}`)
+    }
+    lines.push(`Q${questionIndex + 1}: ${parts.join(', ')}`)
+  }
+  return lines
+}
+
 const closeAskCard = (record, message) => {
   if (!record || record.closed || record.answering) return
   record.closed = true
@@ -1282,14 +1425,7 @@ const renderAskUserForm = (event) => {
     record.answering = true
     try {
       await api.answerAskUser({ requestId: event.requestId, answers })
-      const lines = []
-      for (const answer of answers) {
-        const labels = answer.selectedOptions ?? (answer.selectedOption ? [answer.selectedOption] : [])
-        const parts = [...labels]
-        if (answer.otherText) parts.push(`Other: ${answer.otherText}`)
-        lines.push(`Q${answer.questionIndex + 1}: ${parts.join(', ')}`)
-      }
-      settle(lines.join('\n'), false)
+      settle(formatAskAnswers(answers).join('\n'), false)
       setStatus('Working…')
     } catch (error) {
       record.answering = false
@@ -1298,7 +1434,7 @@ const renderAskUserForm = (event) => {
   }
 }
 
-const renderAskUserStatic = (input) => {
+const renderAskUserStatic = (input, output) => {
   const questions = normalizeAskQuestions(input)
   if (!questions.length) return
   const live = ensureLive()
@@ -1340,6 +1476,25 @@ const renderAskUserStatic = (input) => {
     }
     block.append(optionsWrap)
     card.append(block)
+  }
+  const result = toolOutputValue(output)
+  if (result && typeof result === 'object') {
+    if (result.skipped === true) {
+      head.textContent = 'Question skipped'
+      const note = document.createElement('div')
+      note.className = 'ask-summary'
+      note.textContent = 'Skipped — the agent continued without an answer.'
+      card.append(note)
+    } else if (Array.isArray(result.answers) && result.answers.length) {
+      const lines = formatAskAnswers(result.answers)
+      if (lines.length) {
+        head.textContent = 'Answers sent'
+        const note = document.createElement('div')
+        note.className = 'ask-summary'
+        note.textContent = lines.join('\n')
+        card.append(note)
+      }
+    }
   }
   live.body.append(card)
 }
@@ -2661,6 +2816,12 @@ const branchFromAnswer = async (sourceThreadId, messageIndex) => {
 const renderSaved = (runState, interrupted = false) => {
   const sourceThreadId = state.threadId
   const messages = runState?.sessionState?.mainAgentState?.messageHistory ?? []
+  const toolResults = new Map()
+  for (const message of messages) {
+    if (message?.role === 'tool' && typeof message.toolCallId === 'string') {
+      toolResults.set(message.toolCallId, message)
+    }
+  }
   let drawn = 0
   let interruptionShown = false
 
@@ -2731,6 +2892,7 @@ const renderSaved = (runState, interrupted = false) => {
         }
       }
       const toolName = part.toolName ?? part.name ?? 'tool'
+      const result = toolResults.get(part.toolCallId)
       if (toolName === 'write_todos') {
         upsertTodoPanel(input)
         finishTurn()
@@ -2744,13 +2906,13 @@ const renderSaved = (runState, interrupted = false) => {
         continue
       }
       if (toolName === 'ask_user') {
-        renderAskUserStatic(input)
+        renderAskUserStatic(input, result?.content)
         finishTurn()
         drawn += 1
         continue
       }
       const card = addToolCard(toolName, input)
-      card.classList.add('ok')
+      if (result) applyToolResult(card, toolName, result.content)
       finishTurn()
       drawn += 1
     }
@@ -3217,18 +3379,7 @@ const handleHarnessEvent = (event) => {
       }
       const card = state.live?.tools.get(event.toolCallId)
       if (!card) break
-      card.classList.add('ok')
-      const text = (event.output ?? [])
-        .map((part) =>
-          part.type === 'json' ? JSON.stringify(part.value, null, 2) : String(part.value ?? ''),
-        )
-        .join('\n')
-      const body =
-        card.querySelector('.tool-result') ?? card.querySelector('.tool-body')
-      if (text && body) {
-        body.textContent = text.slice(0, 6000)
-        body.hidden = false
-      }
+      applyToolResult(card, event.toolName, event.output)
       break
     }
     case 'text':

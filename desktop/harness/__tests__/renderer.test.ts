@@ -918,6 +918,210 @@ test('history lists saved conversations, reopens one, and shows an interrupted t
   expect(bridge.calls.removeThread?.[0]).toEqual({ threadId: 't2' })
 })
 
+test('replays saved tool results, failures and ask_user answers when reopening a conversation', async () => {
+  const bridge = makeBridge({
+    connections: [connection()],
+    threads: [
+      {
+        id: 't_results',
+        title: 'Saved results',
+        createdAt: now,
+        updatedAt: now,
+        messageCount: 9,
+      },
+    ],
+    loaded: {
+      t_results: {
+        interrupted: false,
+        runState: {
+          output: { type: 'lastMessage', value: [] },
+          sessionState: {
+            mainAgentState: {
+              messageHistory: [
+                {
+                  role: 'user',
+                  content: [{ type: 'text', text: 'Run and edit' }],
+                },
+                {
+                  role: 'assistant',
+                  content: [
+                    {
+                      type: 'tool-call',
+                      toolCallId: 'tc-run',
+                      toolName: 'run_terminal_command',
+                      input: { command: 'echo hi' },
+                    },
+                    {
+                      type: 'tool-call',
+                      toolCallId: 'tc-write',
+                      toolName: 'write_file',
+                      input: {
+                        path: 'src/app.ts',
+                        instructions: 'Create the file.',
+                        content: 'export const value = 1\n',
+                      },
+                    },
+                    {
+                      type: 'tool-call',
+                      toolCallId: 'tc-fail',
+                      toolName: 'str_replace',
+                      input: {
+                        path: 'src/app.ts',
+                        replacements: [
+                          { oldString: 'missing', newString: 'other' },
+                        ],
+                      },
+                    },
+                    {
+                      type: 'tool-call',
+                      toolCallId: 'tc-ask',
+                      toolName: 'ask_user',
+                      input: {
+                        questions: [
+                          {
+                            header: 'Auth',
+                            question: 'Which auth method?',
+                            options: [{ label: 'JWT' }, { label: 'Session' }],
+                          },
+                        ],
+                      },
+                    },
+                    {
+                      type: 'tool-call',
+                      toolCallId: 'tc-skip',
+                      toolName: 'ask_user',
+                      input: {
+                        questions: [
+                          {
+                            question: 'Continue?',
+                            options: [{ label: 'Yes' }, { label: 'No' }],
+                          },
+                        ],
+                      },
+                    },
+                  ],
+                },
+                {
+                  role: 'tool',
+                  toolCallId: 'tc-run',
+                  toolName: 'run_terminal_command',
+                  content: [
+                    {
+                      type: 'json',
+                      value: {
+                        command: 'echo hi',
+                        stdout: 'hi there\n',
+                        stderr: '',
+                        exitCode: 0,
+                      },
+                    },
+                  ],
+                },
+                {
+                  role: 'tool',
+                  toolCallId: 'tc-write',
+                  toolName: 'write_file',
+                  content: [
+                    {
+                      type: 'json',
+                      value: {
+                        file: 'src/app.ts',
+                        message: 'Created file successfully.',
+                      },
+                    },
+                  ],
+                },
+                {
+                  role: 'tool',
+                  toolCallId: 'tc-fail',
+                  toolName: 'str_replace',
+                  content: [
+                    {
+                      type: 'json',
+                      value: {
+                        file: 'src/app.ts',
+                        errorMessage: 'The old string was not found in src/app.ts',
+                      },
+                    },
+                  ],
+                },
+                {
+                  role: 'tool',
+                  toolCallId: 'tc-ask',
+                  toolName: 'ask_user',
+                  content: [
+                    {
+                      type: 'json',
+                      value: {
+                        answers: [
+                          { questionIndex: 0, selectedOption: 'Session' },
+                        ],
+                      },
+                    },
+                  ],
+                },
+                {
+                  role: 'tool',
+                  toolCallId: 'tc-skip',
+                  toolName: 'ask_user',
+                  content: [{ type: 'json', value: { skipped: true } }],
+                },
+                {
+                  role: 'assistant',
+                  content: [{ type: 'text', text: 'Finished.' }],
+                },
+              ],
+            },
+          },
+        },
+      },
+    },
+  })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  await renderer.flush()
+  const doc = renderer.document
+  await doc.getElementById('thread-list')!.querySelector('.thread-title')!.click()
+  await renderer.flush()
+  const transcript = doc.getElementById('transcript')!
+  const cards = transcript.querySelectorAll('.tool')
+  expect(cards).toHaveLength(3)
+  const cardFor = (name: string) =>
+    cards.find((card) => norm(card.querySelector('.tool-name')) === name)!
+
+  const runCard = cardFor('run_terminal_command')
+  expect(runCard.classList.contains('ok')).toBe(true)
+  expect(runCard.classList.contains('failed')).toBe(false)
+  expect(norm(runCard.querySelector('.tool-body'))).toContain('hi there')
+
+  const writeCard = cardFor('write_file')
+  expect(writeCard.classList.contains('ok')).toBe(true)
+  expect(writeCard.querySelector('.tool-result')!.hidden).toBe(false)
+  expect(norm(writeCard.querySelector('.tool-result'))).toContain(
+    'Created file successfully.',
+  )
+  expect(writeCard.querySelectorAll('.diff-row').length).toBeGreaterThan(0)
+
+  const failCard = cardFor('str_replace')
+  expect(failCard.classList.contains('failed')).toBe(true)
+  expect(failCard.classList.contains('ok')).toBe(false)
+  expect(norm(failCard.querySelector('.tool-result'))).toContain(
+    'The old string was not found in src/app.ts',
+  )
+  expect(failCard.querySelector('.tool-result')!.hidden).toBe(false)
+  expect(failCard.querySelector('.tool-state')!.title).toBe('Failed')
+
+  const askCards = transcript.querySelectorAll('.ask-user-card')
+  expect(askCards).toHaveLength(2)
+  expect(norm(askCards[0])).toContain('Answers sent')
+  expect(norm(askCards[0].querySelector('.ask-summary'))).toContain('Q1: Session')
+  expect(norm(askCards[1])).toContain('Question skipped')
+  expect(norm(askCards[1].querySelector('.ask-summary'))).toContain('Skipped')
+  expect(norm(transcript)).toContain('Finished.')
+})
+
 test('pastes an image into the composer, previews it and sends an image-only turn', async () => {
   const bridge = makeBridge({ connections: [connection()] })
   const renderer = createRenderer({
