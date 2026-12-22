@@ -1101,6 +1101,95 @@ kbd {
   font-size: 12.5px;
 }
 
+/* Action dialog (rename and destructive confirmations) */
+
+.action-dialog {
+  width: min(420px, 92vw);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.action-dialog::backdrop {
+  background: rgba(4, 6, 10, 0.65);
+  backdrop-filter: blur(2px);
+}
+
+.action-dialog [hidden] {
+  display: none;
+}
+
+.action-body {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 4px 18px 16px;
+}
+
+.action-message {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.action-input-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.action-input-field input {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-2);
+  color: var(--text);
+  outline: none;
+}
+
+.action-input-field input:focus {
+  border-color: #33405a;
+}
+
+.action-dialog .form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 3px;
+}
+
+.action-dialog .ghost {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.action-dialog .ghost:hover:not(:disabled) {
+  border-color: #2b3446;
+  background: #171d27;
+  color: var(--text);
+}
+
+.action-dialog .ghost:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.action-dialog .send.danger {
+  background: var(--bad);
+  color: #16090a;
+}
+
 /* ---------------------------------------------------------------- chrome */
 
 ::-webkit-scrollbar {

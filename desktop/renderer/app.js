@@ -568,6 +568,109 @@ const stopTurnFirst = (action) => {
   return true
 }
 
+/* ----------------------------------------------------------- action dialog */
+
+const actionDialogEl = () => el('action-dialog')
+let actionPending = null
+
+const setActionError = (text) => {
+  const line = el('action-error')
+  line.textContent = text || ''
+  line.hidden = !text
+}
+
+const resetActionDialog = () => {
+  actionPending = null
+  el('action-confirm').disabled = false
+  el('action-cancel').disabled = false
+  el('action-close').disabled = false
+  setActionError('')
+}
+
+const closeActionDialog = () => {
+  if (actionPending?.busy) return
+  const dialog = actionDialogEl()
+  resetActionDialog()
+  if (dialog.open) dialog.close()
+}
+
+// One in-app dialog for rename and destructive confirmations. Electron does not
+// support window.prompt, and a real dialog lets errors stay in front of the user.
+const openActionDialog = (options) => {
+  const dialog = actionDialogEl()
+  if (!dialog) return
+  resetActionDialog()
+  actionPending = options
+  el('action-title').textContent = options.title ?? 'Confirm'
+  const message = el('action-message')
+  message.textContent = options.message ?? ''
+  message.hidden = !options.message
+  const withInput = typeof options.value === 'string'
+  el('action-input-field').hidden = !withInput
+  el('action-input-label').textContent = options.inputLabel ?? 'Name'
+  const input = el('action-input')
+  input.value = withInput ? options.value : ''
+  input.placeholder = options.placeholder ?? ''
+  const confirmButton = el('action-confirm')
+  confirmButton.textContent = options.confirmLabel ?? 'Confirm'
+  confirmButton.className = options.danger ? 'send danger' : 'send'
+  if (!dialog.open) dialog.showModal()
+  if (withInput) {
+    input.focus()
+    if (typeof input.select === 'function') input.select()
+  } else if (options.danger) {
+    el('action-cancel').focus()
+  } else {
+    confirmButton.focus()
+  }
+}
+
+const submitActionDialog = async () => {
+  const options = actionPending
+  if (!options || options.busy) return
+  const confirmButton = el('action-confirm')
+  const cancelButton = el('action-cancel')
+  const closeButton = el('action-close')
+
+  let value
+  if (typeof options.value === 'string') {
+    value = el('action-input').value.trim()
+    if (!value) {
+      setActionError(options.emptyError ?? 'Enter a value to continue.')
+      el('action-input').focus()
+      return
+    }
+  }
+
+  options.busy = true
+  const label = confirmButton.textContent
+  confirmButton.disabled = true
+  cancelButton.disabled = true
+  closeButton.disabled = true
+  if (options.busyLabel) confirmButton.textContent = options.busyLabel
+  setActionError('')
+
+  try {
+    await options.onConfirm(value)
+    if (actionPending === options) {
+      resetActionDialog()
+      const dialog = actionDialogEl()
+      if (dialog.open) dialog.close()
+    }
+  } catch (error) {
+    if (actionPending === options) {
+      options.busy = false
+      confirmButton.disabled = false
+      cancelButton.disabled = false
+      closeButton.disabled = false
+      confirmButton.textContent = label
+      setActionError(String(error?.message ?? error))
+      if (typeof options.value === 'string') el('action-input').focus()
+      else confirmButton.focus()
+    }
+  }
+}
+
 const retryLastTurn = async (button) => {
   if (state.running) return
   const threadId = state.threadId
@@ -2083,9 +2186,21 @@ const renderConnections = () => {
     const remove = document.createElement('button')
     remove.className = 'ghost'
     remove.textContent = 'Remove'
-    remove.onclick = async () => {
-      await api.removeConnection({ id: connection.id, revision: connection.revision })
-      await refreshConnections()
+    remove.onclick = () => {
+      openActionDialog({
+        title: 'Remove provider',
+        message: `Remove "${connection.name}"? Its saved API key is deleted from this computer.`,
+        confirmLabel: 'Remove',
+        busyLabel: 'Removing…',
+        danger: true,
+        onConfirm: async () => {
+          await api.removeConnection({
+            id: connection.id,
+            revision: connection.revision,
+          })
+          await refreshConnections()
+        },
+      })
     }
 
     item.append(meta, edit, test, remove)
@@ -2167,9 +2282,18 @@ const renderMcp = () => {
     remove.type = 'button'
     remove.className = 'ghost'
     remove.textContent = 'Remove'
-    remove.onclick = async () => {
-      state.mcp = await api.removeMcpServer({ name: server.name }).catch(() => state.mcp)
-      renderMcp()
+    remove.onclick = () => {
+      openActionDialog({
+        title: 'Remove MCP server',
+        message: `Remove "${server.name}"? It will no longer join your runs.`,
+        confirmLabel: 'Remove',
+        busyLabel: 'Removing…',
+        danger: true,
+        onConfirm: async () => {
+          state.mcp = await api.removeMcpServer({ name: server.name })
+          renderMcp()
+        },
+      })
     }
 
     actions.append(check, remove)
@@ -2469,27 +2593,45 @@ const renderThreads = () => {
     const rename = document.createElement('button')
     rename.textContent = '✎'
     rename.title = 'Rename'
-    rename.onclick = async (event) => {
+    rename.onclick = (event) => {
       event.stopPropagation()
-      const next = window.prompt('Rename conversation', thread.title)
-      if (!next || next === thread.title) return
-      await api.renameThread({ threadId: thread.id, title: next })
-      await refreshThreads()
+      openActionDialog({
+        title: 'Rename conversation',
+        value: thread.title ?? '',
+        inputLabel: 'Conversation title',
+        placeholder: 'Conversation title',
+        confirmLabel: 'Rename',
+        busyLabel: 'Renaming…',
+        emptyError: 'Enter a title for this conversation.',
+        onConfirm: async (value) => {
+          if (value === thread.title) return
+          await api.renameThread({ threadId: thread.id, title: value })
+          await refreshThreads()
+        },
+      })
     }
 
     const remove = document.createElement('button')
     remove.textContent = '✕'
     remove.title = 'Delete'
-    remove.onclick = async (event) => {
+    remove.onclick = (event) => {
       event.stopPropagation()
       if (state.running && state.threadId === thread.id) {
         notice('Stop the turn before deleting this conversation.')
         return
       }
-      if (!window.confirm(`Delete "${thread.title}"?`)) return
-      await api.removeThread({ threadId: thread.id })
-      if (state.threadId === thread.id) startThread()
-      await refreshThreads()
+      openActionDialog({
+        title: 'Delete conversation',
+        message: `Delete "${thread.title}"? This removes its saved messages and cannot be undone.`,
+        confirmLabel: 'Delete',
+        busyLabel: 'Deleting…',
+        danger: true,
+        onConfirm: async () => {
+          await api.removeThread({ threadId: thread.id })
+          if (state.threadId === thread.id) startThread()
+          await refreshThreads()
+        },
+      })
     }
 
     actions.append(rename, remove, exportButton, copyButton)
@@ -4212,6 +4354,28 @@ el('settings').addEventListener('click', (event) => {
   if (event.target === el('settings')) el('settings').close()
 })
 
+el('action-close').onclick = () => closeActionDialog()
+
+el('action-cancel').onclick = () => closeActionDialog()
+
+el('action-confirm').onclick = () => submitActionDialog()
+
+el('action-dialog').addEventListener('click', (event) => {
+  if (event.target === el('action-dialog')) closeActionDialog()
+})
+
+el('action-dialog').addEventListener('cancel', (event) => {
+  if (actionPending?.busy) event.preventDefault()
+})
+
+el('action-dialog').addEventListener('close', () => resetActionDialog())
+
+el('action-input').addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter') return
+  event.preventDefault()
+  void submitActionDialog()
+})
+
 el('project-chip').onclick = async () => {
   if (stopTurnFirst('changing the folder')) return
   const selected = await api.chooseDirectory()
@@ -4223,6 +4387,8 @@ el('project-chip').onclick = async () => {
 }
 
 document.addEventListener('keydown', (event) => {
+  // Keep shortcuts behind the modal action dialog; Escape closes that dialog.
+  if (el('action-dialog')?.open) return
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'n') {
     event.preventDefault()
     if (startThread()) focusPrompt()

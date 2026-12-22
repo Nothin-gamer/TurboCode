@@ -180,6 +180,25 @@
       </section>
     </dialog>
 
+    <dialog id="action-dialog" class="action-dialog" aria-labelledby="action-title">
+      <header class="settings-head">
+        <h2 id="action-title">Confirm</h2>
+        <button id="action-close" type="button" class="icon-button" aria-label="Close">✕</button>
+      </header>
+      <div class="action-body">
+        <p id="action-message" class="action-message" hidden></p>
+        <label id="action-input-field" class="action-input-field" hidden>
+          <span id="action-input-label">Name</span>
+          <input id="action-input" type="text" autocomplete="off" />
+        </label>
+        <div id="action-error" class="form-error" hidden></div>
+        <div class="form-actions">
+          <button id="action-cancel" type="button" class="ghost">Cancel</button>
+          <button id="action-confirm" type="button" class="send">Confirm</button>
+        </div>
+      </div>
+    </dialog>
+
     <script src="./mock.js"></script>
     <script src="./diff.js"></script>
     <script src="./markdown.js"></script>

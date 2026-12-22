@@ -615,8 +615,6 @@ export const createRenderer = (options: {
     navigator: { platform: 'win32' },
     btoa: (value: string) => Buffer.from(String(value), 'binary').toString('base64'),
     atob: (value: string) => Buffer.from(String(value), 'base64').toString('binary'),
-    prompt: () => null,
-    confirm: () => false,
     requestAnimationFrame: (callback: (time: number) => void) => {
       rafId += 1
       const id = rafId

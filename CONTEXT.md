@@ -570,6 +570,7 @@ the terminal.
 | D29 | Saved `tool` messages replay onto their tool-call cards by `toolCallId` | One shared result helper formats command/output text and marks `ok`/`failed` for both live turns and reopened history; `ask_user` cards show saved answers or skipped state, and calls without a result stay unmarked. |
 | D30 | Each conversation keeps its saved folder, restored on open and enforced before a turn | `ThreadView`/`LoadedThread` carry `cwd`; `openThread` applies it to the folder chip and remembered folder, the host rejects a turn whose folder differs from the record, and the folder chip is blocked during a turn. |
 | D31 | Session mutations run through one per-store queue with unique temp files, and damaged history files are skipped | `ThreadStore` queues `create`/`save`/`rename`/`remove` so snapshot and final saves cannot share a temp name; atomic writes use a process and UUID suffix and remove the temp file on failure; malformed index entries are dropped and a missing or corrupt index lists as empty; host list and search skip damaged thread files, load shows a plain damaged-history message, and renderer open and boot survive refresh or load errors. |
+| D32 | Rename and destructive confirmations use one in-app dialog with inline errors | `#action-dialog` replaces `window.prompt` for thread rename and `window.confirm` for deletes; rename validates a non-empty title; thread delete, provider remove and MCP server remove ask first, show a busy label, keep errors in the dialog, and ignore Escape, backdrop and Cancel while the request runs; the test DOM no longer supplies prompt or confirm. |
 
 ---
 
@@ -813,6 +814,22 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
   a new thread saves and reloads), `bun test harness/__tests__/renderer.test.ts` 34 pass (new
   test for boot with failing history refresh), `bun run --cwd=desktop build` exit 0. Live
   Electron window not checked.
+
+- 2026-12-22 — Desktop audit candidate 7: rename and destructive-action safety. Added a modal
+  `#action-dialog` in `index.html`/`styles.css` with a title, message, optional input, inline
+  error line, Cancel and confirm buttons. Thread rename now opens this dialog with the saved
+  title, trims the value, rejects an empty title with a message and closes on success or an
+  unchanged title. Thread delete, provider remove and MCP server remove open a danger
+  confirmation (`Remove`/`Delete`) before calling the bridge, show a busy label while the
+  request runs, block Escape, backdrop and Cancel during the request, and keep a bridge error
+  visible in the dialog with the button re-enabled instead of losing the error. MCP removal no
+  longer swallows errors, and the old `window.prompt`/`window.confirm` calls are gone. Global
+  renderer shortcuts are ignored while the action dialog is open. The test DOM sandbox no
+  longer defines `prompt` or `confirm`, and the tests drive the real dialog. Checks:
+  `cd desktop && bun test harness/__tests__/renderer.test.ts` 35 pass (new test for failed
+  provider removal; extended history, settings and MCP tests for rename validation, delete and
+  remove confirmations, cancel, success and errors), `bun run --cwd=desktop build` exit 0.
+  Live Electron window not checked.
 
 - 2026-12-21 — Desktop productivity features (12 requested): live retry status for dropped streams,
   todo checklist panel, clickable follow-up chips, interactive `ask_user` form, search history

@@ -489,6 +489,69 @@ test('settings adds, edits and tests a provider', async () => {
   expect(bridge.calls.updateConnection?.[1]?.patch?.model).toBe(
     'qwen2.5-coder:32b',
   )
+
+  const action = doc.getElementById('action-dialog')!
+  await doc.getElementById('open-settings')!.click()
+  expect(settings.open).toBe(true)
+  const removeButton = findButton(doc.getElementById('connection-list')!, 'Remove')
+  await removeButton.click()
+  expect(action.open).toBe(true)
+  expect(settings.open).toBe(true)
+  expect(norm(doc.getElementById('action-title'))).toBe('Remove provider')
+  expect(norm(doc.getElementById('action-message'))).toContain('Local edited')
+  expect(doc.getElementById('action-input-field')!.hidden).toBe(true)
+  expect(norm(doc.getElementById('action-confirm'))).toBe('Remove')
+  expect(bridge.calls.removeConnection).toBeUndefined()
+
+  await doc.getElementById('action-confirm')!.click()
+  await renderer.flush()
+  expect(bridge.calls.removeConnection?.[0]).toEqual({ id: 'c1', revision: 3 })
+  expect(action.open).toBe(false)
+  expect(settings.open).toBe(true)
+  expect(norm(doc.getElementById('connection-list'))).toContain('No providers yet')
+})
+
+test('keeps a provider and shows the error when removal fails', async () => {
+  const bridge = makeBridge({
+    connections: [connection({ id: 'c1', name: 'Local' })],
+  })
+  const renderer = createRenderer({ bridge })
+  await renderer.flush()
+  const doc = renderer.document
+  const settings = doc.getElementById('settings')!
+  const action = doc.getElementById('action-dialog')!
+  const list = doc.getElementById('connection-list')!
+  expect(settings.open).toBe(false)
+  await doc.getElementById('open-settings')!.click()
+  expect(settings.open).toBe(true)
+
+  let attempts = 0
+  bridge.removeConnection = async () => {
+    attempts += 1
+    throw new Error('Could not remove the OS credential; unlock the store and retry')
+  }
+
+  await findButton(list, 'Remove').click()
+  expect(action.open).toBe(true)
+  expect(attempts).toBe(0)
+
+  await doc.getElementById('action-confirm')!.click()
+  await renderer.flush()
+  expect(attempts).toBe(1)
+  expect(action.open).toBe(true)
+  expect(settings.open).toBe(true)
+  expect(doc.getElementById('action-error')!.hidden).toBe(false)
+  expect(norm(doc.getElementById('action-error'))).toContain(
+    'Could not remove the OS credential',
+  )
+  expect(doc.getElementById('action-confirm')!.disabled).toBe(false)
+  expect(norm(doc.getElementById('action-confirm'))).toBe('Remove')
+  expect(norm(list)).toContain('Local')
+
+  await doc.getElementById('action-cancel')!.click()
+  expect(action.open).toBe(false)
+  expect(settings.open).toBe(true)
+  expect(norm(list)).toContain('Local')
 })
 
 test('renders tool cards and diffs and keeps the diff after a result', async () => {
@@ -905,21 +968,59 @@ test('history lists saved conversations, reopens one, and shows an interrupted t
   expect(doc.activeElement).toBe(doc.getElementById('prompt'))
   expect(doc.getElementById('context-left')!.textContent).toBe('4k left')
 
-  renderer.window.prompt = () => 'Renamed'
-  renderer.window.confirm = () => true
+  const action = doc.getElementById('action-dialog')!
+  expect(renderer.window.prompt).toBeUndefined()
+  expect(renderer.window.confirm).toBeUndefined()
+
   const rename = second.querySelectorAll('.thread-actions button')[0]!
   await rename.click()
+  expect(action.open).toBe(true)
+  expect(norm(doc.getElementById('action-title'))).toBe('Rename conversation')
+  expect(doc.getElementById('action-input-field')!.hidden).toBe(false)
+  expect(doc.getElementById('action-input')!.value).toBe('Stuck task')
+  expect(norm(doc.getElementById('action-confirm'))).toBe('Rename')
+
+  doc.getElementById('action-input')!.value = '   '
+  await doc.getElementById('action-confirm')!.click()
+  await renderer.flush()
+  expect(bridge.calls.renameThread).toBeUndefined()
+  expect(action.open).toBe(true)
+  expect(doc.getElementById('action-error')!.hidden).toBe(false)
+  expect(norm(doc.getElementById('action-error'))).toBe(
+    'Enter a title for this conversation.',
+  )
+
+  doc.getElementById('action-input')!.value = 'Renamed'
+  await doc.getElementById('action-confirm')!.click()
   await renderer.flush()
   expect(bridge.calls.renameThread?.[0]).toEqual({
     threadId: 't2',
     title: 'Renamed',
   })
+  expect(action.open).toBe(false)
+  expect(norm(list)).toContain('Renamed')
+
   const deleteButton = list.querySelectorAll('li')[1]!.querySelectorAll(
     '.thread-actions button',
   )[1]!
   await deleteButton.click()
   await renderer.flush()
+  expect(bridge.calls.removeThread).toBeUndefined()
+  expect(action.open).toBe(true)
+  expect(norm(doc.getElementById('action-title'))).toBe('Delete conversation')
+  expect(norm(doc.getElementById('action-message'))).toContain('Renamed')
+  expect(norm(doc.getElementById('action-confirm'))).toBe('Delete')
+
+  await doc.getElementById('action-cancel')!.click()
+  expect(action.open).toBe(false)
+  expect(bridge.calls.removeThread).toBeUndefined()
+
+  await deleteButton.click()
+  await renderer.flush()
+  await doc.getElementById('action-confirm')!.click()
+  await renderer.flush()
   expect(bridge.calls.removeThread?.[0]).toEqual({ threadId: 't2' })
+  expect(action.open).toBe(false)
 })
 
 test('replays saved tool results, failures and ask_user answers when reopening a conversation', async () => {
@@ -2174,6 +2275,43 @@ test('saves MCP env values and headers, checks servers only on request, and show
   expect(bridge.calls.addMcpServer?.length ?? 0).toBe(before)
   expect(doc.getElementById('mcp-error')!.hidden).toBe(false)
   expect(doc.getElementById('mcp-error')!.textContent).toContain('Each line needs NAME=value')
+
+  const action = doc.getElementById('action-dialog')!
+  const mcpList = doc.getElementById('mcp-list')!
+  const rowFor = (name: string) =>
+    mcpList
+      .querySelectorAll('li')
+      .find((item) => norm(item).includes(name))!
+
+  await findButton(rowFor('notes'), 'Remove').click()
+  expect(action.open).toBe(true)
+  expect(norm(doc.getElementById('action-title'))).toBe('Remove MCP server')
+  expect(norm(doc.getElementById('action-message'))).toContain('notes')
+  expect(norm(doc.getElementById('action-confirm'))).toBe('Remove')
+  expect(bridge.calls.removeMcpServer).toBeUndefined()
+
+  await doc.getElementById('action-cancel')!.click()
+  expect(action.open).toBe(false)
+  expect(bridge.calls.removeMcpServer).toBeUndefined()
+
+  await findButton(rowFor('notes'), 'Remove').click()
+  await doc.getElementById('action-confirm')!.click()
+  await renderer.flush()
+  expect(bridge.calls.removeMcpServer?.[0]).toEqual({ name: 'notes' })
+  expect(action.open).toBe(false)
+  expect(norm(mcpList)).not.toContain('notes-server.ts')
+
+  bridge.removeMcpServer = async () => {
+    throw new Error('Could not save MCP servers.')
+  }
+  await findButton(rowFor('broken'), 'Remove').click()
+  await doc.getElementById('action-confirm')!.click()
+  await renderer.flush()
+  expect(action.open).toBe(true)
+  expect(norm(doc.getElementById('action-error'))).toBe('Could not save MCP servers.')
+  expect(norm(mcpList)).toContain('broken')
+  await doc.getElementById('action-cancel')!.click()
+  expect(action.open).toBe(false)
 })
 
 test('shows a retrying status for a dropped stream and clears it on the next chunk', async () => {
