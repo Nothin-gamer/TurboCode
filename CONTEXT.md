@@ -684,6 +684,65 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
 
 ## 10. Verification log
 
+- 2026-12-22 — Local-only desktop audit (source review only; app code unchanged). Ranked
+  candidates for polish, reliability and user-facing gaps, highest value first:
+  1. **Isolate the active turn from conversation navigation.** `startThread` and `openThread`
+     run while a turn is active and clear `state.live`/transcript, while stream events carry no
+     thread id and `Stop` aborts `state.threadId` (the newly opened thread). The old turn then
+     paints into the new view, cannot be stopped from it, and pending `ask_user` cards are
+     dropped without resolving the host request. Guard navigation while running or route live
+     state per thread.
+  2. **Protect turn lifecycle on reload, concurrent calls and quit.** `executeTurn` does not
+     refuse a second run for the same thread and overwrites the entry in `running`;
+     `HarnessHost.dispose` cancels questions and terminals but never aborts active turns.
+     `BrowserWindow` uses the default Electron menu (`autoHideMenuBar` only hides it), so
+     Reload can reset renderer state mid-turn and leave an orphaned turn or waiting question.
+  3. **Stop automatic MCP probes at launch.** `boot` calls `refreshMcp`, which starts
+     `checkUncheckedMcp` for every saved server before Settings is opened, spawning local
+     stdio commands and connecting to remote HTTP/SSE servers on every launch. This conflicts
+     with the local-only, no-background-traffic rule; check only on user action.
+  4. **Replay tool results in reopened conversations.** `renderSaved` handles only user and
+     assistant messages, ignores `role: 'tool'` messages, marks every tool card `ok` and has
+     no result body or failed-tool state. Reopening a thread therefore loses command output,
+     edit results, tool failures and saved `ask_user` answers.
+  5. **Bind a conversation to its working folder.** `ThreadRecord.cwd` is not returned by
+     `ThreadView`/`LoadedThread`, and `openThread` leaves the global folder unchanged, so
+     continuing an older thread can edit the new folder and silently rewrite the thread's
+     `cwd`. The folder chip also remains usable during a turn. Restore the folder on open or
+     show a clear mismatch/choice, and block or confirm a folder switch mid-turn.
+  6. **Harden session storage.** `ThreadStore.writeAtomic` uses the same
+     `<file>.<pid>.tmp` name for concurrent saves of `threads.json`/thread state, so periodic
+     snapshots and final saves can race. A corrupt `threads.json` or one bad state file makes
+     `listThreads` throw, and `boot` has no catch, so the interface can stay half-started.
+     Serialize writes, use unique temp names and skip/flag a damaged thread instead of
+     failing all history.
+  7. **Fix rename and destructive-action safety.** Thread rename uses `window.prompt`, which
+     Electron does not provide (the renderer test stubs it, hiding the failure). Connection
+     remove has no confirmation and uncaught errors, unlike thread delete.
+  8. **Make terminal stop reliable.** `TerminalRunner.kill` kills only the shell process
+     (children stay alive on Windows), deletes the running entry before `close`, and a reused
+     terminal id can then have its new entry removed by the old child's `close` handler. The
+     renderer's `terminal.running` state can also be cleared by the stale exit event.
+  9. **Ease local provider setup and selection.** Adding a manual local-compatible connection
+     requires a non-empty API key even when the server needs none (scan chips fill `local`,
+     manual entry does not). The composer does not remember the last connection across
+     restarts, and two connections with the same model id show identical labels.
+  10. **Persist checkpoints during a turn.** File snapshots are written only after the turn
+      ends, so a crash or forced close loses undo for files the interrupted turn already
+      changed; the recovery snapshot itself survives. Write or update checkpoints
+      incrementally as edits land.
+  11. **Fail safe on damaged MCP and vault files.** A corrupt `mcp.json` loads as no servers,
+      and the next add overwrites the file; `writeMcpServers` is not atomic. In
+      `createVaultSecretStore`, `loaded` is set before reading/parsing, so after one bad read
+      later calls treat the vault as empty and a save can overwrite stored keys.
+  12. **Window and interface polish.** The custom `.titlebar` requests a drag region, but
+      `BrowserWindow` keeps the native frame (likely two title bars; check live). Window size,
+      position and maximized state are not restored. Lower-priority UI work: keyboard focus
+      styles/roles (clickable divs and removed outlines), copy buttons for code blocks and
+      replies, showing dotfiles such as `.env`/`.github` in the tree, and clearing `Other`
+      input when a single-select option is clicked.
+  No app code, tests or builds were changed for this audit.
+
 - 2026-12-21 — Desktop productivity features (12 requested): live retry status for dropped streams,
   todo checklist panel, clickable follow-up chips, interactive `ask_user` form, search history
   time and message count, slash-command menu and `/help`, copy as Markdown, message queue with
