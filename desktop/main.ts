@@ -9,7 +9,7 @@ import { writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, shell } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, screen, shell } from 'electron'
 
 import { HarnessHost } from './harness/host'
 import type {
@@ -20,6 +20,13 @@ import type {
   RunTurnInput,
   UpdateConnectionInput,
 } from './harness/protocol'
+import {
+  fitWindowState,
+  loadWindowState,
+  MIN_WINDOW_HEIGHT,
+  MIN_WINDOW_WIDTH,
+  saveWindowState,
+} from './window-state'
 
 /**
  * Application entry.
@@ -115,11 +122,21 @@ const configureMenu = () => {
 }
 
 const createWindow = (): BrowserWindow => {
+  const stateFile = path.join(app.getPath('userData'), 'window-state.json')
+  const savedState = fitWindowState(
+    loadWindowState(stateFile),
+    screen.getAllDisplays().map((display) => display.workArea),
+  )
   const window = new BrowserWindow({
-    width: 1280,
-    height: 860,
-    minWidth: 880,
-    minHeight: 600,
+    width: savedState.width,
+    height: savedState.height,
+    ...(savedState.x !== undefined && savedState.y !== undefined
+      ? { x: savedState.x, y: savedState.y }
+      : {}),
+    minWidth: MIN_WINDOW_WIDTH,
+    minHeight: MIN_WINDOW_HEIGHT,
+    // The interface draws its own title bar and window controls.
+    frame: false,
     show: !isSmokeTest,
     backgroundColor: '#0b0d10',
     title: 'TurboCode',
@@ -131,6 +148,43 @@ const createWindow = (): BrowserWindow => {
       sandbox: true,
       spellcheck: false,
     },
+  })
+  if (savedState.maximized) window.maximize()
+
+  let stateTimer: NodeJS.Timeout | null = null
+  const saveWindowStateNow = () => {
+    if (window.isDestroyed()) return
+    const bounds = window.getNormalBounds()
+    try {
+      saveWindowState(stateFile, {
+        x: bounds.x,
+        y: bounds.y,
+        width: bounds.width,
+        height: bounds.height,
+        maximized: window.isMaximized(),
+      })
+    } catch {
+      // Remembering the window shape is a convenience and must not block closing.
+    }
+  }
+  const scheduleWindowStateSave = () => {
+    if (stateTimer) clearTimeout(stateTimer)
+    stateTimer = setTimeout(() => {
+      stateTimer = null
+      saveWindowStateNow()
+    }, 300)
+    stateTimer.unref?.()
+  }
+  window.on('resize', scheduleWindowStateSave)
+  window.on('move', scheduleWindowStateSave)
+  window.on('maximize', scheduleWindowStateSave)
+  window.on('unmaximize', scheduleWindowStateSave)
+  window.on('close', () => {
+    if (stateTimer) {
+      clearTimeout(stateTimer)
+      stateTimer = null
+    }
+    saveWindowStateNow()
   })
 
   window.webContents.on('preload-error', (_event, file, error) => {
@@ -160,6 +214,29 @@ const createWindow = (): BrowserWindow => {
 }
 
 const registerHandlers = () => {
+  ipcMain.handle('window:minimize', () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return
+    mainWindow.minimize()
+  })
+
+  ipcMain.handle('window:toggle-maximize', () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return false
+    if (mainWindow.isMaximized()) mainWindow.unmaximize()
+    else mainWindow.maximize()
+    return mainWindow.isMaximized()
+  })
+
+  ipcMain.handle('window:close', () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return
+    mainWindow.close()
+  })
+
+  ipcMain.handle('app:copy-text', (_event, raw: { text?: unknown }) => {
+    const text = raw?.text
+    if (typeof text !== 'string') throw new Error('Text to copy is required.')
+    clipboard.writeText(text)
+  })
+
   ipcMain.handle('connections:list', () => host.listConnections())
 
   ipcMain.handle('connections:add', (_event, raw: AddConnectionInput) => {

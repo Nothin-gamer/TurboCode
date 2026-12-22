@@ -397,6 +397,19 @@ const makeBridge = (
       record('chooseDirectory')
       return options.chooseDirectory ?? 'C:/workspace'
     },
+    async minimizeWindow() {
+      record('minimizeWindow')
+    },
+    async toggleMaximizeWindow() {
+      record('toggleMaximizeWindow')
+      return false
+    },
+    async closeWindow() {
+      record('closeWindow')
+    },
+    async copyText(input: any) {
+      record('copyText', input)
+    },
   }
   return bridge
 }
@@ -2677,7 +2690,10 @@ test('ask_user shows an interactive form, validates, submits answers and lets th
   expect(card.querySelector('.ask-error')!.hidden).toBe(false)
 
   const options = card.querySelectorAll('.ask-option')
+  const otherInputs = card.querySelectorAll('.ask-other')
+  otherInputs[0]!.value = 'Typed first'
   await options[1]!.click()
+  expect(otherInputs[0]!.value).toBe('')
   await options[2]!.click()
   await options[3]!.click()
   await card.querySelector('.ask-submit')!.click()
@@ -2696,6 +2712,90 @@ test('ask_user shows an interactive form, validates, submits answers and lets th
   releaseTurn?.()
   await renderer.flush(40)
   expect(norm(transcript)).toContain('Using the answers.')
+})
+
+test('wires custom titlebar window controls', async () => {
+  const bridge = makeBridge({ connections: [connection()] })
+  const renderer = createRenderer({ bridge })
+  await renderer.flush()
+  const doc = renderer.document
+
+  await doc.getElementById('window-minimize')!.click()
+  await doc.getElementById('window-maximize')!.click()
+  await doc.getElementById('window-close')!.click()
+  await renderer.flush()
+  expect(bridge.calls.minimizeWindow).toHaveLength(1)
+  expect(bridge.calls.toggleMaximizeWindow).toHaveLength(1)
+  expect(bridge.calls.closeWindow).toHaveLength(1)
+  expect(doc.getElementById('window-maximize')!.title).toBe('Maximize')
+})
+
+test('copies code blocks and activates clickable rows from the keyboard', async () => {
+  const bridge = makeBridge({
+    connections: [connection()],
+    threads: [
+      {
+        id: 't_focus',
+        title: 'Code sample',
+        createdAt: now,
+        updatedAt: now,
+        messageCount: 2,
+      },
+    ],
+    runTurn: async (_input, emit) => {
+      emit({ type: 'turn-start', threadId: 't_focus', agentId: 'base3' })
+      emit({
+        type: 'event',
+        event: {
+          type: 'tool_call',
+          toolCallId: 'read-1',
+          toolName: 'read_files',
+          input: { paths: ['src/app.ts'] },
+        },
+      })
+      emit({
+        type: 'text-delta',
+        text: 'Example:\n```ts\nconst value = 1\nexport { value }\n```\n',
+      })
+      emit({ type: 'turn-end', threadId: 't_focus', output: { type: 'lastMessage', value: [] } })
+      return {
+        threadId: 't_focus',
+        output: { type: 'lastMessage', value: [] },
+      }
+    },
+  })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  await renderer.flush()
+  const doc = renderer.document
+  const title = doc.querySelector('.thread-title')!
+  expect(title.getAttribute('tabindex')).toBe('0')
+  expect(title.getAttribute('role')).toBe('button')
+
+  doc.getElementById('prompt')!.value = 'Show a code sample'
+  await doc.getElementById('composer')!.requestSubmit()
+  await renderer.flush(40)
+
+  const tool = doc.querySelector('.tool')!
+  const head = tool.querySelector('.tool-head')!
+  expect(head.getAttribute('tabindex')).toBe('0')
+  expect(head.getAttribute('role')).toBe('button')
+  await fire(head, { type: 'keydown', key: 'Enter', preventDefault() {} })
+  expect(tool.classList.contains('open')).toBe(true)
+
+  const block = doc.querySelector('.md-code-block')!
+  expect(block.querySelector('.md-code-body')!.textContent).toBe(
+    'const value = 1\nexport { value }',
+  )
+  const copy = block.querySelector('.md-copy')!
+  expect(copy.title).toBe('Copy code')
+  await copy.click()
+  expect(bridge.calls.copyText?.[0]).toEqual({
+    text: 'const value = 1\nexport { value }',
+  })
+  expect(copy.textContent).toBe('Copied')
 })
 
 test('history and search results show time and message counts', async () => {

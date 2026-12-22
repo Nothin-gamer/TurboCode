@@ -9,6 +9,16 @@ if (!api) {
 const el = (id) => document.getElementById(id)
 const transcript = () => el('transcript')
 
+const makeKeyboardButton = (element, handler) => {
+  element.setAttribute('tabindex', '0')
+  element.setAttribute('role', 'button')
+  element.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return
+    event.preventDefault()
+    handler(event)
+  })
+}
+
 const state = {
   connections: [],
   threads: [],
@@ -1080,7 +1090,9 @@ const addToolCard = (toolName, input) => {
   chevron.textContent = '▶'
 
   head.append(icon, name, target, dot, chevron)
-  head.onclick = () => card.classList.toggle('open')
+  const toggleTool = () => card.classList.toggle('open')
+  head.onclick = toggleTool
+  makeKeyboardButton(head, toggleTool)
 
   const change = fileChange(toolName, input)
   const diff = change ? window.renderDiff?.(change.before, change.after) : null
@@ -1392,6 +1404,7 @@ const renderAskUserForm = (event) => {
         } else {
           selections[questionIndex].clear()
           selections[questionIndex].add(option.label)
+          if (others[questionIndex]) others[questionIndex].value = ''
           for (const other of optionButtons[questionIndex]) {
             other.classList.remove('selected')
           }
@@ -2483,7 +2496,9 @@ const renderThreadSearchResults = () => {
     meta.textContent = bits.join(' · ')
 
     item.append(title, snippet, meta)
-    item.onclick = () => void openThread(result.threadId)
+    const openResult = () => void openThread(result.threadId)
+    item.onclick = openResult
+    makeKeyboardButton(item, openResult)
     list.append(item)
   }
 }
@@ -2576,11 +2591,13 @@ const renderThreads = () => {
     info.className = 'thread-info'
     const head = document.createElement('div')
     head.className = 'thread-head'
+    const openThisThread = () => openThread(thread.id)
     const title = document.createElement('span')
     title.className = 'thread-title'
     title.textContent = thread.title
     title.title = thread.title
-    title.onclick = () => openThread(thread.id)
+    title.onclick = openThisThread
+    makeKeyboardButton(title, openThisThread)
     head.append(title)
 
     if (thread.interrupted) {
@@ -2588,7 +2605,8 @@ const renderThreads = () => {
       flag.className = 'thread-flag'
       flag.textContent = 'Interrupted'
       flag.title = 'The last turn did not finish. Open this conversation to continue.'
-      flag.onclick = () => openThread(thread.id)
+      flag.onclick = openThisThread
+      makeKeyboardButton(flag, openThisThread)
       head.append(flag)
     }
     const meta = document.createElement('small')
@@ -3863,7 +3881,11 @@ const renderFiles = () => {
     const name = entry.path.split('/').pop()
     item.textContent = entry.type === 'dir' ? `▸ ${name}` : name
     item.title = entry.path
-    if (entry.type === 'file') item.onclick = () => void openFile(entry.path)
+    if (entry.type === 'file') {
+      const openEntry = () => void openFile(entry.path)
+      item.onclick = openEntry
+      makeKeyboardButton(item, openEntry)
+    }
     list.append(item)
   }
 }
@@ -4335,6 +4357,28 @@ el('stop').onclick = async () => {
 el('copy-thread').onclick = () => void copyThreadById(state.threadId)
 
 el('open-settings').onclick = openSettings
+
+const runWindowControl = (action) => {
+  try {
+    const result = action()
+    if (result && typeof result.catch === 'function') result.catch(() => {})
+  } catch {
+    // A window control must not break the interface.
+  }
+}
+
+el('window-minimize').onclick = () => runWindowControl(() => api.minimizeWindow?.())
+
+el('window-maximize').onclick = () => {
+  runWindowControl(async () => {
+    const maximized = await api.toggleMaximizeWindow?.()
+    const button = el('window-maximize')
+    button.title = maximized ? 'Restore' : 'Maximize'
+    button.setAttribute('aria-label', maximized ? 'Restore' : 'Maximize')
+  })
+}
+
+el('window-close').onclick = () => runWindowControl(() => api.closeWindow?.())
 
 el('toggle-terminal').onclick = () => void toggleTerminal()
 

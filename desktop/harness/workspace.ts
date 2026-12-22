@@ -75,8 +75,6 @@ export async function listWorkspaceFiles(rootInput: string): Promise<FileEntry[]
     for (const dirent of dirents) {
       if (entries.length >= MAX_ENTRIES) return
       if (SKIP.has(dirent.name)) continue
-      // Dotfiles are editor and tool state, not project source.
-      if (dirent.name.startsWith('.')) continue
 
       const full = path.join(directory, dirent.name)
       const relative = path.relative(root, full).split(path.sep).join('/')

@@ -31,6 +31,22 @@ test('lists the project without noise folders', async () => {
   expect(nested?.depth).toBe(1)
 })
 
+test('lists dotfiles and dotfolders except noise folders', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'turbocode-dotfiles-'))
+  await writeFile(path.join(root, '.env'), 'TOKEN=local\n')
+  await mkdir(path.join(root, '.github'))
+  await writeFile(path.join(root, '.github', 'ci.yml'), 'name: ci\n')
+  await mkdir(path.join(root, '.git'))
+  await writeFile(path.join(root, '.git', 'config'), '[core]\n')
+
+  const paths = (await listWorkspaceFiles(root)).map((entry) => entry.path)
+  expect(paths).toContain('.env')
+  expect(paths).toContain('.github')
+  expect(paths).toContain('.github/ci.yml')
+  expect(paths).not.toContain('.git')
+  expect(paths).not.toContain('.git/config')
+})
+
 test('reads a file and refuses to leave the folder', async () => {
   const root = await project()
   const file = await readWorkspaceFile(root, 'src/app.ts')

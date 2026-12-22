@@ -82,6 +82,35 @@ kbd {
   -webkit-app-region: no-drag;
 }
 
+.window-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 4px;
+  -webkit-app-region: no-drag;
+}
+
+.window-control {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 30px;
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.window-control:hover {
+  background: var(--panel-2);
+  color: var(--text);
+}
+
+.window-control.close:hover {
+  background: rgba(242, 104, 92, 0.18);
+  color: #ffb4ab;
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -214,7 +243,8 @@ kbd {
   cursor: pointer;
 }
 
-.thread-list li:hover {
+.thread-list li:hover,
+.thread-list li:focus-within {
   background: var(--panel-2);
   color: var(--text);
 }
@@ -238,6 +268,7 @@ kbd {
 }
 
 .thread-list li:hover .thread-actions,
+.thread-list li:focus-within .thread-actions,
 .thread-list li.active .thread-actions {
   opacity: 1;
 }
@@ -568,6 +599,11 @@ kbd {
   color: #c7d2ff;
 }
 
+.md-code-block {
+  position: relative;
+  margin: 10px 0;
+}
+
 .md-code {
   display: block;
   margin: 10px 0;
@@ -580,6 +616,11 @@ kbd {
   color: #cfd6e4;
 }
 
+.md-code-block .md-code {
+  margin: 0;
+  padding-right: 64px;
+}
+
 .md-code-lang {
   display: block;
   margin-bottom: 6px;
@@ -587,6 +628,35 @@ kbd {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--faint);
+}
+
+.md-copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel-2);
+  color: var(--muted);
+  font: 11px var(--sans);
+  opacity: 0;
+}
+
+.md-code-block:hover .md-copy,
+.md-code-block:focus-within .md-copy,
+.md-copy:focus-visible {
+  opacity: 1;
+}
+
+.md-copy:hover,
+.md-copy.copied {
+  border-color: #2b3446;
+  color: var(--text);
+}
+
+.md-copy.copied {
+  color: var(--ok);
 }
 
 .cursor {
@@ -2696,4 +2766,22 @@ kbd {
   border-radius: 6px;
   color: var(--muted);
   font-size: 11px;
+}
+
+/* Keyboard focus rings stay visible even where mouse focus outlines were removed. */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.md-code-body {
+  display: block;
+  white-space: inherit;
+  font: inherit;
 }

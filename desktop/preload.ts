@@ -56,6 +56,11 @@ const bridge: DesktopBridge = {
 
   chooseDirectory: () => ipcRenderer.invoke('app:choose-directory'),
 
+  minimizeWindow: () => ipcRenderer.invoke('window:minimize'),
+  toggleMaximizeWindow: () => ipcRenderer.invoke('window:toggle-maximize'),
+  closeWindow: () => ipcRenderer.invoke('window:close'),
+  copyText: (input) => ipcRenderer.invoke('app:copy-text', input),
+
   onEvent: (listener) => {
     const handler = (_event: unknown, payload: HarnessEvent) => listener(payload)
     ipcRenderer.on('harness:event', handler)

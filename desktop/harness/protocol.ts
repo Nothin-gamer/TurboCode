@@ -320,4 +320,11 @@ export type DesktopBridge = {
   killCommand(id: string): Promise<void>
   onEvent(listener: (event: HarnessEvent) => void): () => void
   chooseDirectory(): Promise<string | null>
+
+  /** Frameless window controls. */
+  minimizeWindow(): Promise<void>
+  toggleMaximizeWindow(): Promise<boolean>
+  closeWindow(): Promise<void>
+  /** Copy plain text, such as a code block, to the system clipboard. */
+  copyText(input: { text: string }): Promise<void>
 }

@@ -45,7 +45,23 @@
     if (cursor < text.length) target.append(text.slice(cursor))
   }
 
+  const copyText = async (text) => {
+    const bridge = window.turbocode ?? window.turbocodeMock
+    if (bridge && typeof bridge.copyText === 'function') {
+      await bridge.copyText({ text })
+      return
+    }
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text)
+      return
+    }
+    throw new Error('Copy is not available.')
+  }
+
   const codeBlock = (lines, lang) => {
+    const text = lines.join('\n')
+    const wrap = document.createElement('div')
+    wrap.className = 'md-code-block'
     const pre = document.createElement('pre')
     pre.className = 'md-code'
     if (lang) {
@@ -54,8 +70,31 @@
       label.textContent = lang
       pre.append(label)
     }
-    pre.append(lines.join('\n'))
-    return pre
+    const body = document.createElement('code')
+    body.className = 'md-code-body'
+    body.textContent = text
+    pre.append(body)
+    const copy = document.createElement('button')
+    copy.type = 'button'
+    copy.className = 'md-copy'
+    copy.textContent = 'Copy'
+    copy.title = 'Copy code'
+    copy.setAttribute('aria-label', 'Copy code')
+    copy.onclick = async () => {
+      try {
+        await copyText(text)
+        copy.textContent = 'Copied'
+        copy.classList.add('copied')
+      } catch {
+        copy.textContent = 'Copy failed'
+      }
+      setTimeout(() => {
+        copy.textContent = 'Copy'
+        copy.classList.remove('copied')
+      }, 1600)
+    }
+    wrap.append(pre, copy)
+    return wrap
   }
 
   const list = (items, ordered) => {

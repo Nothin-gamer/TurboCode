@@ -30,6 +30,15 @@
   window.turbocodeMock = {
     platform: 'browser',
 
+    minimizeWindow: async () => {},
+    toggleMaximizeWindow: async () => false,
+    closeWindow: async () => {},
+    copyText: async ({ text }) => {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(String(text ?? ''))
+      }
+    },
+
     listConnections: async () => connections.map(({ apiKey, ...rest }) => rest),
 
     addConnection: async (input) => {

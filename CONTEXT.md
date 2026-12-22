@@ -575,6 +575,7 @@ the terminal.
 | D34 | Terminal stop ends the whole process tree and keeps the terminal busy until the old child closes | `TerminalRunner` runs each command as an `ActiveCommand` entry; on Windows kill uses `taskkill /pid <pid> /T /F` (with `child.kill()` fallback), and on POSIX it signals the detached process group; `kill` marks the entry stopping and leaves it in the map, and the `close` handler only cleans up and emits `terminal-exit` when the map still holds that exact entry. |
 | D35 | Turn checkpoints flush to disk after each file-editing tool and update one record per turn | The turn keeps one checkpoint id, writes changed captured files after each edit tool result through a serialized queue, skips unchanged signatures, removes the record if all files return to their pre-turn content, and `CheckpointStore.save` accepts an existing id with fresh blob names and prunes old blobs after the metadata swap. |
 | D36 | Damaged MCP and vault files are never overwritten, and both writes are atomic | `loadMcpServers` still starts empty on a bad file, but `addMcpServer`/`removeMcpServer` read strictly and refuse to rewrite a file that is unparseable, has a bad shape or contains entries the schema drops; MCP writes use a unique temp file and rename. The vault marks itself loaded only after a successful read, dedupes concurrent loads, rejects get/set/delete on a damaged or unreadable file without touching it, retries the read after the file is fixed, and writes through a unique temp file; an optional cipher lets tests run without Electron. |
+| D37 | The window is frameless with its own controls, restores its saved shape, and the interface has focus, copy, dotfile and Other-input polish | `BrowserWindow` uses `frame: false`, loads bounds and maximized state from `window-state.json` with off-screen positions dropped, saves on resize/move/maximize/unmaximize and close, and wires minimize/maximize/close IPC controls; `:focus-visible` rings cover all controls, clickable rows get `tabindex`/`role=button` with Enter/Space, markdown code blocks have a Copy button through a `copyText` bridge method, the file tree lists dotfiles and dotfolders except noise folders, and a single-select answer clears the Other box. |
 
 ---
 
@@ -900,6 +901,27 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
   keeping the old key, and no leftover temp files), `bun test
   harness/__tests__/mcp-real.test.ts` 3 pass, `bun run --cwd=desktop build` exit 0. Live
   Electron window not checked.
+
+- 2026-12-22 — Desktop audit candidate 12: window and interface polish. `desktop/main.ts` now
+  creates a frameless (`frame: false`) window with titlebar minimize, maximize/restore and close
+  buttons wired through new IPC channels and bridge methods; double title bars are gone. New
+  `desktop/window-state.ts` validates, saves atomically and loads `window-state.json` under the
+  app data folder, drops off-screen positions while keeping width, height and maximized state,
+  and `createWindow` restores it, saves on resize/move/maximize/unmaximize (debounced) and on
+  close, and maximizes when that flag was saved. Renderer polish: global `:focus-visible`
+  outlines now win over removed outlines, thread titles/flags, search results, tool heads and
+  file rows are focusable buttons that respond to Enter and Space, thread actions show on
+  `:focus-within`, markdown code blocks have a Copy button that uses a new `copyText` bridge
+  method (preload, mock and main clipboard handler), the workspace tree lists dotfiles and
+  dotfolders while still skipping noise folders, and clicking a single-select `ask_user` option
+  clears the Other input. Checks: `cd desktop && bun test
+  harness/__tests__/renderer.test.ts harness/__tests__/workspace.test.ts
+  harness/__tests__/window-state.test.ts` 45 pass (new renderer tests for titlebar controls,
+  code-block copy, keyboard activation and Other clearing; new workspace test for `.env` and
+  `.github`; new window-state tests for defaults, round-trip and off-screen bounds), `bun run
+  --cwd=desktop build` exit 0. Live Electron window not viewed, so the frameless titlebar,
+  custom window controls, window restore across restarts and layout/focus visuals are
+  unverified in the running app.
 
 - 2026-12-21 — Desktop productivity features (12 requested): live retry status for dropped streams,
   todo checklist panel, clickable follow-up chips, interactive `ask_user` form, search history
