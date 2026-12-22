@@ -48,6 +48,28 @@ test('saves and removes a provider connection', async () => {
   expect(await host.listConnections()).toEqual([])
 })
 
+test('adds an OpenAI-compatible provider with a blank API key', async () => {
+  const dataDir = await mkdtemp(path.join(tmpdir(), 'turbocode-local-key-'))
+  const host = new HarnessHost({ dataDir, emit: () => {}, secretStore: memorySecrets() })
+  const created = await host.addConnection({
+    name: 'Local Ollama',
+    provider: 'openai-compatible',
+    model: 'qwen',
+    baseUrl: 'http://127.0.0.1:11434/v1',
+    apiKey: '   ',
+  })
+  expect(created.name).toBe('Local Ollama')
+  expect((await host.listConnections()).map((item) => item.id)).toEqual([created.id])
+  await expect(
+    host.addConnection({
+      name: 'Remote',
+      provider: 'openrouter',
+      model: 'qwen',
+      apiKey: '   ',
+    }),
+  ).rejects.toThrow('API key')
+})
+
 const sse = (b: unknown) =>
   new Response('data: ' + JSON.stringify(b) + '\n\ndata: [DONE]\n\n', {
     headers: { 'content-type': 'text/event-stream' },

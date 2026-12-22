@@ -1736,14 +1736,42 @@ const ensureSubagentBlock = (agentId, agentType, displayName, name) => {
 
 /* ------------------------------------------------------------ connections */
 
+const CONNECTION_STORAGE_KEY = 'turbocode.connection'
+
+const connectionOptionLabel = (connection) => {
+  const name = String(connection.name ?? '').trim()
+  const model = String(connection.model ?? '').trim()
+  if (name && model && name !== model) return `${name} · ${model}`
+  return model || name || String(connection.provider ?? '') || 'Provider'
+}
+
+const rememberConnection = () => {
+  const id = el('connection-select').value
+  try {
+    if (id) localStorage.setItem(CONNECTION_STORAGE_KEY, id)
+    else localStorage.removeItem(CONNECTION_STORAGE_KEY)
+  } catch {
+    // Remembering the last provider is a convenience; a storage failure must not block it.
+  }
+}
+
+const rememberedConnection = () => {
+  try {
+    return localStorage.getItem(CONNECTION_STORAGE_KEY) || ''
+  } catch {
+    return ''
+  }
+}
+
 const selectConnection = () => {
   const select = el('connection-select')
   const previous = select.value
+  const remembered = rememberedConnection()
   select.innerHTML = ''
   for (const connection of state.connections) {
     const option = document.createElement('option')
     option.value = connection.id
-    option.textContent = connection.model || connection.name
+    option.textContent = connectionOptionLabel(connection)
     select.append(option)
   }
   if (!state.connections.length) {
@@ -1752,10 +1780,12 @@ const selectConnection = () => {
     placeholder.value = ''
     select.append(placeholder)
   }
-  if (previous && state.connections.some((entry) => entry.id === previous)) {
-    select.value = previous
-  }
+  const known = (id) =>
+    Boolean(id) && state.connections.some((entry) => entry.id === id)
+  const next = known(previous) ? previous : known(remembered) ? remembered : ''
+  if (next) select.value = next
   select.disabled = state.connections.length === 0
+  rememberConnection()
   paintContext()
   void refreshEfforts()
 }
@@ -1814,6 +1844,11 @@ const syncProviderFields = () => {
   // credential again, which is a new entry, not an edit.
   el('field-provider').disabled = Boolean(state.editing)
   if (isOpenRouter && !state.editing) el('field-base-url').value = ''
+  el('field-key').placeholder = state.editing
+    ? 'Leave blank to keep the saved key'
+    : isOpenRouter
+      ? 'sk-…'
+      : 'Leave blank for local servers'
 }
 
 const fillForm = (connection) => {
@@ -1825,9 +1860,6 @@ const fillForm = (connection) => {
   el('field-model').value = connection?.model ?? ''
   el('field-base-url').value = connection?.baseUrl ?? ''
   el('field-key').value = ''
-  el('field-key').placeholder = connection
-    ? 'Leave blank to keep the saved key'
-    : 'sk-…'
   el('field-context').value = connection?.contextWindow ?? ''
   el('field-max-output').value = connection?.maxOutputTokens ?? ''
   el('connection-submit').textContent = connection ? 'Save changes' : 'Add provider'
@@ -4415,7 +4447,11 @@ el('connection-form').addEventListener('submit', async (event) => {
   const baseUrl = el('field-base-url').value.trim()
   const name = el('field-name').value.trim() || 'My provider'
   const model = el('field-model').value.trim()
-  const apiKey = el('field-key').value
+  const typedKey = el('field-key').value.trim()
+  // Local OpenAI-compatible servers often need no key; reuse the placeholder
+  // that scanned local models use so the saved connection still has a secret.
+  const apiKey =
+    typedKey || (provider === 'openai-compatible' && !state.editing ? 'local' : '')
   const contextWindow = Number(el('field-context').value) || undefined
   const maxOutputTokens = Number(el('field-max-output').value) || undefined
 
@@ -4522,6 +4558,7 @@ el('cancel-edit').onclick = () => fillForm(null)
 el('settings').addEventListener('close', () => fillForm(null))
 
 el('connection-select').addEventListener('change', () => {
+  rememberConnection()
   paintContext()
   void refreshEfforts()
 })
@@ -4536,6 +4573,7 @@ el('effort-select').addEventListener('change', () => {
 
 const boot = async () => {
   renderProject()
+  syncProviderFields()
   // A damaged store or failed read must not leave the interface half-started.
   await refreshMcp().catch(() => {})
   await refreshConnections().catch(() => {})

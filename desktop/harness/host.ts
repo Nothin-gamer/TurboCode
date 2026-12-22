@@ -134,6 +134,17 @@ const titleFrom = (prompt: string) => {
   return firstLine.length > 70 ? `${firstLine.slice(0, 70)}…` : firstLine
 }
 
+// Local OpenAI-compatible servers usually accept any bearer value, so a blank
+// key becomes the same `local` placeholder that scanned local models use.
+const storedApiKey = (
+  provider: AddConnectionInput['provider'],
+  apiKey: string | undefined,
+): string | undefined => {
+  const trimmed = typeof apiKey === 'string' ? apiKey.trim() : ''
+  if (trimmed) return trimmed
+  return provider === 'openai-compatible' ? 'local' : apiKey
+}
+
 const toConnectionView = (connection: ByokConnection): ConnectionView => {
   let effectiveContextWindow: number | undefined
   let compactionAt: number | undefined
@@ -479,7 +490,7 @@ export class HarnessHost {
       provider: input.provider,
       model: input.model,
       baseUrl: input.baseUrl,
-      apiKey: input.apiKey,
+      apiKey: storedApiKey(input.provider, input.apiKey),
       contextWindow: input.contextWindow,
       maxOutputTokens: input.maxOutputTokens,
     })

@@ -168,12 +168,16 @@ const registerHandlers = () => {
     if (provider !== 'openrouter' && provider !== 'openai-compatible') {
       throw new Error('That provider is not supported.')
     }
+    const apiKeyInput = typeof input.apiKey === 'string' ? input.apiKey.trim() : ''
     return host.addConnection({
       name: requireString(input.name, 'A name'),
       provider,
       model: requireString(input.model, 'A model'),
       baseUrl: input.baseUrl?.trim() || undefined,
-      apiKey: requireString(input.apiKey, 'An API key'),
+      apiKey:
+        provider === 'openai-compatible'
+          ? apiKeyInput || 'local'
+          : requireString(input.apiKey, 'An API key'),
       contextWindow: input.contextWindow,
       maxOutputTokens: input.maxOutputTokens,
     })

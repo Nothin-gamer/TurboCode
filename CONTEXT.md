@@ -571,6 +571,7 @@ the terminal.
 | D30 | Each conversation keeps its saved folder, restored on open and enforced before a turn | `ThreadView`/`LoadedThread` carry `cwd`; `openThread` applies it to the folder chip and remembered folder, the host rejects a turn whose folder differs from the record, and the folder chip is blocked during a turn. |
 | D31 | Session mutations run through one per-store queue with unique temp files, and damaged history files are skipped | `ThreadStore` queues `create`/`save`/`rename`/`remove` so snapshot and final saves cannot share a temp name; atomic writes use a process and UUID suffix and remove the temp file on failure; malformed index entries are dropped and a missing or corrupt index lists as empty; host list and search skip damaged thread files, load shows a plain damaged-history message, and renderer open and boot survive refresh or load errors. |
 | D32 | Rename and destructive confirmations use one in-app dialog with inline errors | `#action-dialog` replaces `window.prompt` for thread rename and `window.confirm` for deletes; rename validates a non-empty title; thread delete, provider remove and MCP server remove ask first, show a busy label, keep errors in the dialog, and ignore Escape, backdrop and Cancel while the request runs; the test DOM no longer supplies prompt or confirm. |
+| D33 | Local OpenAI-compatible providers accept a blank API key, and the composer remembers the selected provider by id | Blank keys become the `local` placeholder in the renderer, the main IPC handler and the host; the key field placeholder explains when a key can stay blank; composer options show `name · model` so same-model providers differ; `turbocode.connection` stores the chosen id, restores it on boot, and falls back to the first provider when the saved id is gone. |
 
 ---
 
@@ -830,6 +831,25 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
   provider removal; extended history, settings and MCP tests for rename validation, delete and
   remove confirmations, cancel, success and errors), `bun run --cwd=desktop build` exit 0.
   Live Electron window not checked.
+
+- 2026-12-22 — Desktop audit candidate 9: ease local provider setup and selection. Adding an
+  OpenAI-compatible provider with a blank key now stores the same `local` placeholder that
+  scanned local models use: the renderer form sends `local` for a blank new connection, the
+  main IPC handler accepts a blank key for that provider and falls back to `local`, and
+  `HarnessHost.addConnection` normalizes blank keys the same way. OpenRouter still needs a
+  key. The key field placeholder now reads `Leave blank for local servers` for a new
+  OpenAI-compatible provider, `sk-…` for OpenRouter and `Leave blank to keep the saved key`
+  while editing; it is set on boot and when the provider changes. The composer remembers the
+  selected provider in `localStorage` under `turbocode.connection`: a change saves the id,
+  boot restores a saved id that still exists, and a missing id falls back to the first
+  provider and updates the stored value. Composer options now show `name · model` (or one
+  value when they match) so two providers with the same model id are distinguishable.
+  Checks: `cd desktop && bun test harness/__tests__/renderer.test.ts
+  harness/__tests__/host.test.ts` 48 pass (new renderer tests for a blank-key local add and
+  placeholder changes, saved provider restore across a fresh renderer, stale id fallback and
+  same-model labels; new host test for a blank-key OpenAI-compatible add and rejection of a
+  blank OpenRouter key), `bun run --cwd=desktop build` exit 0. Live Electron window not
+  checked.
 
 - 2026-12-21 — Desktop productivity features (12 requested): live retry status for dropped streams,
   todo checklist panel, clickable follow-up chips, interactive `ask_user` form, search history

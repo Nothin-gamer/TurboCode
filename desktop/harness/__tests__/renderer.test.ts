@@ -554,6 +554,90 @@ test('keeps a provider and shows the error when removal fails', async () => {
   expect(norm(list)).toContain('Local')
 })
 
+test('adds a local provider without an API key', async () => {
+  const bridge = makeBridge()
+  const renderer = createRenderer({ bridge })
+  await renderer.flush()
+  const doc = renderer.document
+  const settings = doc.getElementById('settings')!
+  expect(settings.open).toBe(true)
+  const keyField = doc.getElementById('field-key')!
+  expect(keyField.placeholder).toBe('Leave blank for local servers')
+
+  doc.getElementById('field-name')!.value = 'Local Ollama'
+  doc.getElementById('field-model')!.value = 'qwen2.5-coder:32b'
+  doc.getElementById('field-base-url')!.value = 'http://127.0.0.1:11434/v1'
+  keyField.value = '   '
+  await doc.getElementById('connection-form')!.requestSubmit()
+  await renderer.flush()
+
+  expect(bridge.calls.addConnection?.[0]).toMatchObject({
+    name: 'Local Ollama',
+    provider: 'openai-compatible',
+    model: 'qwen2.5-coder:32b',
+    baseUrl: 'http://127.0.0.1:11434/v1',
+    apiKey: 'local',
+  })
+  expect(settings.open).toBe(false)
+  expect(norm(doc.getElementById('connection-list'))).toContain('Local Ollama')
+
+  await doc.getElementById('open-settings')!.click()
+  expect(keyField.placeholder).toBe('Leave blank for local servers')
+  doc.getElementById('field-provider')!.value = 'openrouter'
+  await fire(doc.getElementById('field-provider')!, { type: 'change' })
+  expect(keyField.placeholder).toBe('sk-…')
+  doc.getElementById('field-provider')!.value = 'openai-compatible'
+  await fire(doc.getElementById('field-provider')!, { type: 'change' })
+  expect(keyField.placeholder).toBe('Leave blank for local servers')
+})
+
+test('remembers the selected provider and tells same-model providers apart', async () => {
+  const bridge = makeBridge({
+    connections: [
+      connection({ id: 'c1', name: 'Ollama', model: 'qwen' }),
+      connection({ id: 'c2', name: 'LM Studio', model: 'qwen' }),
+    ],
+  })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  await renderer.flush()
+  const doc = renderer.document
+  const select = doc.getElementById('connection-select')!
+  expect(select.querySelectorAll('option').map((option) => norm(option))).toEqual([
+    'Ollama · qwen',
+    'LM Studio · qwen',
+  ])
+  expect(select.value).toBe('c1')
+  expect(renderer.storage.getItem('turbocode.connection')).toBe('c1')
+
+  select.value = 'c2'
+  await fire(select, { type: 'change' })
+  expect(renderer.storage.getItem('turbocode.connection')).toBe('c2')
+
+  const restarted = createRenderer({
+    bridge,
+    localStorage: {
+      'turbocode.cwd': 'C:/workspace',
+      'turbocode.connection': renderer.storage.getItem('turbocode.connection')!,
+    },
+  })
+  await restarted.flush()
+  expect(restarted.document.getElementById('connection-select')!.value).toBe('c2')
+
+  const stale = createRenderer({
+    bridge,
+    localStorage: {
+      'turbocode.cwd': 'C:/workspace',
+      'turbocode.connection': 'removed-provider',
+    },
+  })
+  await stale.flush()
+  expect(stale.document.getElementById('connection-select')!.value).toBe('c1')
+  expect(stale.storage.getItem('turbocode.connection')).toBe('c1')
+})
+
 test('renders tool cards and diffs and keeps the diff after a result', async () => {
   const seen: Record<string, any> = {}
   let doc!: ReturnType<typeof createRenderer>['document']

@@ -154,6 +154,7 @@ export type AddConnectionInput = {
   provider: 'openrouter' | 'openai-compatible'
   model: string
   baseUrl?: string
+  /** Blank is stored as the `local` placeholder for OpenAI-compatible endpoints. */
   apiKey: string
   contextWindow?: number
   maxOutputTokens?: number
