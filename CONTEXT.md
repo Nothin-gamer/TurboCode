@@ -990,7 +990,14 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
   Known pre-existing failures elsewhere: 22 in `cli/src/commands/__tests__` (product-name
   expectations, local proxy, init fixtures), one house-ad width budget test under
   `common/src/constants`, and the base2 branding assertion. Not viewed in a live Electron
-  window. History cleanup and force-push to `main` follow after final verification.
+  window. On 2026-12-22, by owner instruction, the history rewrite followed: all 13,787
+  commits now use only `Nothin-gamer`, and banned words and attribution lines were removed
+  from every commit message. The rewritten `main` (`3f3879a86`, tree
+  `e65205cf690abdbddca3e3d8b056439e9aed7527`) and tag `v1.0.1` were force-pushed. Local
+  cleanup then moved `main` and `v1.0.1` to the rewritten objects, deleted old branches and
+  tags, expired reflogs, pruned unreachable objects, and removed the temporary scrub cache.
+  Checks: 13,787 commits, one author/committer identity, 0 banned-word message lines,
+  0 attribution lines, no unreachable objects, and remote refs match the local ones.
 
 - 2026-12-08 — Local disk cleanup (worktree only, nothing removed from GitHub): deleted the
   ignored build leftovers that were only duplicating remote artifacts or rebuildable in
