@@ -300,6 +300,135 @@ test('ask_user pauses the turn, accepts an answer and passes it back to the prov
   ).toBe(true)
 }, 30_000)
 
+test('rejects a second turn for a running conversation and keeps the first', async () => {
+  const workspace = await mkdtemp(path.join(tmpdir(), 'turbocode-overlap-ws-'))
+  const dataDir = await mkdtemp(path.join(tmpdir(), 'turbocode-overlap-'))
+  const events: HarnessEvent[] = []
+  let signal: AbortSignal | null = null
+  let releaseStarted!: () => void
+  const startGate = new Promise<void>((resolve) => {
+    releaseStarted = resolve
+  })
+  const host = new HarnessHost({
+    dataDir,
+    emit: (event) => events.push(event),
+    secretStore: memorySecrets(),
+    createClient: () =>
+      ({
+        run: async (input: any) => {
+          signal = input.signal
+          releaseStarted()
+          return await new Promise((_resolve, reject) => {
+            input.signal.addEventListener('abort', () =>
+              reject(new Error('Stopped by the user.')),
+            )
+          })
+        },
+      }) as any,
+  })
+  const connection = await host.addConnection({
+    name: 'Mock',
+    provider: 'openai-compatible',
+    model: 'mock',
+    baseUrl: 'http://127.0.0.1:9/v1',
+    apiKey: 'mock-key',
+  })
+
+  const first = host.runTurn({
+    prompt: 'Long turn',
+    connectionId: connection.id,
+    cwd: workspace,
+  })
+  await startGate
+  const started = events.find((event) => event.type === 'turn-start')
+  expect(started?.type).toBe('turn-start')
+  const threadId = started?.type === 'turn-start' ? started.threadId : ''
+  await expect(
+    host.runTurn({
+      threadId,
+      prompt: 'Second turn',
+      connectionId: connection.id,
+      cwd: workspace,
+    }),
+  ).rejects.toThrow(/already running/i)
+  expect(signal?.aborted).toBe(false)
+
+  host.stop(threadId)
+  const result = await first
+  expect(result.output.type).toBe('error')
+  expect(signal?.aborted).toBe(true)
+  expect(host.isRunning(threadId)).toBe(false)
+})
+
+test('dispose aborts active turns and releases a waiting question', async () => {
+  const workspace = await mkdtemp(path.join(tmpdir(), 'turbocode-dispose-ws-'))
+  const dataDir = await mkdtemp(path.join(tmpdir(), 'turbocode-dispose-'))
+  const events: HarnessEvent[] = []
+  let signal: AbortSignal | null = null
+  let answer: Promise<any> | null = null
+  const host = new HarnessHost({
+    dataDir,
+    emit: (event) => events.push(event),
+    secretStore: memorySecrets(),
+    createClient: (options) =>
+      ({
+        run: async (input: any) => {
+          signal = input.signal
+          answer = (options as any).overrideTools?.ask_user(
+            {
+              questions: [
+                { question: 'Pick one', options: [{ label: 'A' }] },
+              ],
+            },
+            { toolCallId: 'ask-1' },
+          )
+          await answer
+          if (input.signal.aborted) throw new Error('closed')
+          return {
+            output: { type: 'lastMessage', value: [] },
+            traceSessionId: 'trace-dispose',
+          }
+        },
+      }) as any,
+  })
+  const connection = await host.addConnection({
+    name: 'Mock',
+    provider: 'openai-compatible',
+    model: 'mock',
+    baseUrl: 'http://127.0.0.1:9/v1',
+    apiKey: 'mock-key',
+  })
+
+  const running = host.runTurn({
+    prompt: 'Ask first',
+    connectionId: connection.id,
+    cwd: workspace,
+  })
+  let askEvent: Extract<HarnessEvent, { type: 'ask-user' }> | undefined
+  for (let tries = 0; tries < 200 && !askEvent; tries += 1) {
+    askEvent = events.find(
+      (event): event is Extract<HarnessEvent, { type: 'ask-user' }> =>
+        event.type === 'ask-user',
+    )
+    if (!askEvent) await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+  expect(askEvent).toBeDefined()
+  expect(host.isRunning(askEvent!.threadId)).toBe(true)
+
+  host.dispose()
+  const result = await running
+  expect(signal?.aborted).toBe(true)
+  expect(await answer).toEqual([{ type: 'json', value: { skipped: true } }])
+  expect(
+    events.some(
+      (event) =>
+        event.type === 'ask-user-closed' && event.requestId === askEvent!.requestId,
+    ),
+  ).toBe(true)
+  expect(result.output.type).toBe('error')
+  expect(host.isRunning(askEvent!.threadId)).toBe(false)
+})
+
 test('desktop setup import scans local app settings and imports instructions and MCP servers', async () => {
   const home = await realpath(await mkdtemp(path.join(tmpdir(), 'turbocode-import-home-')))
   const workspace = await mkdtemp(path.join(tmpdir(), 'turbocode-import-ws-'))

@@ -565,6 +565,7 @@ the terminal.
 | D24 | Queueing is renderer state and drains only after a successful turn | The host stays single-turn; editing a queued item returns it to the composer with its attachments, removing drops it, and failed or stopped turns leave queued items for the user to edit or retry manually. |
 | D25 | Copy as Markdown exports through the host in main and writes the system clipboard there | Reuses the existing Markdown export builder, avoids renderer clipboard permissions, and keeps the same content for the title-bar copy button, history copy button and `/copy` command. |
 | D26 | Conversation switching is blocked while a turn runs, and Stop aborts the tracked running thread | A stream has one live transcript surface and no per-event thread id, so blocking New chat, thread open and deleting the running conversation keeps the live view and pending questions with their turn; a separate turn thread id makes Stop target the turn. Per-thread background rendering remains a larger follow-up. |
+| D27 | A running conversation is claimed before the first await, and closing or reloading stops every active controller | The claim stops a second call for the same thread from overwriting the running controller; `stopAll` aborts in-flight setup and active turns and releases pending questions; the app menu omits Reload and reload keys are blocked, and a renderer reload still stops turns in main. |
 
 ---
 
@@ -752,6 +753,18 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
   Stop aborts that id. Renderer checks: `cd desktop && bun test
   harness/__tests__/renderer.test.ts` 31 pass (new test for blocked navigation, kept question
   card and Stop target). Live Electron window not checked.
+
+- 2026-12-22 — Desktop audit candidate 2: protect turn lifecycle on reload, overlap and quit.
+  `executeTurn` claims an existing conversation synchronously before its first await, rejects
+  a second turn for the same conversation without touching the running controller, and tracks
+  every in-flight controller so `stopAll` aborts setup or running turns. `dispose` calls
+  `stopAll` and resolves pending `ask_user` requests; the app menu has File/Edit only (no View
+  Reload), F5 and Ctrl/Cmd+R are blocked, and a renderer load/reload stops active turns in
+  main. Checks: `cd desktop && bun test harness/__tests__/host.test.ts` 9 pass (two new tests:
+  overlapping turn rejected and first stays stoppable; dispose aborts a turn and releases its
+  waiting question), `bun test harness/__tests__/host-retry.test.ts
+  harness/__tests__/cleanup.test.ts` 8 pass, `bun run --cwd=desktop build` exit 0. Not viewed
+  in a live Electron window; menu and reload keys were not exercised in Electron.
 
 - 2026-12-21 — Desktop productivity features (12 requested): live retry status for dropped streams,
   todo checklist panel, clickable follow-up chips, interactive `ask_user` form, search history

@@ -9,7 +9,7 @@ import { writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
-import { app, BrowserWindow, clipboard, dialog, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, shell } from 'electron'
 
 import { HarnessHost } from './harness/host'
 import type {
@@ -93,6 +93,27 @@ const requireString = (value: unknown, label: string): string => {
   return value
 }
 
+const configureMenu = () => {
+  // No View menu: its Reload command resets the renderer in the middle of a turn.
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate([
+      { label: 'File', submenu: [{ role: 'quit' }] },
+      {
+        label: 'Edit',
+        submenu: [
+          { role: 'undo' },
+          { role: 'redo' },
+          { type: 'separator' },
+          { role: 'cut' },
+          { role: 'copy' },
+          { role: 'paste' },
+          { role: 'selectAll' },
+        ],
+      },
+    ]),
+  )
+}
+
 const createWindow = (): BrowserWindow => {
   const window = new BrowserWindow({
     width: 1280,
@@ -114,6 +135,19 @@ const createWindow = (): BrowserWindow => {
 
   window.webContents.on('preload-error', (_event, file, error) => {
     console.error('[preload]', file, error?.message ?? error)
+  })
+
+  window.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown') return
+    const key = String(input.key ?? '').toLowerCase()
+    if (key === 'f5' || ((input.control || input.meta) && key === 'r')) {
+      event.preventDefault()
+    }
+  })
+
+  // A renderer reload or navigation must not leave a turn or question waiting in main.
+  window.webContents.on('did-start-loading', () => {
+    if (host) host.stopAll('The app reloaded before this turn finished.')
   })
 
   window.webContents.setWindowOpenHandler(({ url }) => {
@@ -476,6 +510,7 @@ if (!isSmokeTest && !app.requestSingleInstanceLock()) {
     }
 
     registerHandlers()
+    configureMenu()
 
     mainWindow = createWindow()
     mainWindow.on('closed', () => {

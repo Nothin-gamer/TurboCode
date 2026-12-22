@@ -169,6 +169,7 @@ export class HarnessHost {
   private readonly agentDefinitions: AgentDefinition[]
   private readonly agentId: string
   private readonly running = new Map<string, AbortController>()
+  private readonly controllers = new Set<AbortController>()
   private readonly askRequests = new Map<
     string,
     { threadId: string; resolve: (payload: AskUserAnswerInput) => void }
@@ -379,12 +380,21 @@ export class HarnessHost {
 
   /** Stop anything the app started before it closes. */
   dispose(): void {
+    this.stopAll('The app closed before this turn finished.')
     for (const pending of [...this.askRequests.values()]) {
       pending.resolve({ requestId: '', skipped: true })
     }
     this.askRequests.clear()
     this.stopWatching()
     this.terminal.killAll()
+  }
+
+  /** Abort every active turn and release its pending question. */
+  stopAll(reason = 'The app closed before this turn finished.'): void {
+    const active = new Set<AbortController>(this.controllers)
+    for (const controller of this.running.values()) active.add(controller)
+    for (const controller of active) controller.abort(new Error(reason))
+    for (const threadId of [...this.running.keys()]) this.cancelAskRequests(threadId)
   }
 
   /** Resolve one pending ask_user question with the renderer's answers. */
@@ -745,6 +755,36 @@ export class HarnessHost {
     input: RunTurnInput,
     retryBase?: { previousRun: RunState | null },
   ): Promise<RunTurnResult> {
+    const requestedThreadId = input.threadId?.trim() || undefined
+    const controller = new AbortController()
+    const claim = { threadId: requestedThreadId }
+    if (requestedThreadId) {
+      if (this.running.has(requestedThreadId)) {
+        throw new Error('A turn is already running for this conversation.')
+      }
+      // Claim the conversation before the first await so two overlapping
+      // calls cannot both start on the same saved conversation.
+      this.running.set(requestedThreadId, controller)
+    }
+    this.controllers.add(controller)
+    try {
+      return await this.executeClaimedTurn(input, retryBase, controller, claim)
+    } catch (error) {
+      if (claim.threadId && this.running.get(claim.threadId) === controller) {
+        this.running.delete(claim.threadId)
+      }
+      throw error
+    } finally {
+      this.controllers.delete(controller)
+    }
+  }
+
+  private async executeClaimedTurn(
+    input: RunTurnInput,
+    retryBase: { previousRun: RunState | null } | undefined,
+    controller: AbortController,
+    claim: { threadId: string | undefined },
+  ): Promise<RunTurnResult> {
     const retry = retryBase !== undefined
 
     const images = normalizeRunImages(input.images)
@@ -761,9 +801,9 @@ export class HarnessHost {
     if (!selected) {
       throw new Error('Select a provider connection before sending a prompt.')
     }
-    if (!retry && input.threadId) this.lastFailed.delete(input.threadId)
+    if (!retry && claim.threadId) this.lastFailed.delete(claim.threadId)
 
-    let threadId = input.threadId
+    let threadId = claim.threadId
     let previousRun: RunState | null = null
     if (threadId) {
       previousRun = retry ? (retryBase?.previousRun ?? null) : await this.threads.get(threadId)
@@ -776,8 +816,8 @@ export class HarnessHost {
     }
     const turnInput: RunTurnInput = { ...input, threadId }
 
-    const controller = new AbortController()
     this.running.set(threadId, controller)
+    claim.threadId = threadId
 
     // A checkpoint is written periodically while the turn runs so a crash or a
     // closed window does not lose the in-flight work.
@@ -809,6 +849,9 @@ export class HarnessHost {
     // Saved MCP servers belong to the agent this app runs; a subagent's own
     // list stays exactly as it was bundled.
     await this.mcpReady
+    if (controller.signal.aborted) {
+      throw new Error('The turn stopped before it started.')
+    }
     const definitions = Object.keys(this.mcpServers).length
       ? this.agentDefinitions.map((definition) =>
           definition.id === this.agentId
