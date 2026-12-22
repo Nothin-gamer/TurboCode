@@ -429,6 +429,64 @@ test('dispose aborts active turns and releases a waiting question', async () => 
   expect(host.isRunning(askEvent!.threadId)).toBe(false)
 })
 
+test('binds a conversation to its folder and reports it in thread views', async () => {
+  const workspace = await mkdtemp(path.join(tmpdir(), 'turbocode-bind-ws-'))
+  const other = await mkdtemp(path.join(tmpdir(), 'turbocode-bind-other-'))
+  const dataDir = await mkdtemp(path.join(tmpdir(), 'turbocode-bind-'))
+  const events: HarnessEvent[] = []
+  const host = new HarnessHost({
+    dataDir,
+    emit: (event) => events.push(event),
+    secretStore: memorySecrets(),
+    createClient: () =>
+      ({
+        run: async () => ({
+          output: { type: 'lastMessage', value: ['Done.'] },
+          traceSessionId: 'trace-bind',
+        }),
+      }) as any,
+  })
+  const connection = await host.addConnection({
+    name: 'Mock',
+    provider: 'openai-compatible',
+    model: 'mock',
+    baseUrl: 'http://127.0.0.1:9/v1',
+    apiKey: 'mock-key',
+  })
+
+  const first = await host.runTurn({
+    prompt: 'Bind this folder',
+    connectionId: connection.id,
+    cwd: workspace,
+  })
+  const threads = await host.listThreads()
+  expect(threads[0]!.cwd).toBe(workspace)
+  const loaded = await host.loadThread({ threadId: first.threadId })
+  expect(loaded.cwd).toBe(workspace)
+
+  await expect(
+    host.runTurn({
+      threadId: first.threadId,
+      prompt: 'Wrong folder',
+      connectionId: connection.id,
+      cwd: other,
+    }),
+  ).rejects.toThrow(/belongs to/i)
+  expect((await host.listThreads())[0]!.cwd).toBe(workspace)
+
+  const again = await host.runTurn({
+    threadId: first.threadId,
+    prompt: 'Same folder',
+    connectionId: connection.id,
+    cwd: workspace,
+  })
+  expect(again.output.type).toBe('lastMessage')
+  expect((await host.listThreads())[0]!.cwd).toBe(workspace)
+  expect(
+    events.filter((event) => event.type === 'turn-start').length,
+  ).toBe(2)
+})
+
 test('desktop setup import scans local app settings and imports instructions and MCP servers', async () => {
   const home = await realpath(await mkdtemp(path.join(tmpdir(), 'turbocode-import-home-')))
   const workspace = await mkdtemp(path.join(tmpdir(), 'turbocode-import-ws-'))

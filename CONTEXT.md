@@ -568,6 +568,7 @@ the terminal.
 | D27 | A running conversation is claimed before the first await, and closing or reloading stops every active controller | The claim stops a second call for the same thread from overwriting the running controller; `stopAll` aborts in-flight setup and active turns and releases pending questions; the app menu omits Reload and reload keys are blocked, and a renderer reload still stops turns in main. |
 | D28 | Saved MCP servers load as `Not checked` until the user acts | Launch and refresh list saved entries only; probing a stdio command or remote HTTP/SSE server starts from the Check button, adding a server or importing one, so startup makes no background check traffic. |
 | D29 | Saved `tool` messages replay onto their tool-call cards by `toolCallId` | One shared result helper formats command/output text and marks `ok`/`failed` for both live turns and reopened history; `ask_user` cards show saved answers or skipped state, and calls without a result stay unmarked. |
+| D30 | Each conversation keeps its saved folder, restored on open and enforced before a turn | `ThreadView`/`LoadedThread` carry `cwd`; `openThread` applies it to the folder chip and remembered folder, the host rejects a turn whose folder differs from the record, and the folder chip is blocked during a turn. |
 
 ---
 
@@ -784,6 +785,17 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
   the same helper. Renderer checks: `cd desktop && bun test harness/__tests__/renderer.test.ts`
   32 pass (new test replays command output, an edit result, a failed edit, answered and skipped
   questions); `bun run --cwd=desktop build` exit 0. Live Electron window not checked.
+
+- 2026-12-22 — Desktop audit candidate 5: bind each conversation to its folder. `ThreadView` and
+  `LoadedThread` now include `cwd`; `openThread` restores the saved folder to `state.cwd`, the
+  project chip, `localStorage` and the open file panel, and `executeTurn` rejects a turn whose
+  folder differs from the saved record (`sameFolder` handles Windows case and path form) while
+  saving turns under the record folder. The folder chip shows a notice and does not open the
+  picker while a turn runs. Checks: `cd desktop && bun test harness/__tests__/renderer.test.ts
+  harness/__tests__/host.test.ts` 43 pass (new renderer test for folder restore, turn cwd and
+  blocked chip; new host test for view cwd, mismatch rejection and folder preservation),
+  `bun test harness/__tests__/recovery.test.ts harness/__tests__/session-tools.test.ts` 6 pass,
+  `bun run --cwd=desktop build` exit 0. Live Electron window not checked.
 
 - 2026-12-21 — Desktop productivity features (12 requested): live retry status for dropped streams,
   todo checklist panel, clickable follow-up chips, interactive `ask_user` form, search history

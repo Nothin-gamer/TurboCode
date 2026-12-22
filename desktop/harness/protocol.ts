@@ -114,6 +114,8 @@ export type WorkspaceFile = {
 export type ThreadView = {
   id: string
   title: string
+  /** The folder this conversation works in. */
+  cwd: string
   createdAt: string
   updatedAt: string
   messageCount: number
@@ -125,6 +127,8 @@ export type ThreadView = {
 export type LoadedThread = {
   runState: RunState | null
   interrupted: boolean
+  /** The folder this conversation works in. */
+  cwd?: string
   /** The root agent's context use after the saved turn, when known. */
   contextTokens?: number
 }

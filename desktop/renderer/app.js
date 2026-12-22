@@ -3009,7 +3009,12 @@ const openThread = async (threadId) => {
       ? loaded.runState
       : loaded
   const interrupted = loaded?.interrupted === true
+  const folder =
+    typeof loaded?.cwd === 'string' && loaded.cwd.trim()
+      ? loaded.cwd.trim()
+      : (state.threads.find((entry) => entry.id === threadId)?.cwd ?? '')
   state.threadId = threadId
+  if (folder) await applyFolder(folder)
   state.live = null
   state.todoPanel = null
   state.askCards = new Map()
@@ -3926,6 +3931,28 @@ const renderProject = () => {
   el('project-chip').title = state.cwd || 'Choose the folder to work in'
 }
 
+const applyFolder = async (folder) => {
+  const next = String(folder ?? '').trim()
+  if (!next) return false
+  const previous = state.cwd
+  state.cwd = next
+  try {
+    localStorage.setItem('turbocode.cwd', next)
+  } catch {
+    // Remembering the folder is a convenience; a storage failure must not block it.
+  }
+  state.projectFiles = null
+  hideComposerMenus()
+  renderProject()
+  if (!el('explorer').hidden) {
+    if (!samePath(previous, next)) {
+      await api.watchFiles?.({ cwd: next }).catch(() => {})
+    }
+    await refreshFiles()
+  }
+  return true
+}
+
 el('composer').addEventListener('submit', (event) => {
   void sendPrompt(event)
 })
@@ -4180,18 +4207,13 @@ el('settings').addEventListener('click', (event) => {
 })
 
 el('project-chip').onclick = async () => {
+  if (stopTurnFirst('changing the folder')) return
   const selected = await api.chooseDirectory()
   if (!selected) return
-  state.cwd = selected
-  localStorage.setItem('turbocode.cwd', selected)
-  state.projectFiles = null
-  hideComposerMenus()
-  renderProject()
-  if (transcript().querySelector('.empty')) startThread()
-  if (!el('explorer').hidden) {
-    await api.watchFiles?.({ cwd: selected }).catch(() => {})
-    await refreshFiles()
-  }
+  if (stopTurnFirst('changing the folder')) return
+  const wasEmpty = Boolean(transcript().querySelector('.empty'))
+  await applyFolder(selected)
+  if (wasEmpty) startThread()
 }
 
 document.addEventListener('keydown', (event) => {

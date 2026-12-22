@@ -19,6 +19,7 @@ type Connection = {
 type Thread = {
   id: string
   title: string
+  cwd?: string
   createdAt: string
   updatedAt: string
   messageCount: number
@@ -391,6 +392,7 @@ const makeBridge = (
     },
     async killCommand() {},
     async chooseDirectory() {
+      record('chooseDirectory')
       return options.chooseDirectory ?? 'C:/workspace'
     },
   }
@@ -1120,6 +1122,83 @@ test('replays saved tool results, failures and ask_user answers when reopening a
   expect(norm(askCards[1])).toContain('Question skipped')
   expect(norm(askCards[1].querySelector('.ask-summary'))).toContain('Skipped')
   expect(norm(transcript)).toContain('Finished.')
+})
+
+test('restores a conversation folder on open and blocks changing the folder during a turn', async () => {
+  let releaseTurn: (() => void) | null = null
+  const bridge = makeBridge({
+    connections: [connection()],
+    threads: [
+      {
+        id: 't_folder',
+        title: 'Old project work',
+        cwd: 'C:/old-project',
+        createdAt: now,
+        updatedAt: now,
+        messageCount: 1,
+      },
+    ],
+    loaded: {
+      t_folder: {
+        interrupted: false,
+        cwd: 'C:/old-project',
+        runState: {
+          output: { type: 'lastMessage', value: [] },
+          sessionState: {
+            mainAgentState: {
+              messageHistory: [
+                { role: 'user', content: [{ type: 'text', text: 'Earlier work' }] },
+              ],
+            },
+          },
+        },
+      },
+    },
+    chooseDirectory: 'C:/other-project',
+    runTurn: async (input, emit) => {
+      emit({ type: 'turn-start', threadId: 't_folder', agentId: 'base3' })
+      emit({ type: 'text-delta', text: 'Working.' })
+      await new Promise<void>((resolve) => {
+        releaseTurn = resolve
+      })
+      emit({
+        type: 'turn-end',
+        threadId: 't_folder',
+        output: { type: 'lastMessage', value: [] },
+      })
+      return {
+        threadId: 't_folder',
+        output: { type: 'lastMessage', value: [] },
+      }
+    },
+  })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  await renderer.flush()
+  const doc = renderer.document
+  await doc.getElementById('thread-list')!.querySelector('.thread-title')!.click()
+  await renderer.flush()
+  expect(doc.getElementById('project-name')!.textContent).toBe('old-project')
+  expect(doc.getElementById('project-chip')!.title).toBe('C:/old-project')
+  expect(renderer.storage.getItem('turbocode.cwd')).toBe('C:/old-project')
+
+  const prompt = doc.getElementById('prompt')!
+  prompt.value = 'Continue here'
+  await doc.getElementById('composer')!.requestSubmit()
+  await renderer.flush(40)
+  expect(bridge.calls.runTurn?.[0]?.cwd).toBe('C:/old-project')
+
+  await doc.getElementById('project-chip')!.click()
+  await renderer.flush()
+  expect(bridge.calls.chooseDirectory).toBeUndefined()
+  expect(norm(doc.getElementById('transcript'))).toContain(
+    'Stop the turn before changing the folder.',
+  )
+
+  releaseTurn?.()
+  await renderer.flush(40)
 })
 
 test('pastes an image into the composer, previews it and sends an image-only turn', async () => {

@@ -122,6 +122,12 @@ const normalizeAskAnswers = (answers: AskUserAnswer[] | undefined): AskUserAnswe
   return clean
 }
 
+const sameFolder = (left: string, right: string): boolean => {
+  const a = path.resolve(String(left ?? '').trim() || '.')
+  const b = path.resolve(String(right ?? '').trim() || '.')
+  return process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b
+}
+
 const titleFrom = (prompt: string) => {
   const firstLine = prompt.trim().split('\n')[0]?.trim() ?? ''
   if (!firstLine) return 'New conversation'
@@ -586,6 +592,7 @@ export class HarnessHost {
       views.push({
         id: record.id,
         title: record.title,
+        cwd: record.cwd,
         createdAt: record.createdAt,
         updatedAt: record.updatedAt,
         messageCount: ThreadStore.messageCount(state),
@@ -596,11 +603,15 @@ export class HarnessHost {
   }
 
   async loadThread(input: { threadId: string }): Promise<LoadedThread> {
+    const record = (await this.threads.list()).find(
+      (entry) => entry.id === input.threadId,
+    )
     const runState = await this.threads.get(input.threadId)
     const contextTokens = contextTokensFrom(runState)
     return {
       runState,
       interrupted: isInterruptedRunState(runState),
+      ...(record?.cwd ? { cwd: record.cwd } : {}),
       ...(contextTokens !== undefined ? { contextTokens } : {}),
     }
   }
@@ -801,20 +812,32 @@ export class HarnessHost {
     if (!selected) {
       throw new Error('Select a provider connection before sending a prompt.')
     }
-    if (!retry && claim.threadId) this.lastFailed.delete(claim.threadId)
 
     let threadId = claim.threadId
     let previousRun: RunState | null = null
+    let turnCwd = input.cwd
     if (threadId) {
+      const record = (await this.threads.list()).find(
+        (entry) => entry.id === threadId,
+      )
+      if (record?.cwd) {
+        if (!sameFolder(record.cwd, input.cwd)) {
+          throw new Error(
+            `This conversation belongs to ${record.cwd}. Open it to use that folder.`,
+          )
+        }
+        turnCwd = record.cwd
+      }
+      if (!retry) this.lastFailed.delete(threadId)
       previousRun = retry ? (retryBase?.previousRun ?? null) : await this.threads.get(threadId)
     } else {
       const record = await this.threads.create({
         title: titleFrom(prompt),
-        cwd: input.cwd,
+        cwd: turnCwd,
       })
       threadId = record.id
     }
-    const turnInput: RunTurnInput = { ...input, threadId }
+    const turnInput: RunTurnInput = { ...input, cwd: turnCwd, threadId }
 
     this.running.set(threadId, controller)
     claim.threadId = threadId
@@ -823,20 +846,20 @@ export class HarnessHost {
     // closed window does not lose the in-flight work.
     const checkpoint = (snapshot: RunState) => {
       void this.threads
-        .save(threadId!, snapshot, { cwd: input.cwd })
+        .save(threadId!, snapshot, { cwd: turnCwd })
         .catch(() => {})
     }
 
     // File snapshots are captured before each editing tool runs, then kept
     // only for paths that actually changed when the turn ends.
-    const turnFiles = new TurnCheckpoint(input.cwd)
+    const turnFiles = new TurnCheckpoint(turnCwd)
     const saveFileCheckpoint = async () => {
       try {
         const changed = await turnFiles.finish()
         if (!changed.length) return
         const saved = await this.checkpoints.save({
           threadId: threadId!,
-          cwd: input.cwd,
+          cwd: turnCwd,
           prompt,
           files: changed,
         })
@@ -898,7 +921,7 @@ export class HarnessHost {
           )
 
           const client = this.createClient({
-            cwd: input.cwd,
+            cwd: turnCwd,
             // A direct run never reaches a remote agent registry; the definitions are
             // the ones bundled in this app.
             agentDefinitions: definitions,
@@ -993,7 +1016,7 @@ export class HarnessHost {
             prompt,
             ...(content ? { content } : {}),
             previousRun: previousRun ?? undefined,
-            cwd: input.cwd,
+            cwd: turnCwd,
             signal: controller.signal,
             allowInferenceSourceChange: input.allowConnectionChange ?? true,
           })
@@ -1011,7 +1034,7 @@ export class HarnessHost {
         }
 
         if (result && result.output.type !== 'error') {
-          await this.threads.save(threadId, result, { cwd: input.cwd })
+          await this.threads.save(threadId, result, { cwd: turnCwd })
           await saveFileCheckpoint()
           this.lastFailed.delete(threadId)
           this.emit({ type: 'turn-end', threadId, output: result.output })
@@ -1069,7 +1092,7 @@ export class HarnessHost {
         }
 
         if (failure.result) {
-          await this.threads.save(threadId, failure.result, { cwd: input.cwd })
+          await this.threads.save(threadId, failure.result, { cwd: turnCwd })
         }
         await saveFileCheckpoint()
 
