@@ -383,7 +383,9 @@ const makeBridge = (
       emit({ type: 'turn-end', threadId: input.threadId, output })
       return { threadId: input.threadId, output, contextTokens: 1000 }
     },
-    async abort() {},
+    async abort(threadId: any) {
+      record('abort', threadId)
+    },
     async runCommand() {
       return { started: true }
     },
@@ -2330,6 +2332,91 @@ test('queues messages while a turn runs, edits and removes them, then sends the 
   expect(queue.hidden).toBe(true)
   expect(promptBox.value).toBe('take out')
   expect(norm(doc.getElementById('transcript'))).toContain('Finished the queued one.')
+})
+
+test('blocks conversation switching during a turn and stops the running thread', async () => {
+  let release: (() => void) | null = null
+  const bridge = makeBridge({
+    connections: [connection()],
+    threads: [
+      {
+        id: 't_other',
+        title: 'Other thread',
+        createdAt: now,
+        updatedAt: now,
+        messageCount: 1,
+      },
+    ],
+    loaded: {
+      t_other: { interrupted: false, runState: null },
+    },
+    runTurn: async (_input, emit) => {
+      emit({ type: 'turn-start', threadId: 't_live', agentId: 'base3' })
+      emit({
+        type: 'ask-user',
+        requestId: 'req-live',
+        threadId: 't_live',
+        questions: [
+          {
+            question: 'Continue?',
+            options: [{ label: 'Yes' }],
+          },
+        ],
+      })
+      emit({ type: 'text-delta', text: 'Still working.' })
+      await new Promise<void>((resolve) => {
+        release = resolve
+      })
+      emit({
+        type: 'turn-end',
+        threadId: 't_live',
+        output: { type: 'lastMessage', value: [] },
+      })
+      return {
+        threadId: 't_live',
+        output: { type: 'lastMessage', value: [] },
+      }
+    },
+  })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  await renderer.flush()
+  const doc = renderer.document
+  const transcript = doc.getElementById('transcript')!
+  doc.getElementById('prompt')!.value = 'Start a long turn'
+  await doc.getElementById('composer')!.requestSubmit()
+  await renderer.flush(40)
+  expect(norm(transcript)).toContain('Still working.')
+  expect(transcript.querySelector('.ask-user-card')).not.toBeNull()
+
+  await doc.getElementById('new-thread')!.click()
+  await renderer.flush()
+  const other = doc
+    .getElementById('thread-list')!
+    .querySelectorAll('li')
+    .find((item) => norm(item).includes('Other thread'))!
+  await other.querySelector('.thread-title')!.click()
+  await renderer.flush()
+  expect(norm(transcript)).toContain('Still working.')
+  expect(transcript.querySelector('.ask-user-card')).not.toBeNull()
+  expect(norm(transcript)).toContain(
+    'Stop the turn before starting a new conversation.',
+  )
+  expect(norm(transcript)).toContain(
+    'Stop the turn before opening another conversation.',
+  )
+  expect(bridge.calls.loadThread).toBeUndefined()
+  expect(bridge.calls.runTurn).toHaveLength(1)
+
+  await doc.getElementById('stop')!.click()
+  await renderer.flush()
+  expect(bridge.calls.abort).toEqual(['t_live'])
+
+  release?.()
+  await renderer.flush(40)
+  expect(norm(transcript)).toContain('Still working.')
 })
 
 test('groups subagent output into collapsible blocks per agent', async () => {

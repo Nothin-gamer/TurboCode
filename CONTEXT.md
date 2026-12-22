@@ -564,6 +564,7 @@ the terminal.
 | D23 | Pasted text attachments travel as `<attached-text>` blocks appended to the prompt and are split back for display | This keeps the long log in the same text turn already understood by the runtime and provider without changing the run contract; the composer shows a removable chip and saved history shows the chip instead of raw text. |
 | D24 | Queueing is renderer state and drains only after a successful turn | The host stays single-turn; editing a queued item returns it to the composer with its attachments, removing drops it, and failed or stopped turns leave queued items for the user to edit or retry manually. |
 | D25 | Copy as Markdown exports through the host in main and writes the system clipboard there | Reuses the existing Markdown export builder, avoids renderer clipboard permissions, and keeps the same content for the title-bar copy button, history copy button and `/copy` command. |
+| D26 | Conversation switching is blocked while a turn runs, and Stop aborts the tracked running thread | A stream has one live transcript surface and no per-event thread id, so blocking New chat, thread open and deleting the running conversation keeps the live view and pending questions with their turn; a separate turn thread id makes Stop target the turn. Per-thread background rendering remains a larger follow-up. |
 
 ---
 
@@ -742,6 +743,15 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
       replies, showing dotfiles such as `.env`/`.github` in the tree, and clearing `Other`
       input when a single-select option is clicked.
   No app code, tests or builds were changed for this audit.
+
+- 2026-12-22 — Desktop audit candidate 1: isolate a running turn from conversation switching.
+  `startThread` and `openThread` now refuse while a turn is active with a notice, including a
+  post-load check; New chat (button, Ctrl+N, `/new`), opening a thread or search result, and
+  deleting the running conversation are blocked while the live transcript and pending
+  `ask_user` cards stay in place. `state.turnThreadId` follows `turn-start` and retry, and
+  Stop aborts that id. Renderer checks: `cd desktop && bun test
+  harness/__tests__/renderer.test.ts` 31 pass (new test for blocked navigation, kept question
+  card and Stop target). Live Electron window not checked.
 
 - 2026-12-21 — Desktop productivity features (12 requested): live retry status for dropped streams,
   todo checklist panel, clickable follow-up chips, interactive `ask_user` form, search history

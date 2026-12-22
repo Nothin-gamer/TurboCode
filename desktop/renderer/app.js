@@ -15,6 +15,7 @@ const state = {
   threadId: null,
   cwd: localStorage.getItem('turbocode.cwd') || '',
   running: false,
+  turnThreadId: null,
   live: null,
   frame: 0,
   editing: null,
@@ -106,6 +107,7 @@ const scrollToEnd = (force) => {
 
 const setRunning = (running) => {
   state.running = running
+  if (!running) state.turnThreadId = null
   el('send').disabled = running
   el('stop').hidden = !running
   renderCheckpoints()
@@ -560,6 +562,12 @@ const clearRetryActions = () => {
   }
 }
 
+const stopTurnFirst = (action) => {
+  if (!state.running) return false
+  notice(`Stop the turn before ${action}.`)
+  return true
+}
+
 const retryLastTurn = async (button) => {
   if (state.running) return
   const threadId = state.threadId
@@ -572,6 +580,7 @@ const retryLastTurn = async (button) => {
   state.reasoningBody = null
   state.sawDelta = false
   state.retrying = false
+  state.turnThreadId = threadId
   el('status').title = ''
   setRunning(true)
   setStatus('Retrying last turn…')
@@ -1387,8 +1396,7 @@ const executeSlashCommand = (name) => {
       showHelp()
       break
     case 'new':
-      startThread()
-      focusPrompt()
+      if (startThread()) focusPrompt()
       break
     case 'search':
       el('thread-search')?.focus()
@@ -2316,6 +2324,10 @@ const renderThreads = () => {
     remove.title = 'Delete'
     remove.onclick = async (event) => {
       event.stopPropagation()
+      if (state.running && state.threadId === thread.id) {
+        notice('Stop the turn before deleting this conversation.')
+        return
+      }
       if (!window.confirm(`Delete "${thread.title}"?`)) return
       await api.removeThread({ threadId: thread.id })
       if (state.threadId === thread.id) startThread()
@@ -2803,6 +2815,7 @@ const renderEmptyState = () => {
 }
 
 const startThread = () => {
+  if (stopTurnFirst('starting a new conversation')) return false
   resetThreadSearchState()
   state.threadId = null
   state.live = null
@@ -2815,11 +2828,17 @@ const startThread = () => {
   renderThreads()
   renderCheckpoints()
   renderEmptyState()
+  return true
 }
 
 const openThread = async (threadId) => {
+  if (stopTurnFirst('opening another conversation')) return false
   resetThreadSearchState()
   const loaded = await api.loadThread({ threadId })
+  if (state.running) {
+    notice('Stop the turn before opening another conversation.')
+    return false
+  }
   const saved =
     loaded && typeof loaded === 'object' && 'runState' in loaded
       ? loaded.runState
@@ -2846,6 +2865,7 @@ const openThread = async (threadId) => {
   } else {
     setStatus('Ready')
   }
+  return true
 }
 
 /* ------------------------------------------------------------------ send */
@@ -3048,6 +3068,7 @@ const startTurn = async ({ typed = '', images = [], texts = [], clearDraft = tru
   state.live = null
   state.reasoningBody = null
   state.sawDelta = false
+  state.turnThreadId = state.threadId ?? null
   setRunning(true)
   setStatus('Starting…')
 
@@ -3258,6 +3279,7 @@ api.onEvent((event) => {
   switch (event.type) {
     case 'turn-start':
       state.threadId = event.threadId
+      state.turnThreadId = event.threadId
       state.retrying = false
       el('status').title = ''
       setStatus('Working…')
@@ -3941,12 +3963,12 @@ el('thread-search').addEventListener('input', () => {
 el('clear-thread-search').onclick = () => clearThreadSearch(true)
 
 el('new-thread').onclick = () => {
-  startThread()
-  focusPrompt()
+  if (startThread()) focusPrompt()
 }
 
 el('stop').onclick = async () => {
-  if (state.threadId) await api.abort(state.threadId)
+  const target = state.turnThreadId ?? state.threadId
+  if (target) await api.abort(target)
 }
 
 el('copy-thread').onclick = () => void copyThreadById(state.threadId)
@@ -4021,8 +4043,7 @@ el('project-chip').onclick = async () => {
 document.addEventListener('keydown', (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'n') {
     event.preventDefault()
-    startThread()
-    focusPrompt()
+    if (startThread()) focusPrompt()
   }
   if (event.key === 'Escape' && (state.slashOpen || state.fileOpen)) {
     hideComposerMenus()
