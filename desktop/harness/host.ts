@@ -588,7 +588,13 @@ export class HarnessHost {
     const records = await this.threads.list()
     const views: ThreadView[] = []
     for (const record of records) {
-      const state = await this.threads.get(record.id)
+      let state: RunState | null
+      try {
+        state = await this.threads.get(record.id)
+      } catch {
+        // One damaged conversation file must not hide the healthy history.
+        continue
+      }
       views.push({
         id: record.id,
         title: record.title,
@@ -606,7 +612,14 @@ export class HarnessHost {
     const record = (await this.threads.list()).find(
       (entry) => entry.id === input.threadId,
     )
-    const runState = await this.threads.get(input.threadId)
+    let runState: RunState | null
+    try {
+      runState = await this.threads.get(input.threadId)
+    } catch {
+      throw new Error(
+        'The saved history for this conversation is damaged and cannot be opened.',
+      )
+    }
     const contextTokens = contextTokensFrom(runState)
     return {
       runState,
@@ -631,7 +644,12 @@ export class HarnessHost {
     const records = await this.threads.list()
     const results: ThreadSearchResult[] = []
     for (const record of records) {
-      const state = await this.threads.get(record.id)
+      let state: RunState | null
+      try {
+        state = await this.threads.get(record.id)
+      } catch {
+        continue
+      }
       const match = matchThread(state, record.title, query)
       if (!match) continue
       results.push({

@@ -2999,7 +2999,13 @@ const startThread = () => {
 const openThread = async (threadId) => {
   if (stopTurnFirst('opening another conversation')) return false
   resetThreadSearchState()
-  const loaded = await api.loadThread({ threadId })
+  let loaded
+  try {
+    loaded = await api.loadThread({ threadId })
+  } catch (error) {
+    notice(String(error?.message ?? error))
+    return false
+  }
   if (state.running) {
     notice('Stop the turn before opening another conversation.')
     return false
@@ -4364,9 +4370,10 @@ el('effort-select').addEventListener('change', () => {
 
 const boot = async () => {
   renderProject()
-  await refreshMcp()
-  await refreshConnections()
-  await refreshThreads()
+  // A damaged store or failed read must not leave the interface half-started.
+  await refreshMcp().catch(() => {})
+  await refreshConnections().catch(() => {})
+  await refreshThreads().catch(() => {})
   startThread()
   setRunning(false)
   if (!state.connections.length) openSettings()

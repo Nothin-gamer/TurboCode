@@ -569,6 +569,7 @@ the terminal.
 | D28 | Saved MCP servers load as `Not checked` until the user acts | Launch and refresh list saved entries only; probing a stdio command or remote HTTP/SSE server starts from the Check button, adding a server or importing one, so startup makes no background check traffic. |
 | D29 | Saved `tool` messages replay onto their tool-call cards by `toolCallId` | One shared result helper formats command/output text and marks `ok`/`failed` for both live turns and reopened history; `ask_user` cards show saved answers or skipped state, and calls without a result stay unmarked. |
 | D30 | Each conversation keeps its saved folder, restored on open and enforced before a turn | `ThreadView`/`LoadedThread` carry `cwd`; `openThread` applies it to the folder chip and remembered folder, the host rejects a turn whose folder differs from the record, and the folder chip is blocked during a turn. |
+| D31 | Session mutations run through one per-store queue with unique temp files, and damaged history files are skipped | `ThreadStore` queues `create`/`save`/`rename`/`remove` so snapshot and final saves cannot share a temp name; atomic writes use a process and UUID suffix and remove the temp file on failure; malformed index entries are dropped and a missing or corrupt index lists as empty; host list and search skip damaged thread files, load shows a plain damaged-history message, and renderer open and boot survive refresh or load errors. |
 
 ---
 
@@ -796,6 +797,22 @@ Typecheck before finishing any code change; the SDK build is the strictest gate 
   blocked chip; new host test for view cwd, mismatch rejection and folder preservation),
   `bun test harness/__tests__/recovery.test.ts harness/__tests__/session-tools.test.ts` 6 pass,
   `bun run --cwd=desktop build` exit 0. Live Electron window not checked.
+
+- 2026-12-22 — Desktop audit candidate 6: harden session storage. `ThreadStore` now runs
+  `create`, `save`, `rename` and `remove` through one per-store promise queue, so concurrent
+  snapshot and final saves no longer write the same temp file; `writeAtomic` names temp files
+  with process id and UUID and removes the temp file if the write fails. `parseRecords` drops
+  malformed index entries, and `list()` returns an empty list for a missing or corrupt
+  `threads.json`. Host `listThreads` and `searchThreads` skip a damaged thread file instead of
+  failing, and `loadThread` throws `The saved history for this conversation is damaged and
+  cannot be opened.` The renderer `openThread` catches a load failure and shows a notice, and
+  `boot` continues to a new thread when history, MCP or connection refresh fails. Checks:
+  `cd desktop && bun test harness/__tests__/session-tools.test.ts` 7 pass (new tests: concurrent
+  saves keep the last state with no leftover `.tmp` files; a damaged thread file is skipped by
+  list and search and load gives the friendly error; a damaged `threads.json` lists empty and
+  a new thread saves and reloads), `bun test harness/__tests__/renderer.test.ts` 34 pass (new
+  test for boot with failing history refresh), `bun run --cwd=desktop build` exit 0. Live
+  Electron window not checked.
 
 - 2026-12-21 — Desktop productivity features (12 requested): live retry status for dropped streams,
   todo checklist panel, clickable follow-up chips, interactive `ask_user` form, search history

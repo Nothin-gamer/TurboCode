@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { mkdtemp, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -109,6 +109,101 @@ const makeHost = async () => {
   await store.save(record.id, sourceState(), { cwd: workspace })
   return { host, store, record, workspace, events }
 }
+
+test('serializes concurrent saves and leaves no temporary files', async () => {
+  const dataDir = await mkdtemp(path.join(tmpdir(), 'turbocode-save-race-'))
+  const workspace = await mkdtemp(path.join(tmpdir(), 'turbocode-save-ws-'))
+  const store = new ThreadStore(path.join(dataDir, 'sessions'))
+  const record = await store.create({ title: 'Concurrent saves', cwd: workspace })
+  const states = Array.from({ length: 12 }, (_, index) =>
+    ({
+      output: { type: 'lastMessage', value: [] },
+      traceSessionId: `trace-${index}`,
+      sessionState: {
+        mainAgentState: {
+          messageHistory: [
+            {
+              role: 'user',
+              content: [{ type: 'text', text: `save-${index}` }],
+            },
+          ],
+        },
+      },
+    }) as any,
+  )
+  await Promise.all(
+    states.map((state) => store.save(record.id, state, { cwd: workspace })),
+  )
+  const loaded = await store.get(record.id)
+  expect(loaded?.traceSessionId).toBe('trace-11')
+  expect(await store.list()).toHaveLength(1)
+  const files = await readdir(path.join(dataDir, 'sessions', 'threads'))
+  expect(files.filter((name) => name.endsWith('.tmp'))).toEqual([])
+})
+
+test('skips a damaged thread file and still lists and searches healthy history', async () => {
+  const dataDir = await mkdtemp(path.join(tmpdir(), 'turbocode-corrupt-state-'))
+  const workspace = await mkdtemp(path.join(tmpdir(), 'turbocode-corrupt-ws-'))
+  const store = new ThreadStore(path.join(dataDir, 'sessions'))
+  const makeState = (text: string) =>
+    ({
+      output: { type: 'lastMessage', value: [] },
+      traceSessionId: `trace-${text}`,
+      sessionState: {
+        mainAgentState: {
+          messageHistory: [
+            { role: 'user', content: [{ type: 'text', text }] },
+          ],
+        },
+      },
+    }) as any
+  const good = await store.create({ title: 'Healthy', cwd: workspace })
+  await store.save(good.id, makeState('Healthy prompt'), { cwd: workspace })
+  const bad = await store.create({ title: 'Damaged', cwd: workspace })
+  await store.save(bad.id, makeState('Damaged prompt'), { cwd: workspace })
+  await writeFile(
+    path.join(dataDir, 'sessions', 'threads', `${bad.id}.json`),
+    '{not valid json',
+  )
+
+  const host = new HarnessHost({
+    dataDir,
+    emit: () => {},
+    secretStore: memorySecrets(),
+  })
+  const threads = await host.listThreads()
+  expect(threads.map((thread) => thread.id)).toEqual([good.id])
+  const found = await host.searchThreads({ query: 'Healthy prompt' })
+  expect(found).toHaveLength(1)
+  expect(found[0]!.threadId).toBe(good.id)
+  await expect(host.loadThread({ threadId: bad.id })).rejects.toThrow(/damaged/i)
+})
+
+test('recovers from a damaged threads index on startup and keeps saving', async () => {
+  const dataDir = await mkdtemp(path.join(tmpdir(), 'turbocode-corrupt-index-'))
+  const workspace = await mkdtemp(path.join(tmpdir(), 'turbocode-corrupt-index-ws-'))
+  await mkdir(path.join(dataDir, 'sessions'), { recursive: true })
+  await writeFile(path.join(dataDir, 'sessions', 'threads.json'), '{"broken"')
+
+  const host = new HarnessHost({
+    dataDir,
+    emit: () => {},
+    secretStore: memorySecrets(),
+  })
+  expect(await host.listThreads()).toEqual([])
+  expect(await host.searchThreads({ query: 'anything' })).toEqual([])
+
+  const store = new ThreadStore(path.join(dataDir, 'sessions'))
+  const created = await store.create({ title: 'After damage', cwd: workspace })
+  const restarted = new HarnessHost({
+    dataDir,
+    emit: () => {},
+    secretStore: memorySecrets(),
+  })
+  expect((await restarted.listThreads()).map((thread) => thread.id)).toEqual([
+    created.id,
+  ])
+})
 
 test('searchThreads matches titles and message text across saved conversations', async () => {
   const ctx = await makeHost()

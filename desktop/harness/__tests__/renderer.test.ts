@@ -105,6 +105,7 @@ const makeBridge = (
     setupImport?: any[]
     applySetupImport?: (input: any) => Promise<any>
     chooseDirectory?: string
+    listThreads?: () => Promise<any[]>
   } = {},
 ) => {
   const connections = [...(options.connections ?? [])]
@@ -271,6 +272,7 @@ const makeBridge = (
     },
     async listThreads() {
       record('listThreads')
+      if (options.listThreads) return options.listThreads()
       return threads.map((item) => ({ ...item }))
     },
     async searchThreads(input: any) {
@@ -1199,6 +1201,25 @@ test('restores a conversation folder on open and blocks changing the folder duri
 
   releaseTurn?.()
   await renderer.flush(40)
+})
+
+test('boots the interface when conversation history fails to load', async () => {
+  const bridge = makeBridge({
+    connections: [connection()],
+    listThreads: async () => {
+      throw new Error('History storage is unreadable')
+    },
+  })
+  const renderer = createRenderer({
+    bridge,
+    localStorage: { 'turbocode.cwd': 'C:/workspace' },
+  })
+  await renderer.flush()
+  const doc = renderer.document
+  expect(doc.getElementById('prompt')).not.toBeNull()
+  expect(doc.getElementById('status')!.textContent).toBe('Ready')
+  expect(norm(doc.getElementById('transcript'))).toContain('What should we build?')
+  expect(doc.getElementById('settings')!.open).toBe(false)
 })
 
 test('pastes an image into the composer, previews it and sends an image-only turn', async () => {
